@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ROLES, CATEGORIES, roleInfo, type Category, type ZoneKind } from '@archboard/engine';
 import { useEditor } from '../state/store.ts';
-import { show, searchText } from '../catalog/packs.ts';
+import { technologyChoices, type TechnologyChoice } from '../catalog/packs.ts';
 import { ROLE_MIME } from '../canvas/Canvas.tsx';
 import { Icon, ProductIcon } from './Icon.tsx';
 import type { LineIcon } from './sprite.ts';
@@ -28,7 +28,6 @@ export const findService = () => window.dispatchEvent(new Event('archboard:find'
  * Click (or Enter) adds a block in the middle of the view; dragging an item onto the canvas drops it where it lands.
  */
 export function Palette() {
-  const pack = useEditor((s) => s.pack);
   const add = useEditor((s) => s.add);
   const addZone = useEditor((s) => s.addZone);
   const [q, setQ] = useState('');
@@ -43,11 +42,14 @@ export function Palette() {
     return () => window.removeEventListener('archboard:find', onFind);
   }, []);
   useEffect(() => { if (focusAsk) input.current?.focus(); }, [focusAsk]);
-  const addAndClose = (role: string) => { add(role); setOpen(false); setQ(''); };
+  const addAndClose = (item: TechnologyChoice & { role: string }) => { add(item.role, undefined, item.technology); setOpen(false); setQ(''); };
   const groups = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const ids = Object.keys(ROLES).filter((id) => id !== 'custom' && (!needle || searchText(id).includes(needle)));
-    return CATEGORIES.map((c) => [c, ids.filter((id) => roleInfo(id).category === c)] as const).filter(([, list]) => list.length);
+    const items = Object.keys(ROLES).filter((id) => id !== 'custom').flatMap((role) => {
+      const choices = technologyChoices(role);
+      return (needle ? choices.filter((c) => `${role} ${roleInfo(role).name} ${c.shown.name} ${c.shown.short}`.toLowerCase().includes(needle)) : choices.slice(0, 1)).map((choice) => ({ ...choice, role }));
+    });
+    return CATEGORIES.map((c) => [c, items.filter((item) => roleInfo(item.role).category === c)] as const).filter(([, list]) => list.length);
   }, [q]);
   const first = groups[0]?.[1][0];
   const zoneItems = useMemo(() => {
@@ -69,8 +71,8 @@ export function Palette() {
             id={PALETTE_SEARCH_ID}
             className="input"
             type="search"
-            placeholder="Search services"
-            aria-label="Search services"
+            placeholder="Search technologies"
+            aria-label="Search blocks or technology"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
@@ -79,7 +81,7 @@ export function Palette() {
             }}
           />
         </div>
-        <button className="btn btn--icon search-btn" type="button" aria-label="Search services" onClick={findService}>
+        <button className="btn btn--icon search-btn" type="button" aria-label="Search blocks or technology" onClick={findService}>
           <Icon name="search" />
         </button>
       </div>
@@ -108,21 +110,21 @@ export function Palette() {
         {groups.map(([cat, ids]) => (
           <section key={cat} aria-label={CATEGORY_NAMES[cat]}>
             <div className="cat-title"><span>{CATEGORY_NAMES[cat]}</span><span>{ids.length}</span></div>
-            {ids.map((id) => {
-              const s = show(id, pack);
+            {ids.map((item) => {
+              const s = item.shown;
               return (
                 <button
-                  key={id}
+                  key={`${item.role}:${item.key}`}
                   type="button"
                   className="pal-item"
-                  title={`Add ${roleInfo(id).name}`}
-                  aria-label={`Add ${roleInfo(id).name}${pack !== 'generic' ? ` (${s.name})` : ''}`}
+                  title={`Add ${s.name}`}
+                  aria-label={`Add ${s.name}`}
                   draggable
-                  onDragStart={(e) => { e.dataTransfer.setData(ROLE_MIME, id); e.dataTransfer.effectAllowed = 'copy'; }}
-                  onClick={() => addAndClose(id)}
+                  onDragStart={(e) => { e.dataTransfer.setData(ROLE_MIME, `technology:${item.role}:${item.key}`); e.dataTransfer.effectAllowed = 'copy'; }}
+                  onClick={() => addAndClose(item)}
                 >
                   <ProductIcon s={s} />
-                  <span className="pal-text"><b>{roleInfo(id).name}</b><small>{pack === 'generic' ? '' : s.name}</small></span>
+                  <span className="pal-text"><b>{s.name}</b>{item.key !== 'generic' && <small>{roleInfo(item.role).name}</small>}</span>
                 </button>
               );
             })}

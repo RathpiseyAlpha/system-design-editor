@@ -4,3 +4,6 @@ export * from './templates.ts';
 export * from './text.ts';
 export * from './rules.ts';
 export * from './sim.ts';
+export * from './sim-flow.ts';
+export * from './resources.ts';
+export * from './lab.ts';

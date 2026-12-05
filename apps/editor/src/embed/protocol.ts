@@ -3,12 +3,12 @@
 // {type, v: 1, ...}, sent only to that origin and accepted only from it. Everything a host sends is untrusted: a diagram goes
 // through the same size limit and schema as a file opened from disk, a ruleset through the rule engine's schema, and a brief
 // is Markdown drawn as a tree (never HTML).
-import { parseDiagramText, parseRuleset, type Diagram, type Ruleset } from '@archboard/engine';
+import { LAB_BYTES, parseDiagramText, parseLab, parseRuleset, type Diagram, type Lab, type Ruleset } from '@archboard/engine';
 import { isPack, type PackId } from '../catalog/packs.ts';
 
 export const EMBED_V = 1;
-export type EmbedMode = 'view' | 'edit' | 'learn';
-const MODES: EmbedMode[] = ['view', 'edit', 'learn'];
+export type EmbedMode = 'view' | 'edit' | 'learn' | 'lab';
+const MODES: EmbedMode[] = ['view', 'edit', 'learn', 'lab'];
 export const BRIEF_LIMITS = { label: 40, title: 120, text: 5000 } as const;
 
 export interface EmbedConfig {
@@ -41,7 +41,7 @@ export function readEmbed(pathname: string, search: string): EmbedConfig {
   const asked = q.get('mode') ?? 'view';
   const mode = (MODES as string[]).includes(asked) ? (asked as EmbedMode) : null;
   const origin = validOrigin(q.get('origin'));
-  if (!mode) return { embed, mode: null, origin, problem: `There is no mode "${asked.slice(0, 20)}": use mode=view, mode=edit or mode=learn.` };
+  if (!mode) return { embed, mode: null, origin, problem: `Unknown mode "${asked.slice(0, 20)}". Use view, edit, learn or lab.` };
   if (!origin) return { embed, mode, origin: null, problem: 'This embed needs the host page’s origin in its address (origin=https://…).' };
   return { embed, mode, origin, problem: null };
 }
@@ -50,7 +50,7 @@ export interface Brief { label?: string; title: string; text: string }
 
 export type HostMessage =
   | { type: 'hello' }
-  | { type: 'load'; diagram: Diagram; show: PackId | null; readOnly: boolean; brief: Brief | null; rules: Ruleset | null }
+  | { type: 'load'; diagram: Diagram; show: PackId | null; readOnly: boolean; brief: Brief | null; rules: Ruleset | null; lab?: Lab }
   | { type: 'setTheme'; theme: 'light' | 'dark' | 'system' }
   | { type: 'requestSave' };
 
@@ -90,6 +90,15 @@ export function readHostMessage(data: unknown): { ok: true; msg: HostMessage } |
       const rs = parseRuleset(m.rules);
       if (!rs.ok) return { ok: false, errors: rs.errors.map((e) => `rules: ${e}`) };
       rules = rs.ruleset;
+    }
+    if (m.lab !== undefined) {
+      let size: number;
+      try { size = new TextEncoder().encode(JSON.stringify(m.lab)).byteLength; }
+      catch { return { ok: false, errors: ['The lab could not be read.'] }; }
+      if (size > LAB_BYTES) return { ok: false, errors: ['Lab files may be up to 512 KiB.'] };
+      const lab = parseLab(m.lab);
+      if (!lab.ok) return { ok: false, errors: lab.errors };
+      return { ok: true, msg: { type: 'load', diagram: r.diagram, show, readOnly: m.readOnly === true, brief, rules, lab: lab.lab } };
     }
     return { ok: true, msg: { type: 'load', diagram: r.diagram, show, readOnly: m.readOnly === true, brief, rules } };
   }

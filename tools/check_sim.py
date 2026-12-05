@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))
 from cdp import Page  # noqa: E402
 from a11y_js import CANVAS_CONTRAST, PAGE_CONTRAST  # noqa: E402
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/app/"
 AXE = (ROOT / "node_modules" / "axe-core" / "axe.min.js").read_text(encoding="utf-8")
 results = []
 
@@ -61,7 +61,8 @@ def wait(cond, tries=40):
 
 
 p = Page(URL, 1280, 720)
-dl = tempfile.mkdtemp()
+downloads = tempfile.TemporaryDirectory(prefix="archboard-sim-")
+dl = downloads.name
 try:
     p.js("localStorage.clear(); localStorage.setItem('archboard:theme','light');")
     p.goto(URL, wait=2.5)
@@ -123,6 +124,22 @@ try:
     check("Save scenario writes a scenario file", scen is not None and json.loads(scen.read_text(encoding="utf-8"))["format"] == "archboard-scenario")
     check("Node and the browser give the same numbers for every second, and the same summary", node.get("trace") == browser_trace and node.get("summary") == s, f"{len((browser_trace or '').split())} seconds compared")
 
+    seek(p, 90)
+    button(p, "Step")
+    wait(lambda: p.js("return !!document.querySelector('[data-request-trace]');"))
+    request_trace = json.loads(p.js("return document.querySelector('[data-request-trace]').dataset.requestTrace;"))
+    traced_node = json.loads(subprocess.run(["node", str(HERE / "sim_node.mjs"), str(diagram), str(scen), "90", "0"], capture_output=True, text=True, cwd=ROOT).stdout or "{}")
+    check("Step traces the same request in Node and the browser at the paused second", traced_node.get("requestTrace", {}).get("trace") == request_trace and request_trace["t"] == 90)
+    button(p, "Step")
+    check("Step advances one narrated hop and highlights its block and connection", p.js("return document.querySelector('[data-request-trace]').dataset.hop === '1' && !!document.querySelector('[data-trace-node]') && !!document.querySelector('[data-trace-edge]');"))
+    p.js("document.querySelector('button[aria-label=\"Previous hop\"]').click();")
+    check("Back revisits the previous hop", p.js("return document.querySelector('[data-request-trace]').dataset.hop === '0';"))
+    p.js("[...document.querySelectorAll('.trace-actions button')].find(b=>b.textContent === 'Next request').click();")
+    wait(lambda: p.js("return JSON.parse(document.querySelector('[data-request-trace]').dataset.requestTrace).request === 1;"))
+    check("Next request advances the deterministic request number", p.js("return JSON.parse(document.querySelector('[data-request-trace]').dataset.requestTrace).request === 1;"))
+    seek(p, 100)
+    check("moving the timeline clears the old narration", p.js("return !document.querySelector('[data-request-trace]');"))
+
     # Open the saved scenario: it runs as it is.
     p.call("DOM.enable")
     doc = p.call("DOM.getDocument", depth=-1)
@@ -149,13 +166,61 @@ try:
     time.sleep(0.3)
     s2 = summary(p)
     check("with 3 instances each, the app tier is no longer the bottleneck", s2 and (s2["bottleneck"] is None or s2["bottleneck"]["node"] not in ("n3", "n4")) and s2["errorRate"] < s["errorRate"], json.dumps(s2)[:160] if s2 else "")
+    p.js("document.querySelector('[aria-label=\"Zone recovery\"]').click();")
+    setv(p, '[aria-label="Request seed"]', 7)
+    check("changing a preset invalidates the run and disables tracing", p.js("return [...document.querySelectorAll('.runbar button')].some(b=>b.textContent==='Run') && document.querySelector('[aria-label=\"Step request\"]').disabled;"))
+    button(p, "Run")
+    wait(lambda: p.js("return [...document.querySelectorAll('.runbar button')].some(b=>b.textContent==='Pause');"))
+    seek(p, 130)
+    before_recovery = p.js("return document.querySelectorAll('.blk.off').length;")
+    seek(p, 200)
+    check("recovery controls restore a zone and its blocks", before_recovery == 4 and p.js("return document.querySelectorAll('.blk.off').length;") == 0)
+    button(p, "Step")
+    wait(lambda: p.js("return !!document.querySelector('[data-request-trace]');"))
+    check("the request trace uses the chosen seed after recovery", p.js("return JSON.parse(document.querySelector('[data-request-trace]').dataset.requestTrace).seed === 7;"))
+    p.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    button(p, "Step")
+    check("trace highlighting works without animated traffic under reduced motion", p.js("return !!document.querySelector('[data-trace-node]') && document.querySelectorAll('animateMotion').length === 0;"))
     p.shot(str(ROOT / "sim-check.png"))
     print("screenshot: sim-check.png")
+    setv(p, '#cap-as', 'on', 'HTMLSelectElement', 'change')
+    setv(p, '#cap-threshold', 0.5)
+    setv(p, '#cap-warmup', 10)
+    time.sleep(0.8)
+    stored = json.loads(p.js("return localStorage.getItem('archboard:autosave');"))
+    settings = next(n for n in stored['nodes'] if n['id'] == 'n4')['sim']['autoscale']
+    check("autoscaling threshold and warm-up controls persist in the diagram", settings['threshold'] == 0.5 and settings['warmup'] == 10)
+
+    # Import through the same file control used by Open scenario.
+    def import_scenario(name, payload):
+        fixture = Path(dl) / f"{name}.scenario.json"
+        fixture.write_text(json.dumps(payload), encoding="utf-8")
+        doc = p.call("DOM.getDocument", depth=-1)
+        inp = p.call("DOM.querySelector", nodeId=doc["root"]["nodeId"], selector="input[type=file]")
+        p.call("DOM.setFileInputFiles", nodeId=inp["nodeId"], files=[str(fixture)])
+
+    sample = {"format": "archboard-scenario", "version": 1, "duration": 20, "load": [{"from": "n1", "rps": [[0, 200]]}], "expect": {"errorRate": 0}}
+    import_scenario("past-last-tick", {**sample, "events": [{"at": 19.5, "type": "fail", "node": "n3"}]})
+    check("opening a scenario rejects an event beyond its last tick", wait(lambda: "before the scenario ends" in p.js("return document.querySelector('.scn-errors')?.textContent || '';")))
+    import_scenario("zero-error", {**sample, "title": "Zero error run"})
+    wait(lambda: "Zero error run" in p.js("return document.querySelector('.scn-file')?.textContent || '';"))
+    button(p, "Run")
+    check("a clean run meets a zero-error requirement", wait(lambda: (summary(p) or {}).get("verdict") == "handles"))
+    import_scenario("no-load", {**sample, "title": "No load run", "load": [{"from": "n1", "rps": [[0, 0]]}]})
+    wait(lambda: "No load run" in p.js("return document.querySelector('.scn-file')?.textContent || '';"))
+    button(p, "Run")
+    check("zero load is inconclusive and shows no request target status", wait(lambda: (summary(p) or {}).get("verdict") == "inconclusive")
+          and p.js("return document.querySelector('.verdict.neutral .chip')?.textContent.includes('Inconclusive') && document.querySelector('.tile.wide').textContent.includes('No traffic');"))
+    p.js("document.querySelector('.sim-results .sim-h[style]').scrollIntoView({block: 'start'});")
+    p.shot(str(ROOT / "artifacts" / "verification" / "sim-3-inconclusive.png"))
 finally:
     p.close()
+    assert Path(dl).resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
+    downloads.cleanup()
 
-# Layout, axe, contrast and Tab at four sizes, light and dark, after a run paused in the spike.
-for w, h in ((1280, 720), (1366, 768), (1536, 864), (1920, 1080)):
+# --flow-only checks changed interactions without repeating the four-size layout sweep.
+sizes = () if '--flow-only' in sys.argv else ((1280, 720), (1366, 768), (1536, 864), (1920, 1080))
+for w, h in sizes:
     for theme in ("light", "dark"):
         tag = f"{w}x{h} {theme}"
         p = Page(URL, w, h)
@@ -169,6 +234,8 @@ for w, h in ((1280, 720), (1366, 768), (1536, 864), (1920, 1080)):
             wait(lambda: summary(p) is not None)
             button(p, "Pause")
             seek(p, 90)
+            button(p, "Step")
+            wait(lambda: p.js("return !!document.querySelector('[data-request-trace]');"))
             m = p.js("""const de = document.documentElement, top = document.querySelector('.topbar'), c = document.querySelector('.canvas').getBoundingClientRect();
               const bar = document.querySelector('.runbar').getBoundingClientRect();
               return {sideways: de.scrollWidth > de.clientWidth, topFits: top.scrollWidth <= top.clientWidth + 1, canvas: Math.round(c.width),

@@ -1,25 +1,29 @@
 # System design editor ("Archboard", working name)
 
 A browser editor for designing the architecture of **any** system: 3D (isometric) blocks on a grid, a text ("diagram as
-code") view kept in sync, and swappable **icon packs** (Generic, AWS, Open source; more later) over a vendor-neutral core,
+code") view kept in sync, and **per-block technologies** (AWS services, open-source products, generic blocks and custom names) over a vendor-neutral core,
 plus a **simulator** that runs problem scenarios against the diagram (SPEC section 13). Free for anyone. Its first host is the Cloud Computing course's lab site, which adds an optional learning mode; the core
 editor knows nothing about courses. Owner: Heng Rathpisey. Repository: https://github.com/RathpiseyAlpha/system-design-editor
 
 ## Status
 
-**M1 done (2026-11-21); M2 done (2026-11-21; section 9 checked by `tools/check_quality.py`, decisions 33-34); M3's editor side is built: rule engine (`packages/engine/src/rules.ts`, decision 35), checker service (`apps/checker`, decision 37), embed edit and learn modes with the learning panel (`learn/`, decision 38), first challenge (`challenges/`); left for M3: the labsite page (`docs/labsite-host.md`) and use in class. M4: the engine `packages/engine/src/sim.ts` (decision 39) and Simulate mode (`sim/`, decision 40) are built; Step-through, recovery presets and the checker's `lab` form (M5) are next. Accounts and online saving (`apps/cloud`, `apps/editor/src/cloud/`, SPEC 8.4, decision 41) are built and checked with test accounts; real GitHub/Google sign-in needs the instructor's OAuth apps (`docs/cloud-deploy.md`), not deployed.** M2 added: diagram as
-code (Split and Code views, CodeMirror, two-way sync, errors on their line, `packages/engine/src/text.ts`); Auto-layout with ELK
-in a Web Worker (`layout/`); the flat top-down view (`Projection` in `canvas/geometry.ts`); Markdown notes beside the text
-(`notes/`); Present mode (`present/`); the read-only embed `/embed/?mode=view&origin=…` (`embed/`, decision 32). The editor core works: engine package (format, roles, six templates); 3D canvas with
-pan and zoom, rotate view, label placement; editing blocks (drag with snap, arrow keys, palette by click, search or drag,
-delete, undo and redo, autosave, New from a template, Open, Save); zones (add, move by the tab with their contents,
-resize, nest, edit); connections (draw from a port or with Connect to, select, kind and label); inspector for all three;
-export to PNG and SVG; layouts from 1280 x 720 to 1920 x 1080 in both themes. What exists besides the code:
+**Start with [PROGRESS.md](PROGRESS.md)** for the maintained checklist, remaining work, source pointers and verification
+dates. Update it after meaningful work. `SPEC.md` remains the authority for scope and decisions; previous check results
+below are historical unless the progress ledger says they were rerun.
+
+**M1/M2 and the M4 simulator are implemented.** Simulator Run, narrated Step, seeded request choices, recovery presets,
+autoscaling settings and file replay are built. Home `/`, sign-in `/signin/`, editor `/app/` and embed `/embed/` are built
+(decisions 42-44). Accounts/online saving work locally with test accounts; real GitHub/Google OAuth and production are
+still pending. M5 standalone simulation labs and server scoring are built. **All Labsite integration is scheduled last**.
+Mixed technologies are built (decision 45): no global pack tabs; select a block to choose Technology, or search for a product in the palette. Legacy show/product fields remain fallback only.
+See PROGRESS.md for current verification and remaining gates. Source map:
 
 - `SPEC.md`: the product spec (users, scope by version, catalog and packs, file format, rule engine, embed and checker APIs,
   screen sizes, stack, milestones, decisions). It is the scope: change it first when the scope changes.
-- `design/tokens.css`: the one source of colours, type, sizes, shadows and motion.
-- `design/design-system.html`: design system and key screens A to E (E is the simulator at 1280 × 720). Its script is a
+- `design/tokens.css`: the one source of colours, type, sizes, shadows and motion (the Drafting look). `design/looks/`:
+  the Stress lab and Transit map looks, the same token names switched with `data-look` on `<html>` (decision 46).
+- `design/design-system.html`: design system and key screens A to G (E is the simulator at 1280 × 720; F/G are the approved
+  home/sign-in pages). Its script is a
   working prototype of the isometric renderer (rounded blocks, cylinders, plates, zone plates, stickers, grid-axis
   connections, fit to canvas, load fill, switched-off blocks and zones, traffic dots): port that geometry, do not redraw it.
   Screen E's numbers come from one table (`SIM`) with the arithmetic in a comment; keep every pill, label and tile reading from it.
@@ -34,11 +38,13 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
 - **Separate project** with its own CLAUDE.md and SPEC.md. Hosts (the lab site `../labsite`, a student portal, anyone) use it
   only through an API or plugin (SPEC section 8). Never import a host's code here, and never add marks or deadlines here.
   Accounts exist only in the cloud service (`apps/cloud`, decision 41, asked for by the instructor 2026-11-21), never in an embed.
-- **Generic, not tied to AWS or to one course.** The core is vendor-neutral roles and zone kinds; vendors are packs; courses
+- **Generic, not tied to AWS or to one course.** The core is vendor-neutral roles and zone kinds; technology catalogs are per-block choices (decision 45); courses
   are hosts that turn on learning mode. Never hard-code a vendor's or a course's name, product or rule in the core.
 - **Plan and design first**, build after approval.
 - **Look:** soft neo-brutalism combined with designed-to-scale.vercel.app, **3D (isometric)** blocks with **small rounded edges**.
-  Use our tokens; do not copy that site's colour values, artwork or text.
+  Use our tokens; do not copy that site's colour values, artwork or text. Since 2026-11-22 (decision 46) this is the
+  **Drafting** look, the default of three: **Stress lab** and **Transit map** are switched with the Look menu. All three
+  keep the isometric grid.
 - **Real product icons** (AWS official icons, open-source project logos).
 - **Eraser.io-like features** (diagram as code in sync with the canvas, auto-layout, notes, embed), with our own syntax and look.
 - **Built for 16:9 laptops and monitors**: 15.6" laptops (1280 × 720 at 150% scaling up to 1536 × 864) and 22" and larger
@@ -60,7 +66,7 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
 - **Canvas: our own SVG scene**, pan and zoom with `d3-zoom`. Hit testing, drag with snap, box select, connecting, routing
   and keyboard access are our code, the largest cost of M1. Fast paths stay out of React (drag moves the block directly,
   dots are SVG animations, the worker posts at most 10 updates a second).
-- **The file stores ground grid cells and roles**, never pixels, view state or a pack's product names.
+- **The file stores ground grid cells and roles**, plus optional per-block/zone technology metadata (decision 45); never pixels or view state. Technology catalogs belong to the UI; simulation and rules read roles.
 - **One TypeScript engine** (rules and simulation) in the browser's Web Worker and in the Node checker, so the browser and
   the judge never disagree. The Python `archboard-check` package is dropped; labsite calls the checker over HTTP.
 - **Simulation engine: rate-based, fixed 1 s step**, deterministic (id order, seeded random only, no clock, rounded each
@@ -76,12 +82,14 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
 - Working name "Archboard", the draft text syntax, JetBrains Mono + IBM Plex Sans, the green highlighter accent; English only,
   with interface strings in one file.
 
-**Still open for the instructor:** the repository's licence; a trademark check on the name before any public launch.
+**Release decisions:** source code uses MIT. Choose a public name after the preliminary name check in `docs/cloud-deploy.md`.
 
 ## Rules
 
 - Read `SPEC.md` and `design/tokens.css` before writing UI. Colours, fonts, sizes and motion come only from the tokens; a new
-  value goes into `tokens.css` first, for both themes.
+  value goes into `tokens.css` first, for both themes, then into every look in `design/looks/` (`styles/looks.test.ts`
+  fails if a look misses a colour token). Never write a hard offset shadow by hand: use `--pop-*` or `var(--pop-2)`,
+  which a look can turn off. Code uses `--font-code`; `--font-mono` is the interface face (a monospace only in Drafting).
 - Both themes always: light on bare `:root`, dark under `prefers-color-scheme` and `[data-theme="dark"]`.
 - Layout rules are **container queries on the editor's own size** (it can be embedded); check every screen change at
   1280 × 720, 1366 × 768, 1536 × 864 and 1920 × 1080 (the size switcher on Screen A of the design page does this).
@@ -120,10 +128,10 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
 - Type check: `node node_modules/typescript/bin/tsc -p tsconfig.json`. Tests: `node node_modules/vitest/vitest.mjs run`.
 - Build (in `apps/editor`): `node ../../node_modules/vite/bin/vite.js build`; dev server: `... vite.js` without `build`.
 - Browser check (real mouse and keyboard in headless Chrome): start `node ../../node_modules/vite/bin/vite.js preview --port 4319
-  --strictPort` in `apps/editor`, then `python -I tools/check_editor.py http://localhost:4319/ out.png 1280 720`. Stop the
+  --strictPort` in `apps/editor`, then `python -I tools/check_editor.py http://localhost:4319/app/ out.png 1280 720`. Stop the
   preview afterwards. Add a check there for every new interaction.
 - Layout check (sizes of SPEC section 9, light and dark, plus a contact sheet to look at):
-  `python tools/check_layout.py http://localhost:4319/ sheet.png`. Rotating, routing and label placement are pure
+  `python tools/check_layout.py http://localhost:4319/app/ sheet.png`. Rotating, routing and label placement are pure
   functions in `canvas/geometry.ts` (tested); membership of zones follows position (`state/ops.ts` `reassign`). It also covers
   the flat view, the notes panel and the Present bar.
 - Embed check (a stand-in host page on a second origin, both frames, postMessage both ways):

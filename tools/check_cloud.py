@@ -15,11 +15,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-from cdp import Page  # noqa: E402
+from qa_look import LOOK, open_page  # noqa: E402
 from a11y_js import PAGE_CONTRAST  # noqa: E402
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4320/"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4320/app/"
 AXE = (ROOT / "node_modules" / "axe-core" / "axe.min.js").read_text(encoding="utf-8")
+ARTIFACTS = ROOT / "artifacts" / "verification"
 results = []
 
 
@@ -63,9 +64,9 @@ def api(p, method, path, body=None):
 
 def sign_in(p, name):
     p.js("document.querySelector('.signin-btn').click();")
-    wait(p, "return !!document.querySelector('dialog.modal input');")
-    type_into(p, "dialog.modal input", name)
-    p.js("document.querySelector('dialog.modal form').requestSubmit();")
+    wait(p, "return !!document.querySelector('#test-name');")
+    type_into(p, "#test-name", name)
+    p.js("document.querySelector('.local-signin').requestSubmit();")
     time.sleep(2.5)
     return wait(p, f"return document.querySelector('select[aria-label^=\"Account\"]')?.getAttribute('aria-label') === 'Account: {name}';")
 
@@ -88,7 +89,7 @@ def fits(p):
 
 
 # 1. One computer: work signed out, sign in, edit, reload, conflict, New, sign out; then a second person on it.
-p = Page(URL, 1280, 720)
+p = open_page(URL, 1280, 720)
 try:
     p.js("localStorage.clear(); localStorage.setItem('archboard:theme','light');")
     p.goto(URL, wait=2.5)
@@ -218,7 +219,7 @@ finally:
     p.close()
 
 # 2. Another computer: the same person finds their latest diagram.
-p = Page(URL, 1366, 768)
+p = open_page(URL, 1366, 768)
 try:
     p.js("localStorage.clear();")
     p.goto(URL, wait=2.5)
@@ -230,18 +231,26 @@ finally:
 
 # 3. Sizes: the top bar fits signed in at each supported size.
 for w, h in ((1280, 720), (1366, 768), (1536, 864), (1920, 1080)):
-    p = Page(URL, w, h)
+    p = open_page(URL, w, h)
     try:
         p.js("localStorage.clear();")
         p.goto(URL, wait=2.0)
-        sign_in(p, "Dara")
-        m = fits(p)
-        name = p.js("return Math.round(document.querySelector('input.doc-title').getBoundingClientRect().width);")
-        check(f"{w}x{h} signed in: the top bar fits, no sideways scroll, the diagram's name has room (140 px or more)", m["topFits"] and not m["sideways"] and name >= 140, json.dumps(m) + f" name {name}px")
-        p.js("document.querySelector('button[aria-label=Simulate]').click();")
-        time.sleep(0.4)
-        m = fits(p)
-        check(f"{w}x{h} signed in, Simulate: the top bar fits", m["topFits"] and not m["sideways"], json.dumps(m))
+        signed = sign_in(p, "Dara")
+        for theme in ("light", "dark"):
+            pick(p, "Theme", theme)
+            tag = f"{w}x{h} {LOOK or 'default'} {theme}"
+            look_matches = not LOOK or p.js("return document.documentElement.dataset.look || 'drafting';") == LOOK
+            m = fits(p)
+            name = p.js("return Math.round(document.querySelector('input.doc-title').getBoundingClientRect().width);")
+            check(f"{tag} signed in: the top bar fits with 140 px for the title", signed and look_matches and m["topFits"] and not m["sideways"] and name >= 140, json.dumps(m) + f" name {name}px")
+            p.js("document.querySelector('button[aria-label=Simulate]').click();")
+            time.sleep(0.4)
+            m = fits(p)
+            check(f"{tag} signed in, Simulate: the top bar fits", signed and m["topFits"] and not m["sideways"], json.dumps(m))
+            if w == 1280 and LOOK:
+                ARTIFACTS.mkdir(parents=True, exist_ok=True)
+                p.shot(str(ARTIFACTS / f"signed-in-{LOOK}-{theme}.png"))
+            p.js("document.querySelector('button[aria-label=Design]').click();")
     finally:
         p.close()
 

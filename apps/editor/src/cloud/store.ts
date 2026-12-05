@@ -8,6 +8,7 @@
 import { create } from 'zustand';
 import { emptyDiagram, fromTemplate, parseDiagram, type Diagram } from '@archboard/engine';
 import { AUTOSAVE_KEY, EMBED, clearAutosave, flushAutosave, useEditor } from '../state/store.ts';
+import { resetSimulation } from '../sim/store.ts';
 import * as api from './api.ts';
 import type { CloudUser, Doc, Row } from './api.ts';
 
@@ -369,6 +370,7 @@ export async function deleteAccount(): Promise<string | null> {
 
 /** Leave nothing of the signed-in person in this browser: the link to their diagram, the autosave and the history. */
 function forget() {
+  resetSimulation();
   clearTimeout(timer);
   clearTimeout(retry);
   dirty = false;

@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cdp import Page  # noqa: E402
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/app/"
 SHOT = sys.argv[2] if len(sys.argv) > 2 else "editor-check.png"
 W = int(sys.argv[3]) if len(sys.argv) > 3 else 1280
 H = int(sys.argv[4]) if len(sys.argv) > 4 else 720

@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="looks/stress-lab.css">
+<link rel="stylesheet" href="looks/transit-map.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--paper); }
@@ -375,7 +377,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
 .cap-grid .input::placeholder { color: var(--muted); opacity: .8; }
 @media (max-width: 640px) { .specimen div { grid-template-columns: 1fr; gap: 2px; } }
 
-/* ---------- Screen F: home page, Screen G: sign in (proposed) ---------- */
+/* ---------- Screen F: home page, Screen G: sign in ---------- */
 .vp-auto { container: app / inline-size; }   /* pages that scroll: the frame is as tall as the page */
 .home, .auth { background: var(--paper); color: var(--ink); min-height: 100%; }
 .home a, .auth a { color: inherit; }
@@ -557,6 +559,13 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
       <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
       <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
       <button type="button" data-theme-set="" aria-pressed="true">System</button>
+      <label>Look
+        <select id="design-look">
+          <option value="">Drafting</option>
+          <option value="stress-lab">Stress Lab</option>
+          <option value="transit-map">Transit Map</option>
+        </select>
+      </label>
     </div>
   </header>
 
@@ -640,7 +649,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
         </div>
         <div class="row">
           <div class="seg" role="group" aria-label="View"><button type="button" aria-pressed="true"><svg><use href="#i-cube"/></svg>3D</button><button type="button" aria-pressed="false"><svg><use href="#i-flat"/></svg>Flat</button><button type="button" aria-pressed="false"><svg><use href="#i-split"/></svg>Split</button><button type="button" aria-pressed="false"><svg><use href="#i-code"/></svg>Code</button></div>
-          <div class="seg" role="group" aria-label="Show as"><button type="button" aria-pressed="false">Generic</button><button type="button" aria-pressed="true">AWS</button><button type="button" aria-pressed="false">Open source</button></div>
+
         </div>
         <div class="row">
           <span class="chip chip--ok"><svg><use href="#i-check"/></svg>Saved</span>
@@ -656,7 +665,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           <button class="btn" type="button" style="background:var(--marker); color:var(--marker-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Sign in</button>
           <span aria-label="Account: Dara" style="width:36px; height:36px; border-radius:50%; border:var(--bw) solid var(--edge); background:var(--marker); color:var(--marker-ink); box-shadow:var(--pop-sm); display:inline-grid; place-items:center; font:800 15px/1 var(--font-mono)">D</span>
         </div>
-        <p class="note" style="margin:0">"Show as" picks the icon pack. Below 1440px wide it becomes a select so the top bar fits a 1280px laptop.
+        <p class="note" style="margin:0">Choose a technology in each block's inspector. The top bar has no diagram-wide pack selector.
           Signed in (decision 41, where the editor is served by the cloud service), the save chip shows a cloud: Saved, Saving…, Offline (kept in this browser, sent when the connection returns), Conflict (opens the choice). The account is a round badge with the initial at the right end; its menu is My diagrams, Sign out, Delete account. The theme is the icon button at every width, so the bar fits at 1280px.</p>
       </div>
       <div class="panel" style="display:grid; gap: var(--s3)">
@@ -724,8 +733,8 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           <button class="btn btn--icon btn--ghost" type="button" aria-label="Undo"><svg><use href="#i-undo"/></svg></button>
           <button class="btn btn--icon btn--ghost" type="button" aria-label="Redo"><svg><use href="#i-redo"/></svg></button>
           <div class="seg" role="group" aria-label="View"><button type="button" aria-pressed="true" aria-label="Canvas"><svg><use href="#i-cube"/></svg><span class="lbl">Canvas</span></button><button type="button" aria-pressed="false" aria-label="Split"><svg><use href="#i-split"/></svg><span class="lbl">Split</span></button><button type="button" aria-pressed="false" aria-label="Code"><svg><use href="#i-code"/></svg><span class="lbl">Code</span></button></div>
-          <div class="seg pack-seg" role="group" aria-label="Show as" id="packSegA"><button type="button" data-pack="generic" aria-pressed="false">Generic</button><button type="button" data-pack="aws" aria-pressed="true">AWS</button><button type="button" data-pack="oss" aria-pressed="false">Open source</button></div>
-          <select class="input select pack-select" id="packSelA" aria-label="Show as"><option value="generic">Show as: Generic</option><option value="aws" selected>Show as: AWS</option><option value="oss">Show as: Open source</option></select>
+
+
           <button class="btn btn--primary" type="button"><svg><use href="#i-download"/></svg>Export</button>
         </div>
         <div class="body3">
@@ -751,9 +760,9 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
       <table class="screens-table">
         <thead><tr><th>Screen</th><th>Size the editor gets</th><th>Layout</th></tr></thead>
         <tbody>
-          <tr><td>15.6" Full HD laptop at 150% scaling (common Windows setting)</td><td class="mono">1280 × 720</td><td>Palette folds to a 64px icon rail, inspector 288px, view switch shows icons only, "Show as" is a select, compact bars (48px), minimap hidden. Canvas keeps about 900 × 640.</td></tr>
+          <tr><td>15.6" Full HD laptop at 150% scaling (common Windows setting)</td><td class="mono">1280 × 720</td><td>Palette folds to a 64px icon rail, inspector 288px, view switch shows icons only, compact bars (48px), minimap hidden. Canvas keeps about 900 × 640.</td></tr>
           <tr><td>15.6" HD laptop at 100%</td><td class="mono">1366 × 768</td><td>Palette 240px with names, inspector 296px, icons-only view switch, compact bars.</td></tr>
-          <tr><td>15.6" Full HD laptop at 125%</td><td class="mono">1536 × 864</td><td>Palette 240px, inspector 296px, "Show as" select, full bars and minimap.</td></tr>
+          <tr><td>15.6" Full HD laptop at 125%</td><td class="mono">1536 × 864</td><td>Palette 240px, inspector 296px, full bars and minimap.</td></tr>
           <tr><td>22" or 24" Full HD monitor (for example a Dell 22") at 100%</td><td class="mono">1920 × 1080</td><td>Full layout: palette 264px, inspector 320px, every label shown.</td></tr>
           <tr><td>27" QHD monitor</td><td class="mono">2560 × 1440</td><td>Full layout; the canvas gets the extra space, panels do not grow.</td></tr>
         </tbody>
@@ -777,8 +786,8 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           <span class="spacer"></span>
           <button class="btn btn--icon btn--ghost" type="button" aria-label="Undo"><svg><use href="#i-undo"/></svg></button>
           <div class="seg" role="group" aria-label="View"><button type="button" aria-pressed="false" aria-label="Canvas"><svg><use href="#i-cube"/></svg><span class="lbl">Canvas</span></button><button type="button" aria-pressed="true" aria-label="Split"><svg><use href="#i-split"/></svg><span class="lbl">Split</span></button><button type="button" aria-pressed="false" aria-label="Code"><svg><use href="#i-code"/></svg><span class="lbl">Code</span></button></div>
-          <div class="seg pack-seg" role="group" aria-label="Show as"><button type="button" aria-pressed="false">Generic</button><button type="button" aria-pressed="false">AWS</button><button type="button" aria-pressed="true">Open source</button></div>
-          <select class="input select pack-select" aria-label="Show as"><option>Show as: Generic</option><option>Show as: AWS</option><option selected>Show as: Open source</option></select>
+
+
           <button class="btn btn--primary" type="button"><svg><use href="#i-download"/></svg>Export</button>
         </div>
         <div class="split">
@@ -849,7 +858,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           <div class="grip"></div>
           <div class="insp-head" id="phoneHead"></div>
           <div class="field"><label for="d-name">Name</label><input class="input" id="d-name" value="orders-db"></div>
-          <div class="seg" role="group" aria-label="Show as" style="justify-self:start"><button type="button" aria-pressed="true">Generic</button><button type="button" aria-pressed="false">AWS</button><button type="button" aria-pressed="false">Open source</button></div>
+
           <div class="row"><button class="btn btn--sm" type="button"><svg><use href="#i-arrow"/></svg>Connect to</button><button class="btn btn--sm btn--danger" type="button">Delete</button></div>
         </div>
       </div>
@@ -878,7 +887,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           <span class="doc-title">online-shop</span>
           <span class="spacer"></span>
           <div class="seg keep" role="group" aria-label="Mode"><button type="button" aria-pressed="false" aria-label="Design"><svg><use href="#i-pencil"/></svg><span class="lbl">Design</span></button><button type="button" aria-pressed="true" aria-label="Simulate"><svg><use href="#i-gauge"/></svg><span class="lbl">Simulate</span></button></div>
-          <select class="input select pack-select" aria-label="Show as"><option>Show as: Generic</option><option selected>Show as: AWS</option><option>Show as: Open source</option></select>
+
           <button class="btn" type="button"><svg><use href="#i-download"/></svg>Save scenario</button>
         </div>
         <div class="simgrid">
@@ -942,7 +951,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
 
   <section class="board">
     <div class="board-head">
-      <h2 style="margin:0">Screen F: home page (proposed)</h2>
+      <h2 style="margin:0">Screen F: home page</h2>
       <p class="muted">What a visitor sees at the address's root. One idea up front: the editor's own drawing, live, in the pack you pick, with traffic moving through it. Start drawing needs no account; Sign in comes second. The editor moves to <code>/app/</code>, the sign-in page is <code>/signin/</code>, the embed stays at <code>/embed/</code>. Shown at 1280 wide and on a phone (390 wide). Without the cloud service (GitHub Pages), Sign in is not shown.</p>
     </div>
     <div class="sizes"><div class="seg" role="group" aria-label="Home page for" id="homeWho"><button type="button" data-who="out" aria-pressed="true">A visitor</button><button type="button" data-who="in" aria-pressed="false">Someone signed in</button></div></div>
@@ -965,7 +974,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
 
   <section class="board">
     <div class="board-head">
-      <h2 style="margin:0">Screen G: sign in (proposed)</h2>
+      <h2 style="margin:0">Screen G: sign in</h2>
       <p class="muted">Signing in and signing up are one page: there are no passwords, so the first sign-in with GitHub or Google creates the account and there is no form. The page says what comes along (the diagram on screen) and what is kept about the person, before anyone leaves for GitHub. Shown at 1280 × 720, and on a phone after a sign-in that did not finish.</p>
     </div>
     <div class="vp-wrap"><div class="viewport" id="vpG" data-w="1280" data-h="720"></div></div>
@@ -1158,7 +1167,7 @@ function stickerSVG(x, y, s) {
 
 // One block on ground point (x, y). o: { pack, selected, warn, raise, badge, mini }
 function blockSVG(n, o = {}) {
-  const r = role(n.role), sh = SHAPES[r.shape], sv = show(n.role, o.pack || 'generic', n.product);
+  const r = role(n.role), sh = SHAPES[r.shape], sv = show(n.role, n.technology?.pack || o.pack || 'generic', n.technology?.product || n.product);
   const [cx, gy0] = P(n.x, n.y);
   const cy = gy0 - (o.raise || 0), H = sh.h, ty = cy - H;
   // Simulator: o.util is utilisation (0.83 = 83%), o.off means switched off. Status: ok < 70%, warn < 100%, bad from 100%.
@@ -1392,14 +1401,14 @@ document.querySelectorAll('#blockShapes svg').forEach((el, i) => solo(el, shapes
 
 // Inspector for the selected block, per pack
 function inspectorHTML(pack) {
-  const n = DIAGRAM.nodes.find((x) => x.id === 'n5'), s = show(n.role, pack, n.product);
+  const n = DIAGRAM.nodes.find((x) => x.id === 'n5'), s = show(n.role, n.technology?.pack || 'oss', n.technology?.product || n.product);
   const rows = [['generic', 'Generic'], ['aws', 'AWS'], ['oss', 'Open source']].map(([p, label]) => {
     const v = show(n.role, p, n.product);
     return `<div class="${p === pack ? 'on' : ''}">${icoHTML(v)}<span><small>${label}</small><b>${esc(v.name)}</b></span>${p === 'oss' ? '<span class="chip chip--sm">change</span>' : ''}</div>`;
   }).join('');
   return `<div class="insp-head">${icoHTML(s, true)}<span><b>${esc(n.label)}</b><small>${esc(role(n.role).name)}</small></span></div>
     <div class="field"><label for="a-name">Name</label><input class="input" id="a-name" value="orders-db"></div>
-    <div class="field"><span class="lbl">Shown as</span><div class="products">${rows}</div></div>
+    <div class="field"><label for="a-tech">Technology</label><select class="input select" id="a-tech"><option value="generic">Generic relational database</option><option value="aws">Amazon RDS</option><option value="oss:postgresql">PostgreSQL</option><option value="oss:mysql">MySQL Community</option></select><small>Applies to this block only.</small></div>
     <div class="field"><label for="a-zone">Zone</label><select class="input select" id="a-zone"><option>private-a (private subnet)</option><option>public-a (public subnet)</option><option>None</option></select></div>
     <div class="field"><span class="lbl">Connections</span>
       <ul class="conn"><li><svg><use href="#i-arrow"/></svg>from app-1 <span>SQL</span></li><li><svg><use href="#i-arrow"/></svg>from app-2 <span>request</span></li><li><svg><use href="#i-arrow"/></svg>to media <span>backups</span></li></ul></div>
@@ -1429,8 +1438,9 @@ function renderA() {
   document.getElementById('sizeCaption').textContent = SIZES[sizeA];
   document.getElementById('paletteA').innerHTML = paletteHTML(packA, GROUPS);
   document.getElementById('inspA').innerHTML = inspectorHTML(packA);
-  document.querySelectorAll('#packSegA button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pack === packA)));
-  document.getElementById('packSelA').value = packA;
+  const tech = document.getElementById('a-tech'), db = DIAGRAM.nodes.find(n => n.id === 'n5');
+  tech.value = db.technology?.pack === 'oss' ? `oss:${db.technology.product}` : (db.technology?.pack || 'oss:postgresql');
+  tech.addEventListener('change', () => { const [pack, product] = tech.value.split(':'); db.technology = {pack, ...(product ? {product} : {})}; renderA(); });
   document.querySelectorAll('#sizeSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === sizeA)));
   requestAnimationFrame(() => {
     drawCanvas(document.getElementById('canvasA'), DIAGRAM, { selected: 'n5', pack: packA, pad: [56, 48, 40, 48] });
@@ -1439,8 +1449,6 @@ function renderA() {
     mm.insertAdjacentHTML('afterbegin', `<svg class="iso" aria-hidden="true"><g transform="translate(62 18) scale(0.15)">${diagramSVG(DIAGRAM, { mini: true })}</g></svg>`);
   });
 }
-document.querySelectorAll('#packSegA button').forEach((b) => b.addEventListener('click', () => { packA = b.dataset.pack; renderA(); }));
-document.getElementById('packSelA').addEventListener('change', (e) => { packA = e.target.value; renderA(); });
 document.querySelectorAll('#sizeSeg button').forEach((b) => b.addEventListener('click', () => { sizeA = b.dataset.size; renderA(); }));
 
 document.querySelectorAll('.brand-mark').forEach((el) => { el.setAttribute('viewBox', '-62 -66 124 112'); el.innerHTML = blockSVG({ role: 'vm', x: 0, y: 0, label: '' }, { mini: true }); });
@@ -1537,7 +1545,7 @@ function renderE() {
 }
 
 
-// ---------------- Screen F (home page) and Screen G (sign in), proposed. Each page is written once and shown in two frames.
+// ---------------- Screen F (home page) and Screen G (sign in), implemented. Each page is written once and shown in two frames.
 const MARK_GH = 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12', MARK_GO = 'M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z';
 const TEMPLATES_HOME = [
   ['Blank', 'An empty canvas.'],
@@ -1564,16 +1572,16 @@ function homeHTML(who) {
     <section class="hero">
       <div class="hero-copy">
         <h1 class="display">Draw the system. Then find where it breaks.</h1>
-        <p class="lede">A free editor for software architecture. Put blocks on a 3D grid or type them as text, name them in AWS or open-source terms, then run a traffic spike or a failed zone and see what gives first.</p>
+        <p class="lede">A free editor for software architecture. Put blocks on a 3D grid or type them as text, mix AWS services, open-source products and generic blocks, then run a traffic spike or a failed zone and see what gives first.</p>
         <div class="hero-cta">${inn
           ? `<a class="btn btn--primary btn--lg" href="#">Open the editor</a><a class="btn btn--lg" href="#"><svg><use href="#i-folder"/></svg>My diagrams</a>`
           : `<a class="btn btn--primary btn--lg" href="#">Start drawing</a><a class="btn btn--lg" href="#">Sign in to save online</a>`}</div>
         <p class="fine">${inn ? 'Signed in as Dara. Every change is saved to your account.' : 'No account needed. Your diagram stays in this browser until you sign in.'}</p>
       </div>
       <figure class="hero-stage">
-        <div class="seg" role="group" aria-label="Show the diagram as">${[['generic', 'Generic'], ['aws', 'AWS'], ['oss', 'Open source']].map(([p, l]) => `<button type="button" data-hero-pack="${p}" aria-pressed="${p === heroPack}">${l}</button>`).join('')}</div>
+
         <div class="canvas hero-canvas"></div>
-        <figcaption>One file, three icon packs. The blocks never move.</figcaption>
+        <figcaption>AWS infrastructure, PostgreSQL and Valkey. Choose each block independently.</figcaption>
       </figure>
     </section>
     <section class="home-rows">
@@ -1590,7 +1598,7 @@ web-lb &gt; app-1, app-2
 app-1 &gt; orders-db "SQL"</pre>
       </article>
       <article class="home-row">
-        <div><h2>Your stack's names, one file</h2><p>The file says what each block does, not which product it is. Show it as AWS for one class and as open source for the next; nothing moves and nothing is lost.</p></div>
+        <div><h2>Your stack's names, one file</h2><p>The file says what each block does, not which product it is. Choose a technology for each block independently. Changing one block leaves the rest of the stack as you chose it.</p></div>
         <div class="pack-trio" data-trio></div>
       </article>
       <article class="home-row">
@@ -1676,6 +1684,9 @@ function renderAuths() {
 }
 
 function renderAll() {
+  for (const d of [DIAGRAM, SIM_DIAGRAM]) for (const n of d.nodes) if (!n.technology) {
+    n.technology = n.role === 'relational-db' ? {pack:'oss',product:'postgresql'} : n.role === 'cache' ? {pack:'oss',product:'valkey'} : ['vm','object-storage','load-balancer','service'].includes(n.role) ? {pack:'aws'} : {pack:'generic'};
+  }
   renderA();
   renderE();
   renderHomes();
@@ -1699,6 +1710,10 @@ function setTheme(t) {
   try { localStorage.setItem('ab-theme', t); } catch (e) {}
 }
 document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+document.querySelector('#design-look').addEventListener('change', (e) => {
+  if (e.target.value) document.documentElement.dataset.look = e.target.value;
+  else delete document.documentElement.dataset.look;
+});
 const fromHash = location.hash === '#light' ? 'light' : location.hash === '#dark' ? 'dark' : null;
 if (fromHash) setTheme(fromHash);
 else { try { const saved = localStorage.getItem('ab-theme'); if (saved) setTheme(saved); } catch (e) {} }

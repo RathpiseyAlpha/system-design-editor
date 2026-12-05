@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useEditor } from './state/store.ts';
 import { Canvas } from './canvas/Canvas.tsx';
 import { Icon, Sprite } from './ui/Icon.tsx';
@@ -7,10 +7,12 @@ import { TopBar } from './ui/TopBar.tsx';
 import { Palette, findService } from './ui/Palette.tsx';
 import { Inspector } from './ui/Inspector.tsx';
 import { PresentBar, startPresenting, stopPresenting, stepBy } from './present/PresentBar.tsx';
+import { ReviewPresent } from './present/ReviewPresent.tsx';
 import { PanelBoundary } from './ui/PanelBoundary.tsx';
 import { LearnPanel } from './learn/LearnPanel.tsx';
 import { ResultsPanel, RunBar, ScenarioPanel } from './sim/SimPanels.tsx';
-import { useSim } from './sim/store.ts';
+import { isRunCurrent, useSim } from './sim/store.ts';
+import { LabPanel } from './lab/LabPanel.tsx';
 
 // The text view loads only when it is opened, so the editor starts without CodeMirror.
 // A failed import is not cached by lazy(), so Retry (a new attempt number) makes a new lazy component that loads again.
@@ -61,6 +63,22 @@ function NoticeBar() {
   );
 }
 
+function SimulationWorkspace({ lab }: { lab: boolean }) {
+  const [panel, setPanel] = useState<'scenario' | 'canvas' | 'results'>(lab ? 'scenario' : 'canvas');
+  return <div className="sim-workspace" data-panel={panel}>
+    <nav className="sim-mobile-nav" aria-label="Simulation panels">
+      <button className="btn" type="button" aria-pressed={panel === 'scenario'} onClick={() => setPanel('scenario')}>{lab ? 'Lab' : 'Scenario'}</button>
+      <button className="btn" type="button" aria-pressed={panel === 'canvas'} onClick={() => setPanel('canvas')}>Canvas</button>
+      <button className="btn" type="button" aria-pressed={panel === 'results'} onClick={() => setPanel('results')}>Results</button>
+    </nav>
+    <div className="simgrid">
+      {lab ? <LabPanel /> : <ScenarioPanel />}
+      <div className="canvas-wrap"><NoticeBar /><Canvas /><RunBar /></div>
+      <ResultsPanel />
+    </div>
+  </div>;
+}
+
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
 /** Shortcuts for the whole editor. Keys typed into a field stay in the field. */
@@ -73,6 +91,7 @@ function useShortcuts() {
       if (s.presenting) {
         const k = e.key;
         if (k === 'Escape') stopPresenting();
+        else if (useSim.getState().presentation) return;
         else if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown') stepBy(1);
         else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') stepBy(-1);
         else if (k === 'Home') stepBy(0, 0);
@@ -95,7 +114,7 @@ function useShortcuts() {
         if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
           e.preventDefault();
           const sim = useSim.getState();
-          if (!sim.result || sim.ran?.diagram !== s.diagram) void sim.run(s.diagram);
+          if (!sim.result || !isRunCurrent(sim, s.diagram)) void sim.run(s.diagram);
           else sim.play(!sim.playing);
         } else if (e.key === 'Escape') s.select(null);
         else if (e.key.toLowerCase() === 'r') { e.preventDefault(); s.rotate(); }
@@ -121,10 +140,13 @@ export function App() {
   const layout = useEditor((s) => s.layout);
   const side = useEditor((s) => s.side);
   const presenting = useEditor((s) => s.presenting);
+  const presentation = useSim((s) => s.presentation);
   const viewOnly = useEditor((s) => s.viewOnly);
   const embedNote = useEditor((s) => s.embedNote);
   const mode = useEditor((s) => s.mode);
   const learning = useEditor((s) => s.learn !== null && s.embedNote === null);
+  const labOpen = useSim((s) => s.lab !== null);
+  const labTitle = useSim((s) => s.lab?.title);
   const canvas = (
     <div className="canvas-wrap">
       <NoticeBar />
@@ -144,6 +166,7 @@ export function App() {
     </PanelBoundary>
   );
   if (presenting) {
+    if (presentation) return <ReviewPresent run={presentation} />;
     return (
       <div className="app app--present">
         <Sprite />
@@ -163,25 +186,17 @@ export function App() {
     return (
       <div className="app app--view">
         <Sprite />
-        {learning ? <div className="body-learn"><LearnPanel /><div className="learn-main">{view}</div></div> : view}
+        {learning || labOpen ? <div className="body-learn">{labOpen ? <LabPanel readOnly /> : <LearnPanel />}<div className="learn-main">{view}</div></div> : view}
       </div>
     );
   }
   if (mode === 'simulate') {
     return (
-      <div className="app">
+      <div className="app app--sim">
         <Sprite />
         <TopBar />
         <CloudDialogs />
-        <div className="simgrid">
-          <ScenarioPanel />
-          <div className="canvas-wrap">
-            <NoticeBar />
-            <Canvas />
-            <RunBar />
-          </div>
-          <ResultsPanel />
-        </div>
+        <SimulationWorkspace key={String(labOpen)} lab={labOpen} />
         <StatusBar />
       </div>
     );
@@ -200,10 +215,12 @@ export function App() {
     </>
   );
   return (
-    <div className="app">
+    <div className={`app${labOpen ? ' app--lab-design' : ''}`}>
       <Sprite />
       <TopBar />
       <CloudDialogs />
+      {labOpen && <div className="lab-strip"><b>{labTitle}</b><button className="btn btn--sm" type="button"
+        onClick={() => useEditor.getState().setMode('simulate')}>Open scenarios</button></div>}
       {learning ? <div className="body-learn"><LearnPanel /><div className="learn-main">{body}</div></div> : body}
       <StatusBar />
     </div>

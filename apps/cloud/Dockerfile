@@ -17,6 +17,7 @@ COPY design design
 COPY packages/engine packages/engine
 COPY apps/editor apps/editor
 COPY apps/cloud apps/cloud
+COPY challenges/labs/survive-a-zone.lab.json challenges/labs/
 # Without design/icons/aws (fetched by tools/fetch_icons.py, not in the repository) the AWS pack shows the generic icons.
 RUN cd apps/editor && node ../../node_modules/vite/bin/vite.js build && cd ../cloud && node build.mjs
 
@@ -25,6 +26,9 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=8788 ARCHBOARD_DB=/app/data/archboard.db ARCHBOARD_STATIC=/app/public
 COPY --from=build /src/apps/cloud/dist/server.js ./dist/
 COPY --from=build /src/apps/editor/dist ./public
+COPY apps/cloud/backup.mjs ./
+COPY LICENSE ./
+COPY design/icons/SOURCES.md ./THIRD_PARTY_ICONS.md
 RUN mkdir -p /app/data && chown node:node /app/data
 USER node
 VOLUME /app/data

@@ -1,21 +1,28 @@
 """Check the read-only embed (SPEC section 8.1) the way a host page uses it: from another origin, through postMessage.
 
 Start a preview of the editor first (port 4319), then:  python -I tools/check_embed.py [editor-embed-url]
-This serves tools/ on http://localhost:8765 (the host's origin), opens tools/embed-host.html and checks both frames.
+This serves tools/ at an unused loopback port, then opens tools/embed-host.html and checks both frames.
 """
 import json
+import socket
 import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from cdp import Page  # noqa: E402
 
 EMBED = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/embed/"
-EDITOR = EMBED.split("/embed")[0] + "/"
-HOST = "http://localhost:8765"
+EDITOR = EMBED.split("/embed")[0] + "/app/"
+# Same local hostname, different port/origin. Chrome puts cross-site frames in another DevTools target,
+# while this helper inspects both frames through Page.getFrameTree on one target.
+with socket.socket() as listener:
+    listener.bind(("127.0.0.1", 0))
+    host_port = listener.getsockname()[1]
+HOST = f"http://{urlsplit(EMBED).hostname}:{host_port}"
 results = []
 
 
@@ -31,7 +38,7 @@ def in_frame(p, frame_id, code):
     return r.get("result", {}).get("value")
 
 
-server = subprocess.Popen([sys.executable, "-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", str(HERE)],
+server = subprocess.Popen([sys.executable, "-B", "-m", "http.server", str(host_port), "--bind", "127.0.0.1", "--directory", str(HERE)],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     time.sleep(1.0)

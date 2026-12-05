@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useEditor } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { presentSteps } from './steps.ts';
+import { useSim } from '../sim/store.ts';
 
 /** True while the page is full screen because Present asked for it (so leaving full screen also leaves Present). */
 let ourFullscreen = false;
@@ -18,6 +19,7 @@ export function startPresenting() {
 
 export function stopPresenting() {
   useEditor.getState().present(false);
+  useSim.setState({ presentation: null });
   if (ourFullscreen && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   ourFullscreen = false;
 }
@@ -27,7 +29,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && ourFullscreen) {
       ourFullscreen = false;
-      if (useEditor.getState().presenting) useEditor.getState().present(false);
+      if (useEditor.getState().presenting) stopPresenting();
     }
   });
 }

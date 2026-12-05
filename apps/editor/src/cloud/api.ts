@@ -1,7 +1,8 @@
-// Talking to the cloud service (SPEC section 8.3, apps/cloud). The editor is served by that service at the root of its
-// address, so every call is same-origin and the session cookie goes with it. Where there is no service (GitHub Pages, the
+// Talking to the cloud service (SPEC section 8.3, apps/cloud). The pages and editor are served by that service at one
+// address; APIs resolve from the site root, so every call is same-origin and the session cookie goes with it. Where there is no service (GitHub Pages, the
 // dev server, a fresh clone), /api/me is not JSON or not there, and the editor works exactly as before: no sign-in.
 import type { Diagram } from '@archboard/engine';
+import { siteUrl } from '../site.ts';
 
 export interface CloudUser { id: string; name: string }
 export interface Me { user: CloudUser | null; providers: { id: string; name: string }[]; dev: boolean }
@@ -13,7 +14,7 @@ export type Result<T> =
   | { ok: true; data: T }
   | { ok: false; status: number; error: string; message: string; current?: Doc };
 
-const url = (path: string) => new URL(path, document.baseURI).toString();
+const url = siteUrl;
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
   let r: Response;

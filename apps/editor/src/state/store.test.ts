@@ -10,6 +10,20 @@ beforeEach(() => {
 });
 
 describe('editing with history', () => {
+  it('technology edits and product additions undo independently and preserve other blocks', () => {
+    const before = S().diagram;
+    S().update('n5', { technology: { pack: 'oss', product: 'mysql' } });
+    const changed = S().diagram;
+    expect(changed.nodes.filter((n) => n.id !== 'n5')).toEqual(before.nodes.filter((n) => n.id !== 'n5'));
+    S().undo(); expect(S().diagram).toEqual(before);
+    S().redo(); expect(S().diagram).toEqual(changed);
+    S().add('object-storage', [-5, -5], { pack: 'aws' });
+    expect(S().diagram.nodes.at(-1)!.technology).toEqual({ pack: 'aws' });
+    S().undo(); expect(S().diagram).toEqual(changed);
+    const nodes = S().diagram.nodes;
+    S().updateZone('z3', { technology: { pack: 'aws' } });
+    expect(S().diagram.nodes).toBe(nodes); // presentation must not recalculate zone membership
+  });
   it('adds a block where asked, in the zone it lands in, and selects it', () => {
     S().add('cache', [12, 6]);
     const n = S().diagram.nodes.at(-1)!;

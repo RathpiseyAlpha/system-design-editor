@@ -1,0 +1,62 @@
+/* Stress lab (decision 46): the editor as a test rig. Cool engineering graph paper, blue-black ink, test yellow for the
+   active thing (primary action, selection, the hazard tape round a failed zone in Simulate mode), Barlow for the interface,
+   Barlow Condensed for headings and block names, IBM Plex Mono for code. No offset shadows; square corners; 1.5px rules.
+   The same token names as ../tokens.css, for light and dark. Loaded after tokens.css; on only when <html data-look="stress-lab">.
+   Contrast of every text and outline pair is checked for both themes (AA). */
+
+:root[data-look="stress-lab"] {
+  --paper: #EDF0F1; --sheet: #F9FAFA; --sunken: #E3E8EA; --ink: #14191D; --muted: #535F67; --line: #CDD5D9;
+  --grid: #D2DADE; --edge: #2B343A; --drop: #2B343A; --shade: #1C2830; --light: #FFFFFF; --marker: #FFC530;
+  --marker-ink: #14191D; --marker-strong: #946500; --marker-soft: #FFF0C2; --marker-text: #755000; --ok: #1D7446; --ok-soft: #DCEEE2;
+  --warn: #97500A; --warn-soft: #F8E6CC; --bad: #B3261A; --bad-soft: #F6DAD6; --port: #E0703A; --port-text: #963F14;
+  --cat-client: #D8D5CE; --cat-network: #F0B48C; --cat-compute: #A6C1E6; --cat-storage: #B2D39F; --cat-database: #C0B4E6; --cat-messaging: #ECAEC0;
+  --cat-observe: #E6D38A; --cat-security: #A0D2C6; --server: #2B3A47; --server-ink: #EEF2F4; --zone-vpc: #DDE4E8; --zone-public: #E3EBE0;
+  --zone-private: #E6E9EE; --zone-region: #E8ECEE; --top-mix: 52%; --side-mix: 20%;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="stress-lab"]:not([data-theme="light"]) {
+    --paper: #101417; --sheet: #171C20; --sunken: #1F252A; --ink: #E4E9EC; --muted: #9AA6AE; --line: #2A3339;
+    --grid: #1E252A; --edge: #A9B5BC; --drop: #000000; --shade: #000000; --light: #FFFFFF; --marker: #FFC530;
+    --marker-ink: #14191D; --marker-strong: #FFC530; --marker-soft: #332A0C; --marker-text: #FFD15C; --ok: #62CC8E; --ok-soft: #173023;
+    --warn: #F2A64E; --warn-soft: #33240F; --bad: #FF7B6C; --bad-soft: #3A1815; --port: #F08A55; --port-text: #F08A55;
+    --cat-client: #4A4842; --cat-network: #7A4C2E; --cat-compute: #33507A; --cat-storage: #3D5A2F; --cat-database: #4A3F78; --cat-messaging: #6E3848;
+    --cat-observe: #685B27; --cat-security: #2C5B52; --server: #33475A; --server-ink: #EEF2F4; --zone-vpc: #161D22; --zone-public: #18201A;
+    --zone-private: #1C1F26; --zone-region: #171B1E; --top-mix: 22%; --side-mix: 30%;
+    color-scheme: dark;
+  }
+}
+:root[data-look="stress-lab"][data-theme="dark"] {
+  --paper: #101417; --sheet: #171C20; --sunken: #1F252A; --ink: #E4E9EC; --muted: #9AA6AE; --line: #2A3339;
+  --grid: #1E252A; --edge: #A9B5BC; --drop: #000000; --shade: #000000; --light: #FFFFFF; --marker: #FFC530;
+  --marker-ink: #14191D; --marker-strong: #FFC530; --marker-soft: #332A0C; --marker-text: #FFD15C; --ok: #62CC8E; --ok-soft: #173023;
+  --warn: #F2A64E; --warn-soft: #33240F; --bad: #FF7B6C; --bad-soft: #3A1815; --port: #F08A55; --port-text: #F08A55;
+  --cat-client: #4A4842; --cat-network: #7A4C2E; --cat-compute: #33507A; --cat-storage: #3D5A2F; --cat-database: #4A3F78; --cat-messaging: #6E3848;
+  --cat-observe: #685B27; --cat-security: #2C5B52; --server: #33475A; --server-ink: #EEF2F4; --zone-vpc: #161D22; --zone-public: #18201A;
+  --zone-private: #1C1F26; --zone-region: #171B1E; --top-mix: 22%; --side-mix: 30%;
+  color-scheme: dark;
+}
+
+/* Shape, type and motion (theme independent) */
+:root[data-look="stress-lab"] {
+  --font-mono: "Barlow", "Segoe UI", system-ui, sans-serif;   /* interface */
+  --font-prose: "Barlow", "Segoe UI", system-ui, sans-serif;   /* long text */
+  --font-code: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;   /* code */
+  --font-display: "Barlow Condensed", "Barlow", sans-serif;   /* headings, block names */
+  --t-h3: 700 18px/22px var(--font-display);
+  --t-h2: 700 26px/30px var(--font-display);
+  --t-h1: 700 36px/40px var(--font-display);
+  --t-display: 700 58px/60px var(--font-display);
+  --t-block: 700 15px/17px var(--font-display);
+  --bw: 1.5px;
+  --bw-block: 1.75px;
+  --r-block: 2px;
+  --r-chip: 3px;
+  --r-control: 3px;
+  --r-panel: 4px;
+  --r-button: 3px;
+  --pop-k: 0;   /* no offset shadows */
+  --drop-fill: transparent;
+  --lift: none;
+  --press: translateY(1px);
+}

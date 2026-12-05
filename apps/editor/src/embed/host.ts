@@ -8,6 +8,7 @@
 import { serializeDiagram, type Diagram } from '@archboard/engine';
 import { useEditor, EMBED } from '../state/store.ts';
 import { EMBED_V, readHostMessage } from './protocol.ts';
+import { useSim } from '../sim/store.ts';
 
 /** Changes are sent this long after the last edit, so a drag or typing is one message. */
 export const CHANGE_MS = 800;
@@ -17,7 +18,7 @@ export function startEmbedHost() {
   if (!EMBED.embed || !origin || EMBED.problem || window.parent === window) return;
   const post = (msg: Record<string, unknown>) => window.parent.postMessage({ ...msg, v: EMBED_V }, origin);
   const plain = (d: Diagram) => JSON.parse(serializeDiagram(d)) as unknown;
-  const editable = EMBED.mode === 'edit' || EMBED.mode === 'learn';
+  const editable = EMBED.mode === 'edit' || EMBED.mode === 'learn' || EMBED.mode === 'lab';
 
   // What the host has: `sent` is the diagram it loaded or last received (change or save); `saved` the one it loaded or
   // asked to save. A change is "dirty" until the host saves it. `loading` keeps the host's own load from echoing back.
@@ -37,6 +38,10 @@ export function startEmbedHost() {
       // A host that started listening after the first ready asks again.
       post({ type: 'ready', mode: EMBED.mode });
     } else if (msg.type === 'load') {
+      if (EMBED.mode === 'lab' && !msg.lab) {
+        post({ type: 'error', errors: ['A lab embed needs a lab definition in its load message.'] });
+        return;
+      }
       clearTimeout(timer);
       loading = true;
       s.load(msg.diagram);
@@ -44,6 +49,10 @@ export function startEmbedHost() {
       loading = false;
       const d = useEditor.getState().diagram;
       sent = saved = d;
+      if (EMBED.mode === 'lab' && msg.lab) {
+        useSim.getState().setLab(msg.lab);
+        s.setMode('simulate');
+      }
       useEditor.setState({
         past: [], future: [], embedNote: null,
         // A view, or a host that locks the work (after a deadline), is read-only; edit and learn are not.
@@ -77,6 +86,12 @@ export function startEmbedHost() {
     // Each Check in learning mode: the results, marked indicative (the host scores on its server, with its own rules).
     const r = s.learn?.result;
     if (r && r !== prev.learn?.result) post({ type: 'hints', results: r.results, score: r.score, max: r.max, indicative: true });
+  });
+  if (EMBED.mode === 'lab') useSim.subscribe((state, previous) => {
+    const result = state.labChecked?.result;
+    if (result && state.labChecked !== previous.labChecked && state.labChecked?.diagram === useEditor.getState().diagram) {
+      post({ type: 'hints', ...result, indicative: true });
+    }
   });
 
   post({ type: 'ready', mode: EMBED.mode });

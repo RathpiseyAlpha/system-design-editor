@@ -2,9 +2,10 @@
 // menu, and the dialogs (My diagrams, a test sign-in, a conflict, signing out with changes not online, deleting the
 // account). None of it shows where there is no cloud service, or in an embed.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useEditor } from '../state/store.ts';
+import { flushAutosave, useEditor } from '../state/store.ts';
+import { siteUrl } from '../site.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { deleteAccount, deleteOnline, devSignIn, loadList, openOnline, settle, signIn, signOut, useCloud } from './store.ts';
+import { deleteAccount, deleteOnline, devSignIn, loadList, openOnline, settle, signOut, useCloud } from './store.ts';
 
 /** Ask the top bar to open its file picker (the same one as Open when signed out). */
 export const pickFile = () => window.dispatchEvent(new Event('archboard:open-file'));
@@ -72,16 +73,7 @@ export function Account() {
   if (status !== 'out') return null;
   const ways = [...providers.map((p) => ({ id: p.id, label: `Sign in with ${p.name}` })), ...(dev ? [{ id: 'dev', label: 'Sign in with a test account' }] : [])];
   if (!ways.length) return null;
-  const go = (id: string) => (id === 'dev' ? openPanel('dev') : signIn(id));
-  if (ways.length === 1) {
-    return <button className="btn btn--accent signin-btn" type="button" aria-label={ways[0]!.label} title={`${ways[0]!.label} to save your diagrams online`} onClick={() => go(ways[0]!.id)}><Icon name="person" /><span className="lbl">Sign in</span></button>;
-  }
-  return (
-    <select className="input select signin-select" aria-label="Sign in to save online" value="" onChange={(e) => e.target.value && go(e.target.value)}>
-      <option value="">Sign in</option>
-      {ways.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}
-    </select>
-  );
+  return <a className="btn btn--accent signin-btn" href={siteUrl('signin/')} aria-label="Sign in to save online" onClick={() => flushAutosave()}><Icon name="person" /><span className="lbl">Sign in</span></a>;
 }
 
 function Modal({ title, onClose, children, wide, alert }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; alert?: boolean }) {

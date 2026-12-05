@@ -1,6 +1,7 @@
 // Diagram format v1 (SPEC section 6). A file from outside is untrusted: parse it here before anything uses it.
 import { z } from 'zod';
 import { isRole, nearestRole, ZONE_KIND_IDS, type ZoneKind } from './roles.ts';
+import { hourlyPriceSchema, monthlyCapSchema, resourceSchema, resourceUsageSchema } from './resources.ts';
 
 export const FORMAT = 'archboard';
 export const VERSION = 1;
@@ -9,6 +10,13 @@ export const LIMITS = { nodes: 200, edges: 400, zones: 40, label: 60, notes: 500
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, 'ids use letters, digits, - and _ (at most 40)');
 const coord = z.number().finite().min(-1000).max(1000);
 const label = z.string().max(LIMITS.label, `at most ${LIMITS.label} characters`);
+/** Presentation metadata per block/zone. Roles remain the basis of rules and simulation. */
+export const technologySchema = z.object({
+  // A catalog namespace, not an engine dependency on particular cloud vendors.
+  pack: z.string().regex(/^[a-z][a-z0-9-]{0,19}$/, 'technology sources use a short lowercase identifier'),
+  product: z.string().min(1).max(60).optional(),
+}).strict().refine((t) => t.pack !== 'custom' || !!t.product?.trim(), { message: 'A custom technology needs a name.' });
+export type Technology = z.infer<typeof technologySchema>;
 
 const nodeSim = z.object({
   instances: z.number().int().min(0).max(1000).optional(),
@@ -16,10 +24,18 @@ const nodeSim = z.object({
   latency: z.number().min(0).max(60_000).optional(),
   hitRate: z.number().min(0).max(1).optional(),
   queueSize: z.number().int().min(0).max(1_000_000_000).optional(),
+  retries: z.number().int().min(0).max(10).optional(),
+  rateLimit: z.number().min(0).max(1_000_000).optional(),
+  callMode: z.enum(['serial', 'parallel']).optional(),
+  resource: resourceSchema.optional(),
+  hourlyUsd: hourlyPriceSchema.optional(),
+  monthlyUsdCap: monthlyCapSchema.optional(),
+  usage: resourceUsageSchema.optional(),
   autoscale: z
     .object({
       min: z.number().int().min(0).max(1000),
       max: z.number().int().min(0).max(1000),
+      mode: z.enum(['horizontal', 'vertical']).optional(),
       threshold: z.number().min(0.05).max(1),
       warmup: z.number().min(0).max(3600).optional(),
     })
@@ -29,6 +45,7 @@ const nodeSim = z.object({
 const edgeSim = z.object({
   share: z.number().min(0).max(1).optional(),
   latency: z.number().min(0).max(60_000).optional(),
+  timeoutMs: z.number().min(1).max(600_000).optional(),
 });
 
 const zoneSchema = z.object({
@@ -41,6 +58,7 @@ const zoneSchema = z.object({
   y: coord,
   w: z.number().positive().max(500),
   h: z.number().positive().max(500),
+  technology: technologySchema.optional(),
 });
 
 const nodeSchema = z.object({
@@ -52,6 +70,7 @@ const nodeSchema = z.object({
   y: coord,
   product: z.record(z.string().max(20), z.string().max(40)).optional(),
   icon: z.string().max(40).optional(),
+  technology: technologySchema.optional(),
   notes: z.string().max(LIMITS.notes).optional(),
   sim: nodeSim.optional(),
 });
@@ -167,8 +186,8 @@ export function serializeDiagram(d: Diagram): string {
     title: d.title,
     show: d.show,
     ...(d.notes !== undefined ? { notes: d.notes } : {}),
-    zones: d.zones.map((z) => clean(z, ['id', 'kind', 'label', 'access', 'parent', 'x', 'y', 'w', 'h'])),
-    nodes: d.nodes.map((n) => clean(n, ['id', 'role', 'label', 'zone', 'x', 'y', 'product', 'icon', 'notes', 'sim'])),
+    zones: d.zones.map((z) => clean(z, ['id', 'kind', 'label', 'access', 'parent', 'x', 'y', 'w', 'h', 'technology'])),
+    nodes: d.nodes.map((n) => clean(n, ['id', 'role', 'label', 'zone', 'x', 'y', 'product', 'icon', 'technology', 'notes', 'sim'])),
     edges: d.edges.map((e) => clean(e, ['id', 'from', 'to', 'kind', 'label', 'sim'])),
   };
   return JSON.stringify(doc, null, 2) + '\n';
@@ -176,7 +195,7 @@ export function serializeDiagram(d: Diagram): string {
 
 /** An empty diagram. */
 export function emptyDiagram(title = 'Untitled'): Diagram {
-  return { format: FORMAT, version: VERSION, title, show: 'generic', zones: [], nodes: [], edges: [] };
+  return { format: FORMAT, version: VERSION, title, show: 'mixed', zones: [], nodes: [], edges: [] };
 }
 
 /** A new id not used in the diagram, such as "n7", "z3" or "e12". */

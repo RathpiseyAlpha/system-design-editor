@@ -1,7 +1,7 @@
 // Icon packs: what each pack shows for a neutral role (SPEC section 5). Data comes from design/icons/manifest.json, written by
 // tools/fetch_icons.py. Icon files are found at build time; a missing file (the AWS icons in a fresh clone or in CI) simply
 // falls back to the generic line icon, so the editor never depends on them.
-import { roleInfo, ZONE_KINDS, type ZoneKind } from '@archboard/engine';
+import { roleInfo, ZONE_KINDS, type DNode, type Technology, type ZoneKind } from '@archboard/engine';
 import manifest from '../../../../design/icons/manifest.json';
 import type { LineIcon } from '../ui/sprite.ts';
 
@@ -73,7 +73,9 @@ export function searchText(role: string): string {
 }
 
 /** The name a pack gives a zone kind, and its group icon when the pack has one. */
-export function zoneLabel(kind: ZoneKind, access: string | undefined, pack: PackId): { kind: string; icon: string | null } {
+export function zoneLabel(kind: ZoneKind, access: string | undefined, pack: PackId, technology?: Technology): { kind: string; icon: string | null } {
+  if (technology) pack = technology.pack === 'aws' ? 'aws' : 'generic';
+  if (technology?.pack === 'custom') return { kind: technology.product!, icon: null };
   if (kind === 'subnet') return { kind: `${access ?? 'private'} subnet`, icon: pack === 'aws' ? iconUrl(AWS.groups[`subnet-${access ?? 'private'}`]?.icon) : null };
   const name = pack === 'aws' ? AWS.zone_names[kind] ?? ZONE_KINDS[kind] : ZONE_KINDS[kind];
   return { kind: name, icon: pack === 'aws' ? iconUrl(AWS.groups[kind]?.icon) : null };
@@ -82,4 +84,33 @@ export function zoneLabel(kind: ZoneKind, access: string | undefined, pack: Pack
 /** The open-source products a role can be shown as (empty when the pack has none). */
 export function ossProducts(role: string): { id: string; name: string; licence: string }[] {
   return (OSS.products[role] ?? []).map(({ id, name, licence }) => ({ id, name, licence }));
+}
+
+export interface TechnologyChoice { key: string; technology: Technology; shown: Shown }
+/** The picker and search share the same catalog. No diagram-wide pack is required. */
+export function technologyChoices(role: string): TechnologyChoice[] {
+  return [
+    { key: 'generic', technology: { pack: 'generic' as const }, shown: show(role, 'generic') },
+    ...(AWS.products[role] ? [{ key: 'aws', technology: { pack: 'aws' as const }, shown: show(role, 'aws') }] : []),
+    ...(OSS.products[role] ?? []).map((p) => ({ key: `oss:${p.id}`, technology: { pack: 'oss' as const, product: p.id }, shown: show(role, 'oss', { oss: p.id }) })),
+  ];
+}
+
+/** Legacy show/product fields are a fallback only; explicit choices always win. */
+export function nodeTechnology(n: DNode, fallback: PackId = 'generic'): Technology {
+  if (n.technology) return n.technology;
+  if (fallback === 'aws' && !AWS.products[n.role]) return { pack: 'generic' };
+  if (fallback === 'oss') {
+    const product = n.product?.oss ?? OSS.products[n.role]?.[0]?.id;
+    return product ? { pack: 'oss', product } : { pack: 'generic' };
+  }
+  return { pack: fallback };
+}
+export const technologyKey = (t: Technology) => t.pack === 'oss' ? `oss:${t.product ?? ''}` : t.pack;
+
+export function showNode(n: DNode, fallback: PackId = 'generic'): Shown {
+  const t = nodeTechnology(n, fallback), base = show(n.role, 'generic', n.product, n.icon);
+  if (t.pack === 'custom' || !isPack(t.pack)) return { ...base, name: t.product ?? t.pack, short: t.product ?? t.pack };
+  if (t.pack === 'oss' && t.product && !OSS.products[n.role]?.some((p) => p.id === t.product)) return { ...base, name: t.product, short: t.product };
+  return show(n.role, t.pack, t.pack === 'oss' ? { ...n.product, oss: t.product ?? n.product?.oss ?? '' } : n.product, n.icon);
 }

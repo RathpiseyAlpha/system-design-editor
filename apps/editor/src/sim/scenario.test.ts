@@ -33,12 +33,22 @@ describe('scenario presets', () => {
     if (!r.ok) throw new Error();
     expect([...stateAt(r.scenario, 59).zones, ...stateAt(r.scenario, 59).cut]).toEqual([]);
     expect([...stateAt(r.scenario, 130).zones, ...stateAt(r.scenario, 130).cut]).toEqual(['z3', 'e2']);
-    expect(describeEvent(r.scenario.events[0]!, shop)).toBe('"private-a" goes down.');
-    expect(describeEvent(r.scenario.events[1]!, shop)).toBe('The connection "Customers" > "media" is cut.');
+    expect(describeEvent(r.scenario.events[1]!, shop)).toBe('"private-a" goes down.');
+    expect(describeEvent(r.scenario.events[0]!, shop)).toBe('The connection "Customers" > "media" is cut.');
   });
 
   it('times read and write as m:ss', () => {
     expect([clock(0), clock(75), clock(300)]).toEqual(['0:00', '1:15', '5:00']);
     expect([parseClock('1:15'), parseClock('90'), parseClock('x'), parseClock('1:2:3')]).toEqual([75, 90, null, null]);
+  });
+
+  it('saves recovery and seed in files, restores spike load, and rejects invalid timing or targets', () => {
+    const r = buildScenario(cfg({ seed: 37, spike: { on: true, from: 100, to: 900, at: 20, recoverAt: 40 }, zoneDown: { on: true, zone: 'z3', at: 30, recoverAt: 60 } }), shop);
+    expect(r.ok && r.scenario.seed).toBe(37);
+    expect(r.ok && r.scenario.load[0]!.rps).toEqual([[0, 100], [20, 900], [40, 100]]);
+    expect(r.ok && r.scenario.events).toEqual([{ at: 30, type: 'fail', zone: 'z3' }, { at: 60, type: 'recover', zone: 'z3' }]);
+    expect(buildScenario(cfg({ zoneDown: { on: true, zone: 'z3', at: 30, recoverAt: 30 } }), shop)).toMatchObject({ ok: false, errors: [expect.stringContaining('recovery must be after')] });
+    expect(buildScenario(cfg({ spike: { on: true, from: 100, to: 900, at: 300 } }), shop).ok).toBe(false);
+    expect(buildScenario(cfg({ linkCut: { on: true, edge: 'missing', at: 10 } }), shop).ok).toBe(false);
   });
 });

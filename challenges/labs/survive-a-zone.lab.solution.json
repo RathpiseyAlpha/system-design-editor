@@ -1,0 +1,25 @@
+{
+  "format": "archboard",
+  "version": 1,
+  "title": "Shop availability with two checkout services",
+  "show": "generic",
+  "zones": [
+    { "id": "zone-a", "kind": "subnet", "label": "Zone A", "access": "private", "x": 5, "y": 0, "w": 5, "h": 4 },
+    { "id": "zone-b", "kind": "subnet", "label": "Zone B", "access": "private", "x": 5, "y": 5, "w": 5, "h": 4 },
+    { "id": "data", "kind": "subnet", "label": "Data", "access": "private", "x": 11, "y": 2, "w": 5, "h": 5 }
+  ],
+  "nodes": [
+    { "id": "shoppers", "role": "client", "label": "Shoppers", "x": 0, "y": 4 },
+    { "id": "entry", "role": "load-balancer", "label": "Load balancer", "x": 3, "y": 4 },
+    { "id": "app-a", "role": "service", "label": "Checkout A", "x": 7, "y": 2, "zone": "zone-a" },
+    { "id": "app-b", "role": "service", "label": "Checkout B", "x": 7, "y": 7, "zone": "zone-b" },
+    { "id": "orders", "role": "relational-db", "label": "Orders", "x": 13, "y": 4, "zone": "data", "sim": { "instances": 2 } }
+  ],
+  "edges": [
+    { "id": "e1", "from": "shoppers", "to": "entry", "kind": "request" },
+    { "id": "e2", "from": "entry", "to": "app-a", "kind": "request" },
+    { "id": "e3", "from": "app-a", "to": "orders", "kind": "request" },
+    { "id": "e4", "from": "entry", "to": "app-b", "kind": "request" },
+    { "id": "e5", "from": "app-b", "to": "orders", "kind": "request" }
+  ]
+}

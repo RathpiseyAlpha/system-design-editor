@@ -57,7 +57,7 @@ export function createApp(o: AppOptions) {
   // On https the cookie gets the __Host- prefix: only this exact host, path / and Secure, so no subdomain can set it.
   const SESSION = 'archboard_session', prefix = secure ? ('host' as const) : undefined;
   const OAUTH = 'archboard_oauth';
-  const home = (q = '') => new URL(q, o.publicUrl).toString();
+  const home = (q = '') => new URL(q === '?signin=failed' ? 'signin/?signin=failed' : `app/${q}`, o.publicUrl).toString();
   const byId = new Map(o.providers.map((p) => [p.id, p]));
 
   app.use('*', async (c, next) => {

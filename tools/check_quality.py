@@ -1,6 +1,6 @@
 """Check the quality bar of SPEC section 9 on the production build: speed, accessibility, keyboard, motion, offline.
 
-Start a preview of the editor first (port 4319), then:  python -I tools/check_quality.py [editor-url]
+Start a preview of the editor first (port 4319), then:  python -I tools/check_quality.py [editor-url] [--perf-only | --ui-only]
 
 - First paint under 1.5 s on a classroom laptop: Chrome with its CPU slowed 4x and a 20 Mbit/s, 20 ms network, cache empty.
 - 150 blocks pan and zoom smoothly at 1280 x 720: real mouse drags and wheel turns, CPU slowed 2x; frames are timed in the
@@ -14,14 +14,16 @@ import statistics
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-from cdp import Page  # noqa: E402
+from qa_look import open_page  # noqa: E402
 from a11y_js import CANVAS_CONTRAST, PAGE_CONTRAST  # noqa: E402
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/"
+args = [arg for arg in sys.argv[1:] if arg not in ("--perf-only", "--ui-only")]
+URL = args[0] if args else "http://localhost:4319/app/"
 AXE = (ROOT / "node_modules" / "axe-core" / "axe.min.js").read_text(encoding="utf-8")
 ROLES = list(json.loads((ROOT / "packages" / "engine" / "src" / "roles.json").read_text(encoding="utf-8"))["roles"])
 results = []
@@ -115,83 +117,87 @@ def wait_for(p, cond, tries=40, step=0.25):
     return False
 
 
-# ------------------------------------------------------------------ 1. first paint on a classroom laptop
-p = Page("about:blank", 1280, 720)
-try:
-    p.call("Network.enable")
-    p.call("Network.setCacheDisabled", cacheDisabled=True)
-    p.call("Network.emulateNetworkConditions", offline=False, latency=20, downloadThroughput=20e6 / 8, uploadThroughput=5e6 / 8)
-    p.call("Emulation.setCPUThrottlingRate", rate=4)
-    p.call("Page.addScriptToEvaluateOnNewDocument", source="""
-      new MutationObserver((_, o) => { if (document.querySelector('[data-block]')) { window.__drawn = performance.now(); o.disconnect(); } })
-        .observe(document, {childList: true, subtree: true});""")
-    runs = []
-    for _ in range(3):
-        p.goto(URL, wait=4.0)
-        m = p.js("return {fcp: (performance.getEntriesByType('paint').find(e => e.name === 'first-contentful-paint') || {}).startTime, drawn: window.__drawn};")
-        runs.append(m)
-    fcp = statistics.median(r["fcp"] or 9e9 for r in runs)
-    drawn = statistics.median(r["drawn"] or 9e9 for r in runs)
-    check("first paint under 1.5 s (CPU 4x slower, 20 Mbit/s)", fcp < 1500, f"median of 3: first paint {fcp:.0f} ms")
-    check("the diagram is drawn under 1.5 s (same conditions)", drawn < 1500, f"median of 3: blocks drawn {drawn:.0f} ms")
-    res = p.js("return performance.getEntriesByType('resource').map(e => e.name).concat([location.href]);")
-    foreign = [u for u in res if not u.startswith(URL.rstrip("/")) and not u.startswith(("data:", "blob:"))]
-    check("no third-party requests", not foreign, ", ".join(foreign[:4]))
-    p.call("Emulation.setCPUThrottlingRate", rate=1)
-    p.call("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
-    p.call("Network.setCacheDisabled", cacheDisabled=False)
-finally:
-    p.close()
+def check_performance():
+    # ------------------------------------------------------------------ 1. first paint on a classroom laptop
+    p = open_page("about:blank", 1280, 720)
+    try:
+        p.call("Network.enable")
+        p.call("Network.setCacheDisabled", cacheDisabled=True)
+        p.call("Network.emulateNetworkConditions", offline=False, latency=20, downloadThroughput=20e6 / 8, uploadThroughput=5e6 / 8)
+        p.call("Emulation.setCPUThrottlingRate", rate=4)
+        p.call("Page.addScriptToEvaluateOnNewDocument", source="""
+          new MutationObserver((_, o) => { if (document.querySelector('[data-block]')) { window.__drawn = performance.now(); o.disconnect(); } })
+            .observe(document, {childList: true, subtree: true});""")
+        runs = []
+        for _ in range(3):
+            p.goto(URL, wait=0.25)
+            wait_for(p, "performance.getEntriesByType('paint').some(e => e.name === 'first-contentful-paint') && window.__drawn", 40, 0.25)
+            m = p.js("return {fcp: performance.getEntriesByType('paint').find(e => e.name === 'first-contentful-paint')?.startTime ?? null, drawn: window.__drawn ?? null};")
+            runs.append(m)
+        fcp = statistics.median(r["fcp"] or 9e9 for r in runs)
+        drawn = statistics.median(r["drawn"] or 9e9 for r in runs)
+        check("first paint under 1.5 s (CPU 4x slower, 20 Mbit/s)", fcp < 1500, f"median of 3: first paint {fcp:.0f} ms")
+        check("the diagram is drawn under 1.5 s (same conditions)", drawn < 1500, f"median of 3: blocks drawn {drawn:.0f} ms")
+        res = p.js("return performance.getEntriesByType('resource').map(e => e.name).concat([location.href]);")
+        foreign = [u for u in res if not u.startswith(("data:", "blob:")) and (urlsplit(u).scheme, urlsplit(u).netloc) != (urlsplit(URL).scheme, urlsplit(URL).netloc)]
+        check("no third-party requests", not foreign, ", ".join(foreign[:4]))
+        p.call("Emulation.setCPUThrottlingRate", rate=1)
+        p.call("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
+        p.call("Network.setCacheDisabled", cacheDisabled=False)
+    finally:
+        p.close()
 
-# ------------------------------------------------------------------ 2. 150 blocks pan and zoom smoothly at 1280 x 720
-p = Page(URL, 1280, 720)
-try:
-    p.js(f"localStorage.clear(); localStorage.setItem('archboard:theme','light'); localStorage.setItem('archboard:autosave', {json.dumps(json.dumps(big_diagram()))});")
-    p.goto(URL, wait=3.0)
-    n = p.js("return document.querySelectorAll('[data-block]').length;")
-    check("the 150-block diagram opens", n == 150, f"{n} blocks")
-    p.call("Emulation.setCPUThrottlingRate", rate=2)
-    pt = empty_point(p)
-    for kind in ("pan", "zoom"):
-        frames(p)
-        t0 = time.time()
-        if kind == "pan":
-            x, y = pt
-            p.call("Input.dispatchMouseEvent", type="mousePressed", x=x, y=y, button="left", clickCount=1)
-            for i in range(60):
-                p.call("Input.dispatchMouseEvent", type="mouseMoved", x=x + (i % 30) * 6 - (90 if i >= 30 else 0), y=y + (i % 30) * 3, button="left", buttons=1)
-                time.sleep(1 / 60)
-            p.call("Input.dispatchMouseEvent", type="mouseReleased", x=x, y=y, button="left", clickCount=1)
-        else:
-            cx, cy = 640, 380
-            for i in range(40):
-                p.call("Input.dispatchMouseEvent", type="mouseWheel", x=cx, y=cy, deltaX=0, deltaY=-60 if i < 20 else 60)
-                time.sleep(1 / 60)
-        time.sleep(0.2)
-        med, p95, count, span = stop_frames(p)
-        # One loop only: no more frames than the display can show (60 a second), so the timing is real.
-        honest = med > 8 and count <= span * 62 + 2
-        check(f"150 blocks: {kind} is smooth (CPU 2x slower)", honest and med <= 20 and p95 <= 34, f"{count} frames in {span:.1f} s, median {med:.1f} ms, 95% {p95:.1f} ms")
-    moved = p.js("return document.querySelector('svg.iso g[transform]')?.getAttribute('transform') || '';")
-    check("the drags and wheel turns moved the view", "translate" in moved or "matrix" in moved, moved[:60])
-    p.call("Emulation.setCPUThrottlingRate", rate=1)
-finally:
-    p.close()
+    # ------------------------------------------------------------------ 2. 150 blocks pan and zoom smoothly at 1280 x 720
+    p = open_page(URL, 1280, 720)
+    try:
+        p.js(f"localStorage.clear(); localStorage.setItem('archboard:theme','light'); localStorage.setItem('archboard:autosave', {json.dumps(json.dumps(big_diagram()))});")
+        p.goto(URL, wait=3.0)
+        n = p.js("return document.querySelectorAll('[data-block]').length;")
+        check("the 150-block diagram opens", n == 150, f"{n} blocks")
+        p.call("Emulation.setCPUThrottlingRate", rate=2)
+        pt = empty_point(p)
+        for kind in ("pan", "zoom"):
+            frames(p)
+            t0 = time.time()
+            if kind == "pan":
+                x, y = pt
+                p.call("Input.dispatchMouseEvent", type="mousePressed", x=x, y=y, button="left", clickCount=1)
+                for i in range(60):
+                    p.call("Input.dispatchMouseEvent", type="mouseMoved", x=x + (i % 30) * 6 - (90 if i >= 30 else 0), y=y + (i % 30) * 3, button="left", buttons=1)
+                    time.sleep(1 / 60)
+                p.call("Input.dispatchMouseEvent", type="mouseReleased", x=x, y=y, button="left", clickCount=1)
+            else:
+                cx, cy = 640, 380
+                for i in range(40):
+                    p.call("Input.dispatchMouseEvent", type="mouseWheel", x=cx, y=cy, deltaX=0, deltaY=-60 if i < 20 else 60)
+                    time.sleep(1 / 60)
+            time.sleep(0.2)
+            med, p95, count, span = stop_frames(p)
+            # One loop only: no more frames than the display can show (60 a second), so the timing is real.
+            honest = med > 8 and count <= span * 62 + 2
+            check(f"150 blocks: {kind} is smooth (CPU 2x slower)", honest and med <= 20 and p95 <= 34, f"{count} frames in {span:.1f} s, median {med:.1f} ms, 95% {p95:.1f} ms")
+        moved = p.js("return document.querySelector('svg.iso g[transform]')?.getAttribute('transform') || '';")
+        check("the drags and wheel turns moved the view", "translate" in moved or "matrix" in moved, moved[:60])
+        p.call("Emulation.setCPUThrottlingRate", rate=1)
+    finally:
+        p.close()
+
+
+if "--ui-only" not in sys.argv[1:]:
+    check_performance()
+
+if "--perf-only" in sys.argv[1:]:
+    print(f"\n{sum(results)} of {len(results)} checks passed")
+    sys.exit(0 if all(results) else 1)
 
 # ------------------------------------------------------------------ 3. accessibility: axe on every screen, both themes
-p = Page(URL, 1280, 720)
+p = open_page(URL, 1280, 720)
 try:
     for theme in ("light", "dark"):
         p.js(f"localStorage.clear(); localStorage.setItem('archboard:theme','{theme}');")
         p.goto(URL, wait=2.5)
         run_axe(p, f"{theme}, editor")
         canvas_contrast(p, f"{theme}, 3D canvas")
-        pick = "const s = document.querySelector('select.pack-select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '%s'); s.dispatchEvent(new Event('change', {bubbles: true}));"
-        p.js(pick % "aws")
-        time.sleep(0.5)
-        canvas_contrast(p, f"{theme}, 3D canvas shown as AWS")
-        p.js(pick % "generic")
-        time.sleep(0.3)
         p.js("document.querySelector('[data-block=\"n5\"]').dispatchEvent(new MouseEvent('click', {bubbles: true}));")
         p.js("document.querySelector('[data-block=\"n5\"]').focus();")
         time.sleep(0.4)
@@ -223,13 +229,13 @@ try:
         p.call("Input.insertText", text="data")
         time.sleep(0.3)
         run_axe(p, f"{theme}, palette search")
-    p.goto(URL.rstrip("/") + "/embed/?mode=view&origin=http://localhost:8765", wait=2.0)
+    p.goto(urljoin(URL, "../embed/?mode=view&origin=http://localhost:8765"), wait=2.0)
     run_axe(p, "embed, waiting for a diagram")
 finally:
     p.close()
 
 # ------------------------------------------------------------------ 4. keyboard: every control reachable with Tab, focus visible
-p = Page(URL, 1280, 720)
+p = open_page(URL, 1280, 720)
 try:
     p.js("localStorage.clear(); localStorage.setItem('archboard:theme','light');")
     p.goto(URL, wait=2.5)
@@ -261,7 +267,7 @@ finally:
     p.close()
 
 # ------------------------------------------------------------------ 5. reduced motion
-p = Page("about:blank", 1280, 720)
+p = open_page("about:blank", 1280, 720)
 try:
     p.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
     p.goto(URL, wait=0.5)
@@ -275,8 +281,9 @@ try:
     time.sleep(0.6)
     view = "return document.querySelector('svg.iso g[transform]')?.getAttribute('transform');"
     start = p.js(view)
-    p.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));")
-    a = p.js(view)
+    a = p.js("""document.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        """ + view)
     time.sleep(0.6)
     b = p.js(view)
     check("reduced motion: Present jumps to the next step with no glide", start != a and a == b, f"{start} -> {a} -> {b}")
@@ -284,30 +291,35 @@ finally:
     p.close()
 
 # ------------------------------------------------------------------ 6a. no offline copy (no service worker), network gone
-p = Page("about:blank", 1280, 720)
+p = open_page("about:blank", 1280, 720)
 try:
     p.call("Network.enable")
     p.call("Network.setBypassServiceWorker", bypass=True)
+    p.call("Network.setCacheDisabled", cacheDisabled=True)
     p.goto(URL, wait=0.5)
     p.js("localStorage.clear(); localStorage.setItem('archboard:theme','light');")
     p.goto(URL, wait=3.0)
     p.call("Network.emulateNetworkConditions", offline=True, latency=0, downloadThroughput=-1, uploadThroughput=-1)
+    # The installing offline worker can warm Chrome's HTTP cache even when page requests bypass it.
+    # Block the lazy chunk explicitly so this check always exercises the load-failure path.
+    p.call("Network.setBlockedURLs", urls=["*CodePanel-*.js*"])
     p.js("document.querySelector('button[aria-label=\"Split\"]').click();")
     alert = wait_for(p, "[...document.querySelectorAll('[role=alert]')].some(a => /could not be loaded/.test(a.textContent))", 20)
     canvas = p.js("return document.querySelectorAll('[data-block]').length > 0 && !!document.querySelector('.topbar');")
     check("a panel that cannot load says so with Retry, and the canvas keeps working", alert and canvas)
     p.call("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
+    p.call("Network.setBlockedURLs", urls=[])
     p.js("[...document.querySelectorAll('[role=alert] button')].find(b => b.textContent.trim() === 'Retry').click();")
     check("Retry loads the panel once the network is back", wait_for(p, "document.querySelector('.cm-content')", 20))
 finally:
     p.close()
 
 # ------------------------------------------------------------------ 6. offline once loaded
-p = Page(URL, 1280, 720)
+p = open_page(URL, 1280, 720)
 try:
     p.js("localStorage.clear(); localStorage.setItem('archboard:theme','light');")
     p.goto(URL, wait=3.0)
-    time.sleep(2.0)  # the editor fetches its other parts when idle
+    offline_ready = wait_for(p, "navigator.serviceWorker.controller", 60)
     p.call("Network.enable")
     p.call("Network.emulateNetworkConditions", offline=True, latency=0, downloadThroughput=-1, uploadThroughput=-1)
     p.js("document.querySelector('button[aria-label=\"Split\"]').click();")
@@ -318,13 +330,13 @@ try:
     time.sleep(0.4)
     before = p.js("return localStorage.getItem('archboard:autosave');")
     p.js("document.querySelector('button[aria-label=\"Auto-layout\"]').click();")
-    time.sleep(3.0)
-    after = p.js("return localStorage.getItem('archboard:autosave');")
+    changed = wait_for(p, f"localStorage.getItem('archboard:autosave') !== {json.dumps(before)}", 40)
     err = p.js("return document.querySelector('[role=alert], .toast')?.textContent || '';")
-    check("offline: auto-layout runs", before != after, err[:80])
+    check("offline: auto-layout runs", changed, err[:80])
     p.js("document.querySelector('[data-block]').focus();")
     p.goto(URL, wait=3.0)
-    check("offline: the page opens again from its saved copy", wait_for(p, "document.querySelectorAll('[data-block]').length > 0 && document.querySelector('.topbar')", 20))
+    reopened = wait_for(p, "document.querySelectorAll('[data-block]').length > 0 && document.querySelector('.topbar')", 20)
+    check("offline: the page opens again from its saved copy", offline_ready and reopened)
 finally:
     p.close()
 

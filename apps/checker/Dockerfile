@@ -20,6 +20,7 @@ FROM node:22.21.1-alpine3.22
 WORKDIR /app
 ENV NODE_ENV=production PORT=8787
 COPY --from=build /src/apps/checker/dist/server.js /src/apps/checker/dist/worker.js ./dist/
+COPY LICENSE ./
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8787/v1/health >/dev/null || exit 1

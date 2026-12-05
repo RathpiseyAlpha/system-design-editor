@@ -58,6 +58,72 @@ describe('the simulation engine (decision 39)', () => {
     expect(fast.summary.growingQueues).toEqual([]);
   });
 
+  it('keeps deliveries rejected by a shared worker and respects the queue size', () => {
+    const d = dia(
+      [node('u', 'client'), node('q', 'queue', { sim: { queueSize: 100 } }), node('w', 'service', { sim: { instances: 1, capacity: 100 } })],
+      [edge('e1', 'u', 'q', { kind: 'async' }), edge('e2', 'u', 'w'), edge('e3', 'q', 'w', { kind: 'async' })],
+    );
+    const r = run(d, scenario([[0, 100]], { duration: 3 }));
+    expect(at(r, 1).nodes.q).toMatchObject({ queue: 100, queueWork: { dispatched: 100, delivered: 50, enqueued: 50, rejected: 50, failedAfterDelivery: 0 } });
+    expect(r.summary.queues).toEqual([{ node: 'q', remaining: 100, dispatched: 200, delivered: 100, enqueued: 200, rejected: 100, failedAfterDelivery: 0, completed: 100, retried: 0, expired: 0, enqueuedCopies: 200 }]);
+  });
+
+  it('retries accepted jobs that fail once and reports exhaustion separately from enqueue acknowledgements', () => {
+    const d = dia([node('u', 'client'), node('q', 'queue', { sim: { retries: 1 } }), node('w', 'service'), node('db', 'relational-db')],
+      [edge('e1', 'u', 'q', { kind: 'async' }), edge('e2', 'q', 'w', { kind: 'async' }), edge('e3', 'w', 'db')]);
+    const r = run(d, scenario([[0, 100], [1, 0]], { duration: 4, events: [{ at: 0, type: 'fail', node: 'db' }] }));
+    expect(at(r, 0).served).toBe(100);
+    expect(at(r, 1).nodes.q).toMatchObject({ queue: 100, queueWork: { retried: 100, failedAfterDelivery: 0 } });
+    expect(at(r, 2).nodes.q).toMatchObject({ queue: 0, queueWork: { retried: 0, failedAfterDelivery: 100 } });
+    expect(r.summary.queueFailures).toBe(100);
+  });
+
+  it('keeps stream readers independent and expires lag beyond retention', () => {
+    const d = dia([node('u', 'client'), node('q', 'stream', { sim: { queueSize: 100 } }), node('a', 'service'), node('b', 'service')],
+      [edge('e1', 'u', 'q', { kind: 'async' }), edge('e2', 'q', 'a', { kind: 'async' }), edge('e3', 'q', 'b', { kind: 'async' })]);
+    const r = run(d, scenario([[0, 80]], { duration: 4, events: [{ at: 0, type: 'fail', node: 'a' }, { at: 2, type: 'recover', node: 'a' }] }));
+    expect(at(r, 1).nodes.q).toMatchObject({ retained: 100, queue: 180, queueWork: { enqueuedCopies: 160, delivered: 80, expired: 60 } });
+    expect(at(r, 2).nodes.a!.arrival).toBe(100);
+    expect(at(r, 2).nodes.b!.arrival).toBe(80);
+    expect(r.summary.queueFailures).toBe(60);
+  });
+
+  it('keeps work in the upstream queue when a downstream queue is full', () => {
+    const d = dia(
+      [node('u', 'client'), node('q1', 'queue'), node('q2', 'queue', { sim: { queueSize: 60 } })],
+      [edge('e1', 'u', 'q1', { kind: 'async' }), edge('e2', 'q1', 'q2', { kind: 'async' })],
+    );
+    const r = run(d, scenario([[0, 100], [1, 0]], { duration: 40 }));
+    expect(at(r, 1).nodes.q1).toMatchObject({ queue: 40, queueWork: { dispatched: 100, delivered: 60 } });
+    expect(at(r, 2).nodes.q1).toMatchObject({ queue: 40, queueWork: { dispatched: 40, delivered: 0 } });
+    expect(at(r, 2).nodes.q2).toMatchObject({ queue: 60, queueWork: { rejected: 40 } });
+    expect(r.summary.stalledQueues).toEqual(['q1', 'q2']);
+    expect(r.summary.verdict).toBe('breaks');
+  });
+
+  it('uses the unrounded error count at a zero tolerance and treats zero load as inconclusive', () => {
+    const d = dia([node('u', 'client'), node('app', 'service', { sim: { instances: 1, capacity: 999.9 } })], [edge('e1', 'u', 'app')]);
+    const preset = { duration: 1, expect: { errorRate: 0, p95: 2000 } };
+    const r = run(d, scenario([[0, 1000]], preset));
+    expect(r.summary).toMatchObject({ errorRate: 0, usersServed: false, verdict: 'breaks' });
+    expect(at(r, 0).usersServed).toBe(false);
+    expect(run(d, scenario([[0, 800]], preset)).summary.verdict).toBe('handles');
+    expect(run(d, scenario([[0, 0]], preset)).summary).toMatchObject({ offered: 0, usersServed: false, verdict: 'inconclusive', spofAt: null });
+  });
+
+  it.each([
+    [{ at: 2.25, type: 'fail', node: 'app' }, 'before the scenario ends'],
+    [{ at: 0, type: 'slow', zone: 'z', latency: 2 }, 'takes a node or role'],
+    [{ at: 0, type: 'backlog', node: 'app', consumers: 0 }, 'requires a messaging block'],
+    [{ at: 0, type: 'hit-rate', role: 'service', value: 1 }, 'requires a Cache or CDN'],
+    [{ at: 0, type: 'cut', edge: 'e2' }, 'data connections carry no simulated traffic'],
+    [{ at: 0, type: 'fail', role: 'function' }, 'no block uses the role'],
+  ])('rejects an invalid imported event %j', (event, message) => {
+    const d = dia([node('u', 'client'), node('app', 'service', { zone: 'z' })],
+      [edge('e1', 'u', 'app'), edge('e2', 'app', 'u', { kind: 'data' })], [zone('z', 'group')]);
+    expect(simulate(d, scenario([[0, 100]], { duration: 3, events: [event] }))).toMatchObject({ ok: false, errors: [expect.stringContaining(message)] });
+  });
+
   it('autoscaling adds instances after 30 s over the threshold, live after the warm-up', () => {
     const d = dia([node('u', 'client'), node('app', 'service', { sim: { instances: 2, autoscale: { min: 2, max: 6, threshold: 0.7, warmup: 20 } } })], [edge('e1', 'u', 'app')]);
     const r = run(d, scenario([[0, 900]], { duration: 80 }));

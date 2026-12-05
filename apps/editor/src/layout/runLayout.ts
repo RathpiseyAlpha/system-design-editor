@@ -9,13 +9,26 @@ export function runLayout(d: Diagram): Promise<Diagram> {
   const id = ++seq;
   const w = worker;
   return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      w.removeEventListener('message', onMessage);
+      w.removeEventListener('error', onError);
+      w.removeEventListener('messageerror', onError);
+    };
     const onMessage = (e: MessageEvent<{ id: number; ok: boolean; diagram?: Diagram; error?: string }>) => {
       if (e.data.id !== id) return;
-      w.removeEventListener('message', onMessage);
+      cleanup();
       if (e.data.ok && e.data.diagram) resolve(e.data.diagram);
       else reject(new Error(e.data.error ?? 'The layout failed.'));
     };
+    const onError = () => {
+      cleanup();
+      if (worker === w) { worker = null; w.terminate(); }
+      reject(new Error('The layout worker could not finish.'));
+    };
     w.addEventListener('message', onMessage);
-    w.postMessage({ id, diagram: d });
+    w.addEventListener('error', onError);
+    w.addEventListener('messageerror', onError);
+    try { w.postMessage({ id, diagram: d }); }
+    catch (error) { cleanup(); reject(error); }
   });
 }

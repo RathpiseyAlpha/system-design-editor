@@ -1,0 +1,48 @@
+{
+  "format": "archboard-lab",
+  "version": 1,
+  "id": "survive-a-zone",
+  "title": "Survive a zone outage",
+  "brief": "The shop must keep serving customers after Zone A goes down. Add a second application service in Zone B. Connect it to the load balancer and the existing orders database. At peak load, keep estimated p95 under 200 ms. Stay within seven instances and keep the database private.",
+  "start": {
+    "format": "archboard",
+    "version": 1,
+    "title": "Shop availability",
+    "show": "generic",
+    "zones": [
+      { "id": "zone-a", "kind": "subnet", "label": "Zone A", "access": "private", "x": 5, "y": 0, "w": 5, "h": 4 },
+      { "id": "zone-b", "kind": "subnet", "label": "Zone B", "access": "private", "x": 5, "y": 5, "w": 5, "h": 4 },
+      { "id": "data", "kind": "subnet", "label": "Data", "access": "private", "x": 11, "y": 2, "w": 5, "h": 5 }
+    ],
+    "nodes": [
+      { "id": "shoppers", "role": "client", "label": "Shoppers", "x": 0, "y": 4 },
+      { "id": "entry", "role": "load-balancer", "label": "Load balancer", "x": 3, "y": 4 },
+      { "id": "app-a", "role": "service", "label": "Checkout A", "x": 7, "y": 2, "zone": "zone-a" },
+      { "id": "orders", "role": "relational-db", "label": "Orders", "x": 13, "y": 4, "zone": "data" }
+    ],
+    "edges": [
+      { "id": "e1", "from": "shoppers", "to": "entry", "kind": "request" },
+      { "id": "e2", "from": "entry", "to": "app-a", "kind": "request" },
+      { "id": "e3", "from": "app-a", "to": "orders", "kind": "request" }
+    ]
+  },
+  "budget": { "instances": 7 },
+  "locked": ["capacity", "latency", "hitRate"],
+  "scenarios": [
+    {
+      "id": "zone-down", "format": "archboard-scenario", "version": 1, "title": "Zone A outage",
+      "duration": 45, "seed": 1, "load": [{ "from": "shoppers", "rps": [[0, 600]] }],
+      "events": [{ "at": 10, "type": "fail", "zone": "zone-a" }], "expect": { "errorRate": 0 }
+    },
+    {
+      "id": "peak", "format": "archboard-scenario", "version": 1, "title": "Peak traffic",
+      "duration": 45, "seed": 1, "load": [{ "from": "shoppers", "rps": [[0, 1000]] }],
+      "events": [], "expect": { "errorRate": 0, "p95": 200 }
+    }
+  ],
+  "checks": [
+    { "id": "availability", "points": 3, "text": "Serve every request during the Zone A outage", "scenario": "zone-down", "expect": { "served": true, "errorRate": 0 } },
+    { "id": "latency", "points": 2, "text": "Keep estimated p95 below 200 ms at peak", "scenario": "peak", "expect": { "p95": 200 } },
+    { "id": "private-orders", "points": 1, "text": "Place the orders database in a private subnet", "rule": { "placement": { "role": "relational-db", "in": { "kind": "subnet", "access": "private" } } } }
+  ]
+}

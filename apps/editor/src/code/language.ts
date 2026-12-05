@@ -53,10 +53,10 @@ const style = HighlightStyle.define([
 /** The editor's look, from the tokens (light and dark follow the page's theme). */
 const theme = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'var(--sunken)', color: 'var(--ink)', font: 'var(--t-code)' },
-  '.cm-content': { fontFamily: 'var(--font-mono)', caretColor: 'var(--ink)', padding: '10px 0' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '22px' },
+  '.cm-content': { fontFamily: 'var(--font-code)', caretColor: 'var(--ink)', padding: '10px 0' },
+  '.cm-scroller': { fontFamily: 'var(--font-code)', lineHeight: '22px' },
   '.cm-gutters': { backgroundColor: 'var(--sunken)', color: 'var(--muted)', border: 'none' },
-  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--marker) 14%, transparent)' },
+  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--marker-soft) 65%, var(--sunken))' },
   '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--ink)' },
   '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--ink)' },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'color-mix(in srgb, var(--marker) 45%, transparent) !important' },

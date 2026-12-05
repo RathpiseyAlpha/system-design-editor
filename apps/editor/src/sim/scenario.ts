@@ -1,23 +1,29 @@
 // Simulate mode's scenario presets (SPEC section 13.1, design page Screen E): each preset the user ticks becomes part of one
 // scenario file (archboard-scenario v1) that the engine runs. Pure functions, so they are tested without a browser.
-import { defaultsFor, roleInfo, type Diagram, type Scenario } from '@archboard/engine';
+import { defaultsFor, parseScenario, roleInfo, type Diagram, type Scenario, type SimFlow } from '@archboard/engine';
 
 export interface ScenarioConfig {
   duration: number;
+  seed: number;
   steady: { on: boolean; rps: number };
-  spike: { on: boolean; from: number; to: number; at: number };
-  blockFail: { on: boolean; node: string; at: number };
-  zoneDown: { on: boolean; zone: string; at: number };
-  regionDown: { on: boolean; zone: string; at: number };
-  slowDb: { on: boolean; node: string; latency: number; capacity: number; at: number };
-  cacheMiss: { on: boolean; node: string; value: number; at: number };
-  backlog: { on: boolean; node: string; consumers: number; at: number };
-  linkCut: { on: boolean; edge: string; at: number };
-  expect: { errorPct: number; p95: number };
+  spike: { on: boolean; from: number; to: number; at: number; recoverAt?: number };
+  blockFail: { on: boolean; node: string; at: number; recoverAt?: number };
+  zoneDown: { on: boolean; zone: string; at: number; recoverAt?: number };
+  regionDown: { on: boolean; zone: string; at: number; recoverAt?: number };
+  slowDb: { on: boolean; node: string; latency: number; capacity: number; at: number; recoverAt?: number };
+  cacheMiss: { on: boolean; node: string; value: number; at: number; recoverAt?: number };
+  backlog: { on: boolean; node: string; consumers: number; at: number; recoverAt?: number };
+  linkCut: { on: boolean; edge: string; at: number; recoverAt?: number };
+  expect: { errorPct: number; p95: number; maxOutage?: number };
+  sourceRates?: Record<string, number>;
+  flow?: SimFlow;
+  mix?: { id: string; flow: SimFlow; rates?: Record<string, number> }[];
+  retry?: Scenario['retry'];
 }
 
 export const DEFAULT_CONFIG: ScenarioConfig = {
   duration: 300,
+  seed: 1,
   steady: { on: true, rps: 200 },
   spike: { on: false, from: 200, to: 2000, at: 60 },
   blockFail: { on: false, node: '', at: 120 },
@@ -60,6 +66,7 @@ export function buildScenario(c: ScenarioConfig, d: Diagram): { ok: true; scenar
   const t = targets(d), errors: string[] = [];
   if (!t.sources.length) errors.push('Add a Users block (or another block that sends traffic): load enters there.');
   const rps: [number, number][] = c.spike.on ? [[0, c.spike.from], [c.spike.at, c.spike.to]] : [[0, c.steady.on ? c.steady.rps : 0]];
+  if (c.spike.on && c.spike.recoverAt !== undefined) rps.push([c.spike.recoverAt, c.spike.from]);
   if (!c.spike.on && !c.steady.on) errors.push('Tick Steady load or Traffic spike: without load there is nothing to simulate.');
   const events: Scenario['events'] = [];
   const need = (on: boolean, id: string, what: string) => { if (on && !id) errors.push(`Pick ${what}.`); return on && !!id; };
@@ -70,18 +77,42 @@ export function buildScenario(c: ScenarioConfig, d: Diagram): { ok: true; scenar
   if (need(c.cacheMiss.on, c.cacheMiss.node, 'the cache')) events.push({ at: c.cacheMiss.at, type: 'hit-rate', node: c.cacheMiss.node, value: c.cacheMiss.value });
   if (need(c.backlog.on, c.backlog.node, 'the queue')) events.push({ at: c.backlog.at, type: 'backlog', node: c.backlog.node, consumers: c.backlog.consumers });
   if (need(c.linkCut.on, c.linkCut.edge, 'the connection that is cut')) events.push({ at: c.linkCut.at, type: 'cut', edge: c.linkCut.edge });
-  for (const e of events) if (e.at >= c.duration) errors.push(`An event at ${clock(e.at)} is after the end (${clock(c.duration)}).`);
-  if (errors.length) return { ok: false, errors };
-  return {
-    ok: true,
-    scenario: {
-      format: 'archboard-scenario', version: 1, title: title(c), for: { title: d.title.slice(0, 80) },
-      duration: c.duration, seed: 1,
-      load: t.sources.slice(0, 20).map((s) => ({ from: s.id, rps })),
-      events,
-      expect: { errorRate: c.expect.errorPct / 100, p95: c.expect.p95 },
-    },
+  const recovering = [
+    ['Traffic spike', c.spike, null], ['Block fails', c.blockFail, { node: c.blockFail.node }],
+    ['Zone goes down', c.zoneDown, { zone: c.zoneDown.zone }], ['Region goes down', c.regionDown, { zone: c.regionDown.zone }],
+    ['Slow database', c.slowDb, { node: c.slowDb.node }], ['Cache misses', c.cacheMiss, { node: c.cacheMiss.node }],
+    ['Queue backlog', c.backlog, { node: c.backlog.node }], ['Link cut', c.linkCut, { edge: c.linkCut.edge }],
+  ] as const;
+  for (const [name, preset, target] of recovering) {
+    if (!preset.on) continue;
+    if (preset.at >= c.duration) errors.push(`${name}: an event at ${clock(preset.at)} is after the end (${clock(c.duration)}).`);
+    if (preset.recoverAt === undefined) continue;
+    if (preset.recoverAt <= preset.at || preset.recoverAt >= c.duration) errors.push(`${name}: recovery must be after the problem starts and before the scenario ends.`);
+    else if (target && Object.values(target)[0]) events.push({ at: preset.recoverAt, type: 'recover', ...target });
+  }
+  const sourcesFor = (flow?: SimFlow) => {
+    const ids = flow && new Set(flow.edges);
+    return ids ? t.sources.filter((s) => d.edges.some((e) => ids.has(e.id) && e.from === s.id)) : t.sources;
   };
+  const loadFor = (flow?: SimFlow, rates?: Record<string, number>): Scenario['load'] => {
+    const sources = sourcesFor(flow);
+    if (sources.length > 20) errors.push('Select at most 20 traffic sources per flow.');
+    if (flow && !sources.length) errors.push(`Include a connection from a traffic source in "${flow.name}".`);
+    return sources.map((s) => {
+      const rate = rates?.[s.id];
+      return { from: s.id, rps: !c.spike.on && rate !== undefined ? [[0, rate]] : rps };
+    });
+  };
+  const workloads = c.mix?.map(({ id, flow, rates }) => ({ id, flow, load: loadFor(flow, rates) }));
+  const load = workloads ? [] : loadFor(c.flow, c.sourceRates);
+  if (errors.length) return { ok: false, errors };
+  return parseScenario({
+      format: 'archboard-scenario', version: 1, title: workloads ? `${workloads.length} named flows · ${title(c)}`.slice(0, 120) : c.flow ? `${c.flow.name} · ${title(c)}`.slice(0, 120) : title(c), for: { title: d.title.slice(0, 80) },
+      duration: c.duration, seed: c.seed,
+      load, flow: workloads ? undefined : c.flow, workloads, retry: c.retry,
+      events: events.sort((a, b) => a.at - b.at),
+      expect: { errorRate: c.expect.errorPct / 100, p95: c.expect.p95, maxOutage: c.expect.maxOutage },
+  }, d);
 }
 
 function title(c: ScenarioConfig): string {

@@ -42,7 +42,7 @@ const noEdge = z.object({ noEdge: z.object({ from: roles, to: roles, oneWay: z.b
 const kindRule = z.object({ edgeKind: z.object({ from: roles, to: roles, kind: edgeKind }).strict() }).strict();
 
 const ruleSchema = z.union([count, path, placement, spread, noEdge, kindRule]);
-const entrySchema = z.object({
+export const ruleEntrySchema = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, 'ids use letters, digits, - and _ (at most 40)'),
   points: z.number().int().min(0).max(100),
   text: z.string().min(1).max(RULE_LIMITS.text),
@@ -53,7 +53,7 @@ export const rulesetSchema = z.object({
   format: z.literal(RULES_FORMAT),
   version: z.literal(RULES_VERSION),
   title: z.string().max(RULE_LIMITS.title).optional(),
-  rules: z.array(entrySchema).min(1).max(RULE_LIMITS.rules),
+  rules: z.array(ruleEntrySchema).min(1).max(RULE_LIMITS.rules),
 }).strict().superRefine((rs, ctx) => {
   const seen = new Set<string>();
   rs.rules.forEach((r, i) => {

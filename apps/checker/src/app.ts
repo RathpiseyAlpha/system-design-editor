@@ -2,7 +2,7 @@
 // student data, and nothing from a request body in the log.
 //
 //   GET  /v1/health                     -> {ok, engine}
-//   POST /v1/check  {diagram, ruleset}  -> {valid, results: [{id, pass, points, message}], score, max, errors?, engine}
+//   POST /v1/check  {diagram, ruleset | lab} -> {valid, results, score, max, errors?, engine}
 //
 // POST needs "Authorization: Bearer <host key>" and "Content-Type: application/json". There is no CORS: this is a server to
 // server API (labsite's Flask server calls it), and a browser page on another site cannot call it at all.
@@ -10,18 +10,19 @@
 // is not right; 401 no or unknown key; 413 too large; 415 not JSON; 429 too many (Retry-After); 503 busy or too slow.
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { LIMITS, type CheckResult } from '@archboard/engine';
+import { LAB_BYTES, LIMITS, SIM_ENGINE, type LabCheckResult } from '@archboard/engine';
 import { hostFor, type Key } from './keys.ts';
 import { Limiter, type RateLimit } from './limit.ts';
 import type { Run } from './runner.ts';
 
-/** A diagram's own limit plus room for a ruleset of 100 rules. */
-export const MAX_BODY = LIMITS.bytes + 192 * 1024;
+/** A proposal and its lab, which also contains a starter diagram. */
+export const MAX_BODY = LIMITS.bytes + LAB_BYTES + 1024;
+const RULE_BODY = LIMITS.bytes + 192 * 1024;
 
 export interface AppOptions {
   keys: Key[];
   rate: RateLimit;
-  run: Run<{ ok: true; result: CheckResult } | { ok: false; errors: string[] }>;
+  run: Run<{ ok: true; result: LabCheckResult } | { ok: false; errors: string[] }>;
   engine: string;
   log?: (line: Record<string, unknown>) => void;
   now?: () => number;
@@ -53,16 +54,20 @@ export function createApp(o: AppOptions) {
     },
     bodyLimit({ maxSize: MAX_BODY, onError: (c) => c.json({ error: 'too-large', message: `The body is larger than ${Math.round(MAX_BODY / 1024)} KB.` }, 413) }),
     async (c) => {
-      let body: unknown;
-      try { body = await c.req.json(); } catch { return c.json({ error: 'bad-request', message: 'The body is not JSON.' }, 400); }
-      if (!body || typeof body !== 'object' || Array.isArray(body) || !('diagram' in body) || !('ruleset' in body) || Object.keys(body).length !== 2) {
-        return c.json({ error: 'bad-request', message: 'Send {"diagram": ..., "ruleset": ...} and nothing else.' }, 400);
+      let body: unknown, raw: string;
+      try { raw = await c.req.text(); body = JSON.parse(raw); } catch { return c.json({ error: 'bad-request', message: 'The body is not JSON.' }, 400); }
+      if (!body || typeof body !== 'object' || Array.isArray(body) || !('diagram' in body)
+        || !('ruleset' in body || 'lab' in body) || Object.keys(body).length !== 2) {
+        return c.json({ error: 'bad-request', message: 'Send a diagram and exactly one ruleset or lab.' }, 400);
       }
-      const { diagram, ruleset } = body as { diagram: unknown; ruleset: unknown };
-      const r = await o.run({ diagram, ruleset });
+      const kind = 'lab' in body ? 'lab' : 'ruleset';
+      if (kind === 'ruleset' && new TextEncoder().encode(raw).byteLength > RULE_BODY) {
+        return c.json({ error: 'too-large', message: `The ruleset request is larger than ${RULE_BODY / 1024} KB.` }, 413);
+      }
+      const r = await o.run(body);
       if (!r.ok) return c.json({ error: r.reason === 'busy' ? 'busy' : 'unavailable', message: r.reason === 'busy' ? 'The checker is busy: try again shortly.' : r.reason === 'timeout' ? 'The check took too long and was stopped.' : 'The check failed to run.' }, 503);
-      if (!r.value.ok) return c.json({ error: 'bad-ruleset', message: 'The ruleset is not valid.', errors: r.value.errors }, 400);
-      return c.json({ ...r.value.result, engine: o.engine });
+      if (!r.value.ok) return c.json({ error: `bad-${kind}`, message: `The ${kind} is not valid.`, errors: r.value.errors }, 400);
+      return c.json({ ...r.value.result, engine: kind === 'lab' ? SIM_ENGINE : o.engine });
     },
   );
 

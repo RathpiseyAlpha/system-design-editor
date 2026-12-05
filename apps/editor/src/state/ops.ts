@@ -1,5 +1,5 @@
 // Pure edits of a diagram. Each returns a new diagram and never changes its input (the history keeps old versions).
-import { nextId, type Diagram, type DEdge, type DNode, type DZone, type EdgeKind, type ZoneKind } from '@archboard/engine';
+import { nextId, type Technology, type Diagram, type DEdge, type DNode, type DZone, type EdgeKind, type ZoneKind } from '@archboard/engine';
 
 const depthOf = (d: Diagram, z: DZone): number => {
   let n = 0, p = z.parent;
@@ -35,11 +35,11 @@ function defaultLabel(d: Diagram, role: string): string {
   return `${role}-${i}`;
 }
 
-export function addNode(d: Diagram, role: string, x: number, y: number): { diagram: Diagram; id: string } {
+export function addNode(d: Diagram, role: string, x: number, y: number, technology?: Technology): { diagram: Diagram; id: string } {
   const id = nextId(d, 'n');
   const [px, py] = freeSpot(d, x, y);
   const zone = zoneAt(d, px, py);
-  const node: DNode = { id, role, label: defaultLabel(d, role), x: px, y: py, ...(zone ? { zone: zone.id } : {}) };
+  const node: DNode = { id, role, label: defaultLabel(d, role), x: px, y: py, ...(zone ? { zone: zone.id } : {}), ...(technology ? { technology } : {}) };
   return { diagram: { ...d, nodes: [...d.nodes, node] }, id };
 }
 
@@ -140,7 +140,8 @@ export function resizeZone(d: Diagram, id: string, w: number, h: number, x?: num
   });
 }
 
-export function updateZone(d: Diagram, id: string, patch: Partial<Pick<DZone, 'label' | 'kind' | 'access'>>): Diagram {
+export function updateZone(d: Diagram, id: string, patch: Partial<Pick<DZone, 'label' | 'kind' | 'access' | 'technology'>>): Diagram {
+  if (Object.keys(patch).every((key) => key === 'technology')) return { ...d, zones: d.zones.map((z) => z.id === id ? { ...z, ...patch } : z) };
   return reassign({
     ...d,
     zones: d.zones.map((z) => {
@@ -168,13 +169,14 @@ export function addEdge(d: Diagram, from: string, to: string, kind: EdgeKind = '
   return { diagram: { ...d, edges: [...d.edges, edge] }, id };
 }
 
-export function updateEdge(d: Diagram, id: string, patch: Partial<Pick<DEdge, 'kind' | 'label'>>): Diagram {
+export function updateEdge(d: Diagram, id: string, patch: Partial<Pick<DEdge, 'kind' | 'label' | 'sim'>>): Diagram {
   return {
     ...d,
     edges: d.edges.map((e) => {
       if (e.id !== id) return e;
       const next = { ...e, ...patch };
       if (!next.label) delete next.label;
+      if (!next.sim) delete next.sim;
       return next;
     }),
   };

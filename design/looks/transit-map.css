@@ -1,0 +1,62 @@
+/* Transit map (decision 46): the editor as a metro map. Near-white ground, signage black and white for the interface
+   (the primary action is an ink capsule), blue for selection and focus, Overpass and Overpass Mono (a highway-signage
+   family). No offset shadows; capsule buttons; 2px ink outlines.
+   The same token names as ../tokens.css, for light and dark. Loaded after tokens.css; on only when <html data-look="transit-map">.
+   Contrast of every text and outline pair is checked for both themes (AA). */
+
+:root[data-look="transit-map"] {
+  --paper: #F5F6F8; --sheet: #FFFFFF; --sunken: #EDF0F3; --ink: #0F141A; --muted: #526070; --line: #DCE1E7;
+  --grid: #DDE2E8; --edge: #0F141A; --drop: #0F141A; --shade: #142033; --light: #FFFFFF; --marker: #0F141A;
+  --marker-ink: #FFFFFF; --marker-strong: #1D4ED8; --marker-soft: #E4EBFC; --marker-text: #1D4ED8; --ok: #17773A; --ok-soft: #DDF0E3;
+  --warn: #965800; --warn-soft: #F9EACF; --bad: #BE2530; --bad-soft: #F8DCDE; --port: #1D4ED8; --port-text: #1D4ED8;
+  --cat-client: #E7E3DC; --cat-network: #FBD9C2; --cat-compute: #D3E1FA; --cat-storage: #D5ECCB; --cat-database: #E1D8F7; --cat-messaging: #F7D3DF;
+  --cat-observe: #F2E5AE; --cat-security: #CCEBE3; --server: #1E2A44; --server-ink: #F2F5F9; --zone-vpc: #E9EEF6; --zone-public: #E6F1E4;
+  --zone-private: #F1ECF8; --zone-region: #F0F2F5; --top-mix: 45%; --side-mix: 16%;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="transit-map"]:not([data-theme="light"]) {
+    --paper: #0D1117; --sheet: #151A21; --sunken: #1C222A; --ink: #E8EDF3; --muted: #9BA7B6; --line: #29313B;
+    --grid: #1F262F; --edge: #C9D2DD; --drop: #000000; --shade: #000000; --light: #FFFFFF; --marker: #E8EDF3;
+    --marker-ink: #0D1117; --marker-strong: #7FA2FF; --marker-soft: #18213A; --marker-text: #8FB0FF; --ok: #5FD08A; --ok-soft: #14301F;
+    --warn: #F1B24A; --warn-soft: #33260E; --bad: #FF7A82; --bad-soft: #3A161A; --port: #7FA2FF; --port-text: #8FB0FF;
+    --cat-client: #3A3631; --cat-network: #5A3A24; --cat-compute: #223A63; --cat-storage: #29432A; --cat-database: #3A2F5E; --cat-messaging: #55283A;
+    --cat-observe: #4D4320; --cat-security: #1F4740; --server: #2A3A5E; --server-ink: #F2F5F9; --zone-vpc: #131B27; --zone-public: #132016;
+    --zone-private: #1B1626; --zone-region: #12161C; --top-mix: 20%; --side-mix: 30%;
+    color-scheme: dark;
+  }
+}
+:root[data-look="transit-map"][data-theme="dark"] {
+  --paper: #0D1117; --sheet: #151A21; --sunken: #1C222A; --ink: #E8EDF3; --muted: #9BA7B6; --line: #29313B;
+  --grid: #1F262F; --edge: #C9D2DD; --drop: #000000; --shade: #000000; --light: #FFFFFF; --marker: #E8EDF3;
+  --marker-ink: #0D1117; --marker-strong: #7FA2FF; --marker-soft: #18213A; --marker-text: #8FB0FF; --ok: #5FD08A; --ok-soft: #14301F;
+  --warn: #F1B24A; --warn-soft: #33260E; --bad: #FF7A82; --bad-soft: #3A161A; --port: #7FA2FF; --port-text: #8FB0FF;
+  --cat-client: #3A3631; --cat-network: #5A3A24; --cat-compute: #223A63; --cat-storage: #29432A; --cat-database: #3A2F5E; --cat-messaging: #55283A;
+  --cat-observe: #4D4320; --cat-security: #1F4740; --server: #2A3A5E; --server-ink: #F2F5F9; --zone-vpc: #131B27; --zone-public: #132016;
+  --zone-private: #1B1626; --zone-region: #12161C; --top-mix: 20%; --side-mix: 30%;
+  color-scheme: dark;
+}
+
+/* Shape, type and motion (theme independent) */
+:root[data-look="transit-map"] {
+  --font-mono: "Overpass", "Segoe UI", system-ui, sans-serif;   /* interface */
+  --font-prose: "Overpass", "Segoe UI", system-ui, sans-serif;   /* long text */
+  --font-code: "Overpass Mono", ui-monospace, "Cascadia Mono", monospace;   /* code */
+  --font-display: "Overpass", "Segoe UI", sans-serif;   /* headings, station names */
+  --t-h3: 800 16px/22px var(--font-display);
+  --t-h2: 800 24px/30px var(--font-display);
+  --t-h1: 800 34px/40px var(--font-display);
+  --t-display: 800 52px/58px var(--font-display);
+  --t-block: 700 14px/17px var(--font-display);
+  --bw: 2px;
+  --bw-block: 2.25px;
+  --r-block: 6px;
+  --r-chip: 999px;
+  --r-control: 10px;
+  --r-panel: 14px;
+  --r-button: 999px;   /* capsules */
+  --pop-k: 0;   /* no offset shadows */
+  --drop-fill: transparent;
+  --lift: none;
+  --press: translateY(1px);
+}

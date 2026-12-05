@@ -1,5 +1,5 @@
 // Starting diagrams offered by "New diagram". Positions are ground grid cells (SPEC section 6).
-import { emptyDiagram, type Diagram } from './format.ts';
+import { emptyDiagram, type Diagram, type Technology } from './format.ts';
 
 export interface Template {
   id: string;
@@ -129,8 +129,18 @@ const eventPipeline: Diagram = {
   ],
 };
 
+const MIXED_TECH: Record<string, Technology> = {
+  n1: { pack: 'generic' }, n2: { pack: 'aws' }, n3: { pack: 'aws' }, n4: { pack: 'aws' },
+  n5: { pack: 'oss', product: 'postgresql' }, n6: { pack: 'oss', product: 'valkey' }, n7: { pack: 'aws' },
+};
+const mixedStack: Diagram = { ...threeTier, show: 'mixed',
+  nodes: threeTier.nodes.map((n) => ({ ...n, technology: MIXED_TECH[n.id] })),
+  zones: threeTier.zones.map((z) => ({ ...z, technology: { pack: 'aws' } })),
+};
+
 export const TEMPLATES: Template[] = [
   { id: 'blank', name: 'Blank', description: 'An empty canvas.', diagram: emptyDiagram() },
+  { id: 'mixed-stack', name: 'Mixed technology stack', description: 'AWS infrastructure with PostgreSQL, Valkey and generic clients. Customize each block independently.', diagram: mixedStack },
   { id: 'static-website', name: 'Static website', description: 'Visitors, DNS, a CDN and the site files in object storage.', diagram: staticWebsite },
   { id: 'three-tier', name: '3-tier web app', description: 'Users, a load balancer, two app servers, a database and a cache in one network.', diagram: threeTier },
   { id: 'microservices', name: 'Microservices', description: 'An API gateway in front of three services, each with its own database, and an event queue.', diagram: microservices },

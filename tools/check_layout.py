@@ -3,7 +3,7 @@
 Start a preview (or the dev server) first, then:  python -I tools/check_layout.py [url] [contact-sheet.png]
 
 At each size and theme: the page never scrolls sideways, the top bar's controls all fit, the diagram fits the canvas after
-loading, the "Show as" control is visible (buttons or select), and no text is smaller than 12 px.
+loading, global pack controls are absent, and no text is smaller than 12 px.
 """
 import base64
 import json
@@ -13,9 +13,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cdp import Page  # noqa: E402
+from qa_look import open_page  # noqa: E402
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/app/"
 SHEET = sys.argv[2] if len(sys.argv) > 2 else "layout-sheet.png"
 SIZES = [(1280, 720), (1366, 768), (1536, 864), (1920, 1080)]
 THEMES = ["light", "dark"]
@@ -30,7 +30,7 @@ def check(name, ok, detail=""):
 
 for w, h in SIZES:
     for theme in THEMES:
-        p = Page(URL, w, h)
+        p = open_page(URL, w, h)
         try:
             p.js(f"localStorage.clear(); localStorage.setItem('archboard:theme','{theme}');")
             p.goto(URL, wait=2.5)
@@ -42,12 +42,12 @@ for w, h in SIZES:
               const vis=el=>!!el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0;
               const small=[...document.querySelectorAll('.app *')].filter(e=>e.childElementCount===0&&e.textContent.trim()&&e.getClientRects().length&&!e.closest('svg.iso')&&parseFloat(getComputedStyle(e).fontSize)<12).map(e=>e.textContent.trim().slice(0,20));
               return {sideways: de.scrollWidth>de.clientWidth, topFits: top.scrollWidth<=top.clientWidth+1, inside,
-                      showAs: vis(document.querySelector('.pack-seg'))||vis(document.querySelector('.pack-select')), small};
+                      mixed: !document.querySelector('.pack-seg, .pack-select'), small};
             """)
             check(f"{tag}: no sideways scroll", not m["sideways"])
             check(f"{tag}: the top bar fits", m["topFits"])
             check(f"{tag}: the diagram fits the canvas", m["inside"])
-            check(f"{tag}: Show as is visible", m["showAs"])
+            check(f"{tag}: technologies are chosen per block, no global tabs", m["mixed"])
             check(f"{tag}: no text under 12 px", not m["small"], ", ".join(m["small"][:4]))
             data = p.call("Page.captureScreenshot", format="png")["data"]
             shots.append((tag, base64.b64decode(data)))

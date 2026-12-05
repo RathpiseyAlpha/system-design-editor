@@ -3,8 +3,12 @@ node_modules
 **/node_modules
 **/dist
 .git
-design
 tools
 *.png
 .env
 .env.*
+**/.env
+**/.env.*
+data
+artifacts
+**/*.solution.json

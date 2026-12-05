@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in - Archboard</title>
+    <meta name="archboard-root" content="../" />
+    <script>
+      // Apply the saved theme and look (decision 46) before the first paint, so nobody sees a flash of the wrong one.
+      try {
+        var t = localStorage.getItem('archboard:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('archboard:look');
+        if (l === 'stress-lab' || l === 'transit-map') document.documentElement.dataset.look = l;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/pages/main.tsx"></script>
+  </body>
+</html>

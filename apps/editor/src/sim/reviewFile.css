@@ -1,0 +1,46 @@
+/* Standalone review. All styles and content are bundled into the downloaded file. */
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 86rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); min-width: 0; display: grid; gap: var(--s4); }
+header { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: var(--s2); }
+header h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2.3rem); line-height: 1.2; overflow-wrap: anywhere; }
+header p, header span, figcaption { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.play, .findings, details { background: var(--sheet); border: 1px solid var(--edge); border-radius: var(--r-panel); }
+figure { margin: 0; background: var(--paper); border-radius: var(--r-panel) var(--r-panel) 0 0; }
+figure svg { display: block; width: 100%; height: clamp(18rem, 50vh, 36rem); }
+figcaption { padding: var(--s2) var(--s4); font-size: .875rem; }
+.controls, .readout { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-top: 1px solid var(--line); }
+.controls button { min-width: 44px; min-height: 44px; padding: var(--s2); color: inherit; font: inherit; background: var(--sheet); border: 1px solid var(--edge); border-radius: var(--r-control); cursor: pointer; }
+.controls button:disabled { opacity: .55; cursor: default; }
+.controls #play { background: var(--marker); color: var(--marker-ink); min-width: 4.5rem; }
+.controls input { flex: 1 1 6rem; min-width: 0; accent-color: var(--marker-strong); }
+#clock { min-width: 7ch; text-align: end; font-variant-numeric: tabular-nums; }
+.readout { display: block; overflow-wrap: anywhere; }
+.readout ul { margin-block: var(--s1); }
+.findings, details { min-width: 0; padding: var(--s3) var(--s4); }
+.findings h2 { margin: 0; font-size: 1.1rem; }
+.findings dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); gap: var(--s1) var(--s3); margin: var(--s2) 0; font-size: .9rem; }
+.findings dd { margin: 0; overflow-wrap: anywhere; }
+.findings p { margin: 0; color: var(--muted); }
+summary { cursor: pointer; font-weight: 600; }
+pre { max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sunken); padding: var(--s3); }
+.zone-frame { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.zone-name { fill: var(--muted); font-size: 14px; }
+.wire { fill: none; stroke: var(--muted); stroke-width: 1; opacity: .45; }
+.wire.focused { stroke: var(--marker-text); opacity: 1; stroke-width: 1.75; }
+.wire.async, .wire.data { stroke-dasharray: 5 3; }
+.wire.active { stroke-width: 2.5; }
+.wire.failed, .failed > .zone-frame { stroke: var(--bad); stroke-dasharray: 3 3; }
+.block-frame { fill: var(--sunken); stroke: var(--muted); }
+.block.focused > .block-frame { fill: var(--marker-soft); stroke: var(--marker-text); stroke-width: 2; }
+.block.busy > .block-frame, .block.failed > .block-frame { stroke: var(--bad); stroke-width: 2; }
+.block-status, .block-name { text-anchor: middle; fill: var(--ink); font-size: 14px; }
+.block-status { font-size: 12px; }
+.block-name { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--marker-strong); outline-offset: 2px; }
+@media (min-width: 64rem) {
+  main { grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem); }
+  header, details { grid-column: 1 / -1; }
+  .findings { align-self: start; }
+}

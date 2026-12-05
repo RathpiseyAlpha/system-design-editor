@@ -1,27 +1,16 @@
-import { useEffect, useRef } from 'react';
-import { parseScenario, serializeDiagram, TEMPLATES } from '@archboard/engine';
-import { useEditor, EMBED, type Theme } from '../state/store.ts';
-import { PACKS, isPack } from '../catalog/packs.ts';
+import { useEffect, useRef, useState } from 'react';
+import { LAB_BYTES, parseScenario, serializeDiagram, TEMPLATES } from '@archboard/engine';
+import { flushAutosave, useEditor, EMBED, LOOKS, type Look, type Theme } from '../state/store.ts';
 import { Icon } from './Icon.tsx';
 import { exportImage } from './exportImage.ts';
 import { useSim } from '../sim/store.ts';
 import { buildScenario } from '../sim/scenario.ts';
 import { Account, openPanel, SaveChip } from '../cloud/CloudUI.tsx';
 import { useCloud } from '../cloud/store.ts';
-
-/** The brand mark: a tiny compute block. */
-function Mark() {
-  return (
-    <svg className="brand-mark" viewBox="-36 -40 72 80" aria-hidden="true">
-      <g className="blk" style={{ ['--c' as string]: 'var(--cat-compute)' }}>
-        <polygon className="left" points="-31,-18 0,0 0,36 -31,18" />
-        <polygon className="right" points="0,0 31,-18 31,18 0,36" />
-        <polygon className="top" points="0,-36 31,-18 0,0 -31,-18" />
-        <path className="ol" d="M0 -36 L31 -18 L31 18 L0 36 L-31 18 L-31 -18 Z M-31 -18 L0 0 L31 -18 M0 0 L0 36" />
-      </g>
-    </svg>
-  );
-}
+import { Mark } from './Brand.tsx';
+import { siteUrl } from '../site.ts';
+import { ComposeImport } from '../compose/ComposeImport.tsx';
+import { openReferenceLab, openLabText } from '../lab/load.ts';
 
 const VIEWS: { id: 'canvas' | 'split' | 'code'; name: string; title: string; icon: 'cube' | 'split' | 'code' }[] = [
   { id: 'canvas', name: 'Canvas', title: 'The canvas alone', icon: 'cube' },
@@ -35,12 +24,15 @@ export function TopBar() {
   const title = useEditor((s) => s.diagram.title);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
-  const pack = useEditor((s) => s.pack);
   const theme = useEditor((s) => s.theme);
+  const look = useEditor((s) => s.look);
   const layout = useEditor((s) => s.layout);
-  const { setPack, setTheme, setTitle, undo, redo, newFromTemplate, openText } = useEditor.getState();
+  const { setTheme, setTitle, undo, redo, newFromTemplate, openText } = useEditor.getState();
   const fileInput = useRef<HTMLInputElement>(null);
   const scenarioInput = useRef<HTMLInputElement>(null);
+  const labInput = useRef<HTMLInputElement>(null);
+  const labOpen = useSim((s) => s.lab !== null);
+  const [composeOpen, setComposeOpen] = useState(false);
   const mode = useEditor((s) => s.mode);
   const online = useCloud((s) => s.status === 'in');
   // "Open a file" from the My diagrams dialog uses this same picker.
@@ -95,20 +87,24 @@ export function TopBar() {
 
   return (
     <header className="topbar">
-      <span className="brand"><Mark /><span className="brand-name">Archboard</span></span>
+      {EMBED.embed ? <span className="brand"><Mark /><span className="brand-name">Archboard</span></span> : <a className="brand" href={siteUrl()} aria-label="Archboard home" onClick={() => flushAutosave()}><Mark /><span className="brand-name">Archboard</span></a>}
       <span className="vsep" />
       <input className="doc-title" aria-label="Diagram name" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
       {/* In an embed nothing is kept in this browser: the host page keeps the work and says so itself. */}
       {EMBED.embed ? null : <SaveChip />}
       <span className="spacer" />
       {/* Design or Simulate (SPEC section 13.1). Not in an embed: labs (M5) will turn Simulate on for a host. */}
-      {!EMBED.embed && (
+      {(!EMBED.embed || EMBED.mode === 'lab') && (
         <div className="seg mode-seg" role="group" aria-label="Mode">
           <button type="button" aria-pressed={mode === 'design'} aria-label="Design" title="Draw and edit the diagram" onClick={() => useEditor.getState().setMode('design')}><Icon name="pencil" /><span className="lbl">Design</span></button>
           <button type="button" aria-pressed={mode === 'simulate'} aria-label="Simulate" title="Run problems against the diagram" onClick={() => useEditor.getState().setMode('simulate')}><Icon name="gauge" /><span className="lbl">Simulate</span></button>
         </div>
       )}
-      {mode === 'simulate' ? (
+      {labOpen && !EMBED.embed && <button className="btn btn--sm" type="button" onClick={() => {
+        useSim.getState().setLab(null);
+        useEditor.getState().setMode('design');
+      }} aria-label="Exit lab" title="Return to the editor"><Icon name="x" /><span className="lbl">Exit lab</span></button>}
+      {mode === 'simulate' ? !labOpen && (
         <>
           <button className="btn" type="button" aria-label="Save scenario" title="Save the scenario as a file" onClick={saveScenario}><Icon name="download" /><span className="lbl">Save scenario</span></button>
           <button className="btn" type="button" aria-label="Open scenario" title="Open a scenario file" onClick={() => scenarioInput.current?.click()}><Icon name="folder" /><span className="lbl">Open scenario</span></button>
@@ -121,10 +117,19 @@ export function TopBar() {
           {/* In an embed the host owns the diagram: no New or Open, only a copy to save and pictures to export. */}
           {!EMBED.embed && (
             <>
-              <select className="input select file-select" aria-label="New diagram" value="" onChange={(e) => { if (e.target.value) newFromTemplate(e.target.value); }}>
+              <select className="input select file-select" aria-label="New diagram" value="" onChange={(e) => {
+                if (e.target.value === 'compose') setComposeOpen(true);
+                else if (e.target.value === 'example-lab') void openReferenceLab();
+                else if (e.target.value === 'open-lab') labInput.current?.click();
+                else if (e.target.value) newFromTemplate(e.target.value);
+              }}>
                 <option value="">New</option>
                 {TEMPLATES.map((t) => <option key={t.id} value={t.id}>New: {t.name}</option>)}
+                <option value="compose">Import Docker Compose…</option>
+                <option value="example-lab">Try the outage lab</option>
+                <option value="open-lab">Open a lab file…</option>
               </select>
+              {composeOpen && <ComposeImport close={() => setComposeOpen(false)} />}
               {/* Signed in, Open lists the online diagrams (with "Open a file" inside); otherwise it opens a file. */}
               {online
                 ? <button className="btn" type="button" aria-label="Open" title="Open one of your diagrams, or a file" onClick={() => openPanel('list')}><Icon name="folder" /><span className="lbl">Open</span></button>
@@ -140,6 +145,17 @@ export function TopBar() {
                   if (f) openText(await f.text(), f.name);
                 }}
               />
+              <input ref={labInput} type="file" aria-label="Open simulation lab" accept=".json,application/json" hidden
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (!file) return;
+                  if (file.size > LAB_BYTES) useEditor.getState().setNotice({ kind: 'bad', title: 'Lab files may be up to 512 KiB.' });
+                  else {
+                    try { openLabText(await file.text()); }
+                    catch { useEditor.getState().setNotice({ kind: 'bad', title: 'The lab file could not be read.' }); }
+                  }
+                }} />
             </>
           )}
           <button className="btn" type="button" aria-label="Save the file" title="Save the diagram as a file" onClick={download}><Icon name="download" /><span className="lbl">Save</span></button>
@@ -158,14 +174,12 @@ export function TopBar() {
           </div>
         </>
       )}
-      <div className="seg pack-seg" role="group" aria-label="Show as">
-        {PACKS.map((p) => (
-          <button key={p.id} type="button" aria-pressed={pack === p.id} onClick={() => setPack(p.id)}>{p.name}</button>
-        ))}
-      </div>
-      <select className="input select pack-select" aria-label="Show as" value={pack} onChange={(e) => isPack(e.target.value) && setPack(e.target.value)}>
-        {PACKS.map((p) => <option key={p.id} value={p.id}>Show as: {p.name}</option>)}
-      </select>
+      <span className="look-menu" title={`Look: ${LOOKS.find((l) => l.id === look)?.name} (click to change)`}>
+        <Icon name="layers" />
+        <select className="look-select" aria-label="Look" value={look} onChange={(e) => useEditor.getState().setLook(e.target.value as Look)}>
+          {LOOKS.map((l) => <option key={l.id} value={l.id}>Look: {l.name}</option>)}
+        </select>
+      </span>
       <select className="input select theme-select" aria-label="Theme" value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
         <option value="system">Theme: System</option>
         <option value="light">Theme: Light</option>

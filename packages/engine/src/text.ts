@@ -16,7 +16,7 @@
 // Names are unquoted when they are letters, digits, - _ and . (not starting with .), otherwise "quoted". Two blocks with the
 // same name are told apart with [id: n3], and a connection reaches them with @n3. Comments run from // to the end of the line.
 import { isRole, nearest, nearestRole, roleInfo, ZONE_KIND_IDS, type ZoneKind } from './roles.ts';
-import { emptyDiagram, nextId, type Diagram, type DEdge, type DNode, type DZone, type EdgeKind } from './format.ts';
+import { emptyDiagram, nextId, technologySchema, type Technology, type Diagram, type DEdge, type DNode, type DZone, type EdgeKind } from './format.ts';
 
 export interface TextError {
   line: number; // 1-based
@@ -27,8 +27,8 @@ export interface TextError {
   fix?: { label: string; insert: string };
 }
 
-interface TBlock { name: string; role: string; product?: string; icon?: string; id?: string; zone: number | null; line: number }
-interface TZone { kind: ZoneKind; name: string; access?: 'public' | 'private'; parent: number | null; line: number }
+interface TBlock { name: string; role: string; product?: string; icon?: string; technology?: Technology; id?: string; zone: number | null; line: number }
+interface TZone { kind: ZoneKind; name: string; access?: 'public' | 'private'; technology?: Technology; parent: number | null; line: number }
 interface TRef { name: string; byId: boolean; line: number; from: number; to: number }
 interface TEdge { from: TRef; to: TRef; kind: EdgeKind; label?: string }
 export interface TextDoc { title?: string; show?: string; zones: TZone[]; blocks: TBlock[]; edges: TEdge[] }
@@ -42,6 +42,12 @@ const NAME = /[A-Za-z0-9_.-]/;
 const KEYWORDS = new Set(['title', 'show', 'public', 'private', ...ZONE_KIND_IDS]);
 const OPS: Record<string, EdgeKind> = { '>': 'request', '~>': 'async', '.>': 'data' };
 const OP_OF: Record<EdgeKind, string> = { request: '>', async: '~>', data: '.>' };
+const technologyText = (t: Technology) => `${t.pack}${t.product ? ':' + t.product : ''}`;
+function readTechnology(value: string): Technology | null {
+  const at = value.indexOf(':');
+  const r = technologySchema.safeParse({ pack: at < 0 ? value : value.slice(0, at), ...(at >= 0 ? { product: value.slice(at + 1) } : {}) });
+  return r.success ? r.data : null;
+}
 
 function tokenize(line: string, n: number, errors: TextError[]): Tok[] {
   const out: Tok[] = [];
@@ -118,9 +124,16 @@ export function parseText(text: string): TextResult {
         else access = at(k)!.v as 'public' | 'private';
         k++;
       }
+      let technology: Technology | undefined;
+      if (at(k)?.v === '[') {
+        if (at(k + 1)?.v !== 'tech' || at(k + 2)?.v !== ':' || !['name', 'str'].includes(at(k + 3)?.t ?? '') || at(k + 4)?.v !== ']') { err(at(k), 'Write the zone technology as [tech: aws] or [tech: generic].'); return; }
+        const parsed = readTechnology(at(k + 3)!.v);
+        if (!parsed) { err(at(k + 3), 'Use generic, aws, "oss:product-id" or "custom:Technology name" for tech.'); return; }
+        technology = parsed; k += 5;
+      }
       if (!(at(k)?.t === 'punct' && at(k)!.v === '{')) { err(at(k) ?? name, `Open the zone with { after its name, for example: ${kind} ${name.v} {`); return; }
       if (toks.length > k + 1) err(toks[k + 1], 'Put the zone\'s contents on the next lines, and } on a line of its own.');
-      doc.zones.push({ kind, name: name.v, ...(kind === 'subnet' ? { access: access ?? 'private' } : {}), parent: zone, line: n });
+      doc.zones.push({ kind, name: name.v, ...(kind === 'subnet' ? { access: access ?? 'private' } : {}), ...(technology ? { technology } : {}), parent: zone, line: n });
       stack.push({ zone: doc.zones.length - 1, line: n, from: name.from });
       return;
     }
@@ -153,7 +166,7 @@ export function parseText(text: string): TextResult {
         while (at(j) && !(at(j)!.t === 'punct' && at(j)!.v === ']')) {
           const key = at(j), colon = at(j + 1), val = at(j + 2);
           if (!key || key.t !== 'name' || !colon || colon.v !== ':' || !val || (val.t !== 'name' && val.t !== 'str')) { err(key, 'Write attributes as [key: value, key: value].'); return; }
-          if (!['product', 'icon', 'id'].includes(key.v)) { err(key, `"${key.v}" is not an attribute. Use product, icon or id.`); return; }
+          if (!['product', 'icon', 'id', 'tech'].includes(key.v)) { err(key, `"${key.v}" is not an attribute. Use tech, product, icon or id.`); return; }
           attrs[key.v] = val.v;
           j += 3;
           if (at(j)?.t === 'punct' && at(j)!.v === ',') j++;
@@ -163,6 +176,8 @@ export function parseText(text: string): TextResult {
       }
       if (at(j)) { err(at(j), 'Nothing can follow a block\'s role and attributes on its line.'); return; }
       if (attrs.id && names.length > 1) { err(names[0], 'An [id: ...] belongs to one block: give it its own line.'); return; }
+      const technology = attrs.tech ? readTechnology(attrs.tech) : undefined;
+      if (technology === null) { err(role, 'Use generic, aws, "oss:product-id" or "custom:Technology name" for tech.'); return; }
       for (const nm of names) {
         if (nm.t === 'idref') { err(nm, 'Use @id only in connections.'); continue; }
         if (!attrs.id) {
@@ -171,7 +186,7 @@ export function parseText(text: string): TextResult {
           declared.set(nm.v, n);
         }
         if (!roleInfo(role.v)) continue;
-        doc.blocks.push({ name: nm.v, role: role.v, ...(attrs.product ? { product: attrs.product } : {}), ...(attrs.icon ? { icon: attrs.icon } : {}), ...(attrs.id ? { id: attrs.id } : {}), zone, line: n });
+        doc.blocks.push({ name: nm.v, role: role.v, ...(attrs.product ? { product: attrs.product } : {}), ...(attrs.icon ? { icon: attrs.icon } : {}), ...(technology ? { technology } : {}), ...(attrs.id ? { id: attrs.id } : {}), zone, line: n });
       }
       return;
     }
@@ -235,7 +250,8 @@ export function printText(d: Diagram): string {
   const dup = new Set(d.nodes.filter((n, i) => d.nodes.findIndex((o) => o.label === n.label) !== i).map((n) => n.label));
   const block = (n: DNode, pad: string) => {
     const attrs = [
-      ...(n.product?.oss ? [`product: ${quoteName(n.product.oss)}`] : []),
+      ...(n.product?.oss && !n.technology ? [`product: ${quoteName(n.product.oss)}`] : []),
+      ...(n.technology ? [`tech: ${quoteName(technologyText(n.technology))}`] : []),
       ...(n.icon ? [`icon: ${quoteName(n.icon)}`] : []),
       ...(dup.has(n.label) ? [`id: ${n.id}`] : []),
     ];
@@ -246,7 +262,7 @@ export function printText(d: Diagram): string {
   if (top.length) { out.push(''); for (const n of top) out.push(block(n, '')); }
   const zoneLines = (z: DZone, depth: number): string[] => {
     const pad = '  '.repeat(depth);
-    const lines = [`${pad}${z.kind} ${quoteName(z.label)}${z.kind === 'subnet' ? ` ${z.access ?? 'private'}` : ''} {`];
+    const lines = [`${pad}${z.kind} ${quoteName(z.label)}${z.kind === 'subnet' ? ` ${z.access ?? 'private'}` : ''}${z.technology ? ` [tech: ${quoteName(technologyText(z.technology))}]` : ''} {`];
     for (const n of d.nodes) if (n.zone === z.id) lines.push(block(n, pad + '  '));
     for (const c of d.zones) if (c.parent === z.id) lines.push(...zoneLines(c, depth + 1));
     lines.push(`${pad}}`);
@@ -319,7 +335,8 @@ export function mergeText(current: Diagram, doc: TextDoc): Diagram {
     const base: DZone = old ? { ...old } : { id, kind: tz.kind, label: tz.name, x: 0, y: 0, w, h };
     delete base.parent;
     delete base.access;
-    d.zones.push({ ...base, label: tz.name, kind: tz.kind, ...(tz.access ? { access: tz.access } : {}), ...(parent ? { parent } : {}) });
+    delete base.technology;
+    d.zones.push({ ...base, label: tz.name, kind: tz.kind, ...(tz.technology ? { technology: tz.technology } : {}), ...(tz.access ? { access: tz.access } : {}), ...(parent ? { parent } : {}) });
   }
 
   // Blocks: match by id attribute, else by name, in order; then renames (same role, same zone).
@@ -342,10 +359,10 @@ export function mergeText(current: Diagram, doc: TextDoc): Diagram {
     if (tb.id) nodeIdOf.set(`@${tb.id}`, id);
     if (!nodeIdOf.has(tb.name)) nodeIdOf.set(tb.name, id);
     const zone = tb.zone === null ? undefined : zoneIds[tb.zone];
-    const { zone: _z, product: _p, icon: _i, ...rest } = old ?? { id, role: tb.role, label: tb.name, x: 0, y: 0 };
+    const { zone: _z, product: _p, icon: _i, technology: _t, ...rest } = old ?? { id, role: tb.role, label: tb.name, x: 0, y: 0 };
     const product = { ...(old?.product ?? {}) };
-    if (tb.product) product.oss = tb.product; else delete product.oss;
-    const node: DNode = { ...rest, id, role: tb.role, label: tb.name, ...(zone ? { zone } : {}), ...(Object.keys(product).length ? { product } : {}), ...(tb.icon ? { icon: tb.icon } : {}) };
+    if (tb.product) product.oss = tb.product; else if (!tb.technology) delete product.oss;
+    const node: DNode = { ...rest, id, role: tb.role, label: tb.name, ...(zone ? { zone } : {}), ...(tb.technology ? { technology: tb.technology } : {}), ...(Object.keys(product).length ? { product } : {}), ...(tb.icon ? { icon: tb.icon } : {}) };
     if (!old) fresh.push(id);
     d.nodes.push(node);
   }

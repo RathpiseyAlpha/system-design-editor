@@ -105,7 +105,7 @@ describe('sign-in through a provider', () => {
     const oauth = /archboard_oauth=([^;]+)/.exec(start.headers.get('set-cookie')!)![1];
     const back = await req(`/auth/fake/callback?code=code-42&state=${'S'.repeat(43)}`, { cookie: `archboard_oauth=${oauth}` });
     expect(back.status).toBe(302);
-    expect(back.headers.get('location')).toBe('http://localhost:8788/?signin=ok');
+    expect(back.headers.get('location')).toBe('http://localhost:8788/app/?signin=ok');
     const me = await (await req('/api/me', { cookie: `archboard_session=${cookieOf(back)}` })).json() as { user: { name: string } };
     expect(me.user.name).toBe('Person 42');
   });
@@ -116,7 +116,7 @@ describe('sign-in through a provider', () => {
     const oauth = /archboard_oauth=([^;]+)/.exec(start.headers.get('set-cookie')!)![1];
     for (const [q, cookie] of [[`code=code-1&state=${'T'.repeat(43)}`, `archboard_oauth=${oauth}`], [`code=code-1&state=${'S'.repeat(43)}`, '']] as const) {
       const r = await req(`/auth/fake/callback?${q}`, { cookie });
-      expect(r.headers.get('location')).toBe('http://localhost:8788/?signin=failed');
+      expect(r.headers.get('location')).toBe('http://localhost:8788/signin/?signin=failed');
       expect(r.headers.get('set-cookie') ?? '').not.toMatch(/archboard_session=[A-Za-z0-9_-]{43}/);
     }
   });
@@ -160,6 +160,25 @@ describe('sign-in through a provider', () => {
 });
 
 describe('diagrams', () => {
+  it('preserves technology choices and calibration through create, save and reopen', async () => {
+    const { req, signIn } = setup(), cookie = await signIn('Mixed stack');
+    const diagram = fromTemplate('mixed-stack');
+    const sized = diagram.nodes.find((n) => n.role === 'vm')!;
+    sized.sim = { ...sized.sim, resource: { profile: 'digitalocean/s-2vcpu-2gb', useForCapacity: true, vcpus: 2, ramGiB: 2,
+      cpuTarget: 70, cpuMs: 4, residentMiB: 256, requestMiB: 1, holdMs: 50 }, hourlyUsd: 0.02679, monthlyUsdCap: 18,
+      usage: { storageGiB: 50, storageUsdPerGiBMonth: 0.10, egressKiB: 2, egressUsdPerGiB: 0.09 } };
+    const created = await req('/api/diagrams', { method: 'POST', cookie, body: JSON.stringify({ diagram }) });
+    expect(created.status).toBe(201);
+    const { id, version } = await created.json() as { id: string; version: number };
+    const opened = await (await req(`/api/diagrams/${id}`, { cookie })).json() as { diagram: typeof diagram };
+    expect(opened.diagram).toEqual(diagram);
+    diagram.nodes[0]!.technology = { pack: 'custom', product: 'A custom client' };
+    sized.sim.hourlyUsd = 0.03;
+    expect((await req(`/api/diagrams/${id}`, { method: 'PUT', cookie, body: JSON.stringify({ diagram, base: version }) })).status).toBe(200);
+    const saved = await (await req(`/api/diagrams/${id}`, { cookie })).json() as { diagram: typeof diagram };
+    expect(saved.diagram).toEqual(diagram);
+  });
+
   it('create, list, open, save and delete one\'s own diagrams', async () => {
     const { req, signIn } = setup();
     const cookie = await signIn('Dara');

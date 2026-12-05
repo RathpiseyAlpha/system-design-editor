@@ -12,11 +12,11 @@ export default defineConfig({
   plugins: [react(), offline()],
   server: { fs: { allow: [repo] } },
   // Icons stay separate files (loaded only when shown) instead of being inlined into the script.
-  // Two pages, one app: the editor, and /embed/ (the read-only view a host page puts in an iframe, SPEC section 8.1).
+  // Public home and sign-in pages; the editor at /app/; the host-driven view at /embed/.
   build: {
     target: 'es2022',
     sourcemap: true,
     assetsInlineLimit: (file) => (file.endsWith('.svg') ? false : undefined),
-    rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), embed: fileURLToPath(new URL('embed/index.html', import.meta.url)) } },
+    rollupOptions: { input: { home: fileURLToPath(new URL('index.html', import.meta.url)), main: fileURLToPath(new URL('app/index.html', import.meta.url)), signin: fileURLToPath(new URL('signin/index.html', import.meta.url)), embed: fileURLToPath(new URL('embed/index.html', import.meta.url)) } },
   },
 });

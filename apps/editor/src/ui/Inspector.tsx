@@ -1,7 +1,8 @@
 import { roleInfo, ZONE_KIND_IDS, type Diagram, type DEdge, type DNode, type DZone, type EdgeKind } from '@archboard/engine';
 import { useEditor } from '../state/store.ts';
-import { PACKS, show, zoneLabel, ossProducts, type PackId } from '../catalog/packs.ts';
+import { showNode, zoneLabel, type PackId } from '../catalog/packs.ts';
 import { Icon, ProductIcon } from './Icon.tsx';
+import { TechnologyPicker } from './TechnologyPicker.tsx';
 
 /** Details of what is selected (a block, a zone or a connection), editable; the diagram's summary when nothing is. */
 export function Inspector() {
@@ -46,43 +47,20 @@ function NodeDetails({ d, n, pack }: { d: Diagram; n: DNode; pack: PackId }) {
   const zone = d.zones.find((z) => z.id === n.zone);
   const label = (id: string) => d.nodes.find((x) => x.id === id)?.label ?? id;
   const links = d.edges.filter((e) => e.from === n.id || e.to === n.id);
-  const oss = ossProducts(n.role);
   return (
     <>
       <div className="insp-head">
-        <ProductIcon s={show(n.role, pack, n.product, n.icon)} large />
+        <ProductIcon s={showNode(n, pack)} large />
         <span><b>{n.label}</b><small>{r.name}</small></span>
       </div>
       <div className="field">
         <label className="lbl" htmlFor="insp-name">Name</label>
         <input id="insp-name" className="input" value={n.label} maxLength={60} onChange={(e) => update(n.id, { label: e.target.value }, `label:${n.id}`)} />
       </div>
-      <div className="field">
-        <span className="lbl">Shown as</span>
-        <div className="products">
-          {PACKS.map((p) => {
-            const v = show(n.role, p.id, n.product, n.icon);
-            return (
-              <div key={p.id} className={p.id === pack ? 'on' : ''}>
-                <ProductIcon s={v} />
-                <span><small>{p.name}</small><b>{v.name}</b></span>
-                {v.licence ? <small className="muted">{v.licence}</small> : <span />}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      {oss.length > 1 && (
-        <div className="field">
-          <label className="lbl" htmlFor="insp-oss">Open-source product</label>
-          <select id="insp-oss" className="input select" value={n.product?.oss ?? oss[0]!.id} onChange={(e) => update(n.id, { product: { ...n.product, oss: e.target.value } })}>
-            {oss.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.licence})</option>)}
-          </select>
-        </div>
-      )}
+      <TechnologyPicker node={n} fallback={pack} />
       <div className="field">
         <span className="lbl">Zone</span>
-        <span className="value">{zone ? `${zone.label} (${zoneLabel(zone.kind, zone.access, pack).kind})` : 'None. Drag the block into a zone to put it there.'}</span>
+        <span className="value">{zone ? `${zone.label} (${zoneLabel(zone.kind, zone.access, pack, zone.technology).kind})` : 'None. Drag the block into a zone to put it there.'}</span>
       </div>
       <div className="field">
         <span className="lbl">Connections</span>
@@ -124,11 +102,16 @@ function ZoneDetails({ d, z, pack }: { d: Diagram; z: DZone; pack: PackId }) {
     <>
       <div className="insp-head">
         <span className="ico ico--lg zone-ico"><Icon name={z.kind === 'subnet' ? (z.access === 'public' ? 'split' : 'lock') : z.kind === 'region' ? 'globe' : z.kind === 'zone' ? 'shield' : z.kind === 'group' ? 'flat' : 'layout'} /></span>
-        <span><b>{z.label}</b><small>{zoneLabel(z.kind, z.access, pack).kind}</small></span>
+        <span><b>{z.label}</b><small>{zoneLabel(z.kind, z.access, pack, z.technology).kind}</small></span>
       </div>
       <div className="field">
         <label className="lbl" htmlFor="insp-zname">Name</label>
         <input id="insp-zname" className="input" value={z.label} maxLength={60} onChange={(e) => updateZone(z.id, { label: e.target.value }, `zlabel:${z.id}`)} />
+      </div>
+      <div className="field"><label className="lbl" htmlFor="zone-technology">Technology</label>
+        <select id="zone-technology" className="input select" value={z.technology?.pack === 'aws' || (!z.technology && pack === 'aws') ? 'aws' : 'generic'} onChange={(e) => updateZone(z.id, { technology: { pack: e.target.value === 'aws' ? 'aws' : 'generic' } })}>
+          <option value="generic">Generic zone</option><option value="aws">AWS zone</option>
+        </select>
       </div>
       <div className="field">
         <label className="lbl" htmlFor="insp-zkind">Kind</label>

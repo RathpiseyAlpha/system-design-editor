@@ -1,7 +1,8 @@
 # Turning on accounts and online saving
 
-The cloud service (`apps/cloud`, SPEC section 8.4) serves the editor and the sign-in API from one address. These are the
-steps only the instructor can do. Nothing here is done yet.
+The cloud service (`apps/cloud`, SPEC section 8.4) serves the editor and sign-in API from one address. The cloud and
+checker Docker images passed a localhost release rehearsal, including HTTPS, authenticated writes, a restart and a
+SQLite restore to a fresh volume. The public address, brand and real provider login are pending.
 
 ## 1. Choose the address
 
@@ -26,8 +27,10 @@ Google (optional):
 4. Under Authorised redirect URIs, add `PUBLIC_URL` + `auth/google/callback`.
 5. Copy the client ID and the client secret.
 
-For trying it on your own computer, you can register a second GitHub app. Set its callback to
-`http://localhost:8788/auth/github/callback` and use `PUBLIC_URL=http://localhost:8788/`.
+For a separate real GitHub sign-in test on this computer, register the callback
+`http://127.0.0.1:8788/auth/github/callback` and set `PUBLIC_URL=http://127.0.0.1:8788/`.
+Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in the server's environment. Keep the client secret outside the repository.
+[GitHub OAuth app registration](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
 
 ## 3. Run it
 
@@ -36,12 +39,41 @@ docker build -f apps/cloud/Dockerfile -t archboard-cloud .
 docker run -d --name archboard-cloud --restart unless-stopped \
   -p 127.0.0.1:8788:8788 -v archboard-data:/app/data \
   -e PUBLIC_URL=https://archboard.example.org/ \
-  -e GITHUB_CLIENT_ID=... -e GITHUB_CLIENT_SECRET=... \
+  -e GITHUB_CLIENT_ID -e GITHUB_CLIENT_SECRET \
   archboard-cloud
 ```
 
-Your https proxy (the one in front of labsite, for example) forwards the address to `127.0.0.1:8788`. All diagrams live
-in the `archboard-data` volume, in `archboard.db`. Back up that file as you back up labsite's database.
+Your HTTPS proxy forwards the address to `127.0.0.1:8788`. All diagrams live in `archboard-data:/app/data/archboard.db`.
+
+## Backup and restore
+
+Create a live snapshot with the SQLite backup API and copy it to private backup storage. Use a new filename each time.
+The command verifies the snapshot and refuses to overwrite an existing file.
+
+```sh
+docker exec archboard-cloud node --disable-warning=ExperimentalWarning backup.mjs /app/data/snapshot-01.db
+docker cp archboard-cloud:/app/data/snapshot-01.db ./snapshot-01.db
+```
+
+A snapshot includes account, diagram and session data. Restore into a new, empty volume and test that instance before
+pointing a production proxy at it. For a rehearsal using the snapshot still in the original volume:
+
+```sh
+docker volume create archboard-restore
+docker run --rm -v archboard-data:/original:ro -v archboard-restore:/app/data --entrypoint node archboard-cloud \
+  -e "const fs = require('node:fs'); fs.copyFileSync('/original/snapshot-01.db', '/app/data/archboard.db', fs.constants.COPYFILE_EXCL)"
+```
+
+Start a separate cloud container with the restored volume, port and corresponding `PUBLIC_URL`. Verify an authenticated
+diagram read and write. The local release rehearsal is reproducible with `tools/check_release_docker.py` after building
+`archboard-cloud:local-qa` and `archboard-checker:local-qa`. The test uses disposable fixtures.
+
+## Name check
+
+The preliminary public search found active architecture diagramming products using the exact working name. Record an
+approved release name before public rollout. [Archboard at getarchboard.app](https://getarchboard.app/) ·
+[ArchBoard at getarchboard.com](https://getarchboard.com/about/) ·
+[WIPO guidance on target-market searches](https://www.wipo.int/en/web/madrid-system/how_to/search/index)
 
 ## 4. Try it without any provider (local only)
 

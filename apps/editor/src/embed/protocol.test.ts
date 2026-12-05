@@ -15,7 +15,7 @@ describe('embed address', () => {
   it('refuses to start without a valid host origin, or in a mode that does not exist', () => {
     expect(readEmbed('/embed/', '?mode=view').problem).toMatch(/origin/);
     expect(readEmbed('/embed/', '?mode=view&origin=*').problem).toMatch(/origin/);
-    expect(readEmbed('/embed/', '?mode=admin&origin=https://a.org').problem).toMatch(/mode=view, mode=edit or mode=learn/);
+    expect(readEmbed('/embed/', '?mode=admin&origin=https://a.org').problem).toMatch(/view, edit, learn or lab/);
   });
   it('edit and learn modes start like view', () => {
     expect(readEmbed('/embed/', '?mode=edit&origin=https://a.org')).toMatchObject({ mode: 'edit', problem: null });

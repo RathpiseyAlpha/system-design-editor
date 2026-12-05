@@ -2,18 +2,19 @@
 // (no React render per frame). Pressing a block, a zone's tab, a resize handle or a port never starts a pan.
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { select } from 'd3-selection';
-import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3-zoom';
-import type { DEdge, Diagram, DZone, ZoneKind } from '@archboard/engine';
+import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
+import type { DEdge, Diagram, DZone, Scenario, SimResult, ZoneKind } from '@archboard/engine';
 import { useEditor, type Drag } from '../state/store.ts';
 import { moveZone, resizeZone } from '../state/ops.ts';
-import { Block, Pill, Wire, ZoneResize, ZoneShape, ZoneTab, zoneTabWidth } from './parts.tsx';
-import { projectionOf, clearFlatLabels, bounds, paintOrder, route, snap, f, rot, unrot, rotRect, unrotRect, rotateDiagram, placeLabels, blockBox, tabCandidates, edgeLabelCandidates, pillWidth, type Pt, type Turn } from './geometry.ts';
+import { Block, Pill, PoolReplica, Wire, ZoneResize, ZoneShape, ZoneTab, zoneTabWidth } from './parts.tsx';
+import { projectionOf, clearFlatLabels, bounds, paintOrder, route, snap, f, rot, unrot, rotRect, unrotRect, rotateDiagram, placeLabels, blockBox, tabCandidates, edgeLabelCandidates, pillWidth, replicaBox, replicaSlots, type Pt, type Turn } from './geometry.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { presentSteps } from '../present/steps.ts';
 import { startPresenting } from '../present/PresentBar.tsx';
 import { runLayout } from '../layout/runLayout.ts';
-import { useSim } from '../sim/store.ts';
+import { isRunCurrent, useSim } from '../sim/store.ts';
 import { stateAt } from '../sim/scenario.ts';
+import { isPack, technologyChoices } from '../catalog/packs.ts';
 
 /** A rate for a connection label: 1,250/s, 3.4k/s above 10,000. */
 const fmtRate = (r: number) => (r >= 10_000 ? `${(r / 1000).toFixed(1)}k/s` : `${Math.round(r).toLocaleString('en-US')}/s`);
@@ -25,20 +26,26 @@ const ARROWS: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft
 const NO_PAN = '[data-block], [data-zone-tab], [data-handle]';
 /** Present mode and the view-only embed: the canvas can be panned and zoomed, nothing else. */
 const readOnly = () => { const s = useEditor.getState(); return s.presenting || s.viewOnly || s.mode === 'simulate'; };
-/** Simulate mode: nothing on the canvas moves, but a block can be picked (its capacity settings show in the results panel). */
+/** Simulate mode freezes the layout while blocks and connections can be picked for settings. */
 const simulating = () => { const s = useEditor.getState(); return s.mode === 'simulate' && !s.presenting && !s.viewOnly; };
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PRESENT_ZOOM_MAX = 1.6;
+const DENSE_VIEW_BLOCKS = 100;
 /** Room kept free under the diagram for the present bar. */
 const PRESENT_BAR = 72;
 
 const Grid = memo(function Grid({ flat }: { flat: boolean }) {
   const { P } = projectionOf(flat);
-  const lines: Pt[][] = [];
-  for (let k = -30; k <= 60; k++) lines.push([P(k, -30), P(k, 60)], [P(-30, k), P(60, k)]);
+  const point = (x: number, y: number) => P(x, y).map(f).join(' ');
+  const rows: string[] = [], columns: string[] = [];
+  for (let k = -30; k <= 60; k++) {
+    rows.push(`M${point(-30, k)}L${point(60, k)}`);
+    columns.push(`M${point(k, -30)}L${point(k, 60)}`);
+  }
   return (
     <g className="grid" aria-hidden="true">
-      {lines.map(([a, b], i) => <line key={i} className="gridline" x1={f(a![0])} y1={f(a![1])} x2={f(b![0])} y2={f(b![1])} />)}
+      <path className="gridline" d={rows.join('')} />
+      <path className="gridline" d={columns.join('')} />
     </g>
   );
 });
@@ -71,13 +78,23 @@ interface Handlers {
   onResizePointerDown: (e: PointerEvent<SVGGElement>, id: string) => void;
 }
 
-const Scene = memo(function Scene({ d: doc, h }: { d: Diagram; h: Handlers }) {
-  const pack = useEditor((s) => s.pack);
+interface CanvasReplay {
+  diagram: Diagram;
+  scenario: Scenario;
+  tick: SimResult['ticks'][number];
+  path?: { edges: ReadonlySet<string>; nodes: ReadonlySet<string> };
+}
+
+const Scene = memo(function Scene({ d: doc, h, replay }: { d: Diagram; h: Handlers; replay?: CanvasReplay }) {
+  const editorPack = useEditor((s) => s.pack);
+  const pack = replay ? (isPack(doc.show) ? doc.show : 'generic') : editorPack;
+  const look = useEditor((s) => s.look);
   const selected = useEditor((s) => s.selected);
   const drag = useEditor((s) => s.drag);
   const turn = useEditor((s) => s.turn);
   const flat = useEditor((s) => s.flat);
-  const simOn = useEditor((s) => s.mode === 'simulate');
+  const simMode = useEditor((s) => s.mode === 'simulate');
+  const simOn = !!replay || simMode;
   const proj = projectionOf(flat);
   // The scene draws the file as the turned view sees it (Rotate view); handlers turn edits back into file coordinates.
   const d = useMemo(() => rotateDiagram(withDrag(doc, drag), turn), [doc, drag, turn]);
@@ -94,6 +111,8 @@ const Scene = memo(function Scene({ d: doc, h }: { d: Diagram; h: Handlers }) {
   );
   const zones = useMemo(() => zoneDepthOrder(d.zones), [d.zones]);
   const nodes = useMemo(() => [...d.nodes].sort(paintOrder), [d.nodes]);
+  const slots = useMemo(() => simOn ? replicaSlots(d, proj) : null, [simOn, d, proj]);
+  const scaleLayout = simOn && nodes.some((n) => n.sim?.autoscale);
   // Zone tabs first, then connection labels: each takes the first candidate place that covers no block and no other label.
   const labelAt = useMemo(
     () =>
@@ -101,16 +120,40 @@ const Scene = memo(function Scene({ d: doc, h }: { d: Diagram; h: Handlers }) {
         [
           ...zones.map((z) => { const width = zoneTabWidth(z, pack); return { id: z.id, width, at: tabCandidates(z, proj, width) }; }),
           // In Simulate every connection shows its rate: places are made for the widest rate, so labels stay put while it plays.
-          ...wires.filter((w) => w.e.label || simOn).map((w) => ({ id: w.e.id, width: pillWidth(simOn ? `${w.e.label ? `${w.e.label} ` : ''}99,999/s` : w.e.label!), at: edgeLabelCandidates(w.screen) })),
+          ...wires.filter(({ e }) => e.label || (simOn && e.kind !== 'data')).map(({ e, screen }) => {
+            const candidates = edgeLabelCandidates(screen);
+            const nearby: Pt[] = scaleLayout ? [
+              [0, -28], [0, 28], [-42, 0], [42, 0], [0, -56], [0, 56],
+              [-42, -28], [42, -28], [-42, 28], [42, 28], [0, -84], [0, 84],
+              [-90, -56], [90, -56], [-90, 56], [90, 56],
+            ] : [];
+            return {
+              id: e.id, width: pillWidth(simOn && e.kind !== 'data' ? `${e.label ? `${e.label} ` : ''}99,999/s` : e.label!),
+              at: [...candidates, ...nearby.flatMap(([x, y]) => candidates.map(([cx, cy]): Pt => [cx + x, cy + y]))],
+            };
+          }),
         ],
-        d.nodes.map((n) => blockBox(n, proj)),
+        [...d.nodes.flatMap((n) => {
+          const box = blockBox(n, proj);
+          if (!simOn || !n.sim?.autoscale) return [box];
+          const [x] = proj.P(n.x, n.y);
+          return [box, { x0: x - 101, x1: x + 101, y1: box.y0 + 2, y0: box.y0 - (n.sim.autoscale.mode === 'vertical' ? 100 : 57) }];
+        }), ...[...(slots?.values() ?? [])].flatMap((points) => points.map((point) => replicaBox(point, proj)))],
       ),
-    [zones, wires, d.nodes, pack, proj, simOn],
+    [zones, wires, d.nodes, pack, proj, simOn, scaleLayout, slots],
   );
   const selZone = d.zones.find((z) => z.id === selected);
   // Simulate mode: the run's numbers at the current second, and what is down or cut by then (SPEC section 13.1).
-  const tick = useSim((s) => (simOn && s.result ? s.result.ticks[s.at] ?? null : null));
-  const ranScenario = useSim((s) => (simOn ? s.ran?.scenario ?? null : null));
+  const live = simMode && !replay;
+  const liveTick = useSim((s) => (live && s.result && isRunCurrent(s, doc) ? s.result.ticks[s.at] ?? null : null));
+  const traceStep = useSim((s) => (live && isRunCurrent(s, doc) ? s.trace?.steps[s.traceAt] ?? null : null));
+  const liveScenario = useSim((s) => (live ? s.ran?.scenario ?? null : null));
+  const flow = useSim((s) => live ? (s.custom ? s.custom.flow : s.config.flow) : undefined);
+  const mix = useSim((s) => live ? (s.custom ? s.custom.workloads : s.config.mix) : undefined);
+  const liveEdges = useMemo(() => mix ? new Set(mix.flatMap(({ flow }) => flow.edges)) : flow && new Set(flow.edges), [flow, mix]);
+  const tick = replay?.tick ?? liveTick;
+  const ranScenario = replay?.scenario ?? liveScenario;
+  const included = replay ? replay.path?.edges : liveEdges;
   const down = useMemo(() => (tick && ranScenario ? stateAt(ranScenario, tick.t) : null), [tick, ranScenario]);
   const offZone = (z: DZone): boolean => {
     for (let p: DZone | undefined = z, i = 0; p && i < 40; p = d.zones.find((o) => o.id === p!.parent), i++) if (down?.zones.has(p.id)) return true;
@@ -122,14 +165,23 @@ const Scene = memo(function Scene({ d: doc, h }: { d: Diagram; h: Handlers }) {
     <>
       {zones.map((z) => <ZoneShape key={z.id} z={z} selected={z.id === selected} flat={flat} off={offZone(z)} />)}
       {wires.map(({ e, screen }) => (
-        <Wire key={e.id} id={e.id} points={screen} kind={e.kind} selected={e.id === selected} name={`${byId.get(e.from)?.label ?? e.from} to ${byId.get(e.to)?.label ?? e.to}`} onKeyDown={h.onEdgeKeyDown}
-          traffic={tick ? { rate: tick.edges[e.id] ?? 0, dead: !!down?.cut.has(e.id) || !!tick.nodes[e.to]?.failed } : undefined} />
+        <Wire key={e.id} id={e.id} points={screen} kind={e.kind} selected={e.id === selected} traced={replay?.path?.edges.has(e.id) || traceStep?.edge === e.id} name={`${byId.get(e.from)?.label ?? e.from} to ${byId.get(e.to)?.label ?? e.to}`} onKeyDown={h.onEdgeKeyDown} transit={look === 'transit-map'} excluded={!!included && !included.has(e.id)}
+          traffic={tick && (!included || included.has(e.id)) ? { rate: tick.edges[e.id] ?? 0, dead: !!down?.cut.has(e.id) || !!tick.nodes[e.to]?.failed } : undefined} />
       ))}
+      {tick && nodes.flatMap((node) => {
+        const scaling = tick.nodes[node.id]?.scaling;
+        if (scaling?.mode !== 'horizontal') return [];
+        const displayedByAnchor = node.sim?.instances === 0 && node.sim.autoscale?.min === 0 ? 0 : 1;
+        const ready = Math.max(0, scaling.ready - displayedByAnchor);
+        return (slots?.get(node.id) ?? []).map(([x, y], index) => <PoolReplica key={`${node.id}:${index}`} at={proj.P(x, y)}
+          flat={flat} owner={node.id} zone={node.zone} state={tick.nodes[node.id]!.failed ? 'empty'
+            : index < ready ? 'ready' : index < ready + scaling.warming ? 'warming' : 'empty'} />);
+      })}
       {nodes.map((n) => (
-        <Block key={n.id} node={n} pack={pack} selected={selected === n.id} flat={flat} onPointerDown={h.onBlockPointerDown} onKeyDown={h.onBlockKeyDown} load={tick?.nodes[n.id]} />
+        <Block key={n.id} node={n} pack={pack} selected={selected === n.id} traced={replay?.path?.nodes.has(n.id) || traceStep?.node === n.id} flat={flat} onPointerDown={h.onBlockPointerDown} onKeyDown={h.onBlockKeyDown} load={tick?.nodes[n.id]} look={look} />
       ))}
       {zones.map((z) => <ZoneTab key={z.id} z={z} pack={pack} at={labelAt.get(z.id)!} onPointerDown={h.onZonePointerDown} onKeyDown={h.onZoneKeyDown} down={offZone(z)} />)}
-      {wires.filter((w) => w.e.label || tick).map(({ e }) => { const at = labelAt.get(e.id)!; return <Pill key={e.id} x={at[0]} y={at[1]} text={tick ? rateText(e) : e.label!} />; })}
+      {wires.filter(({ e }) => (!included || included.has(e.id)) && (e.label || (tick && e.kind !== 'data'))).map(({ e }) => { const at = labelAt.get(e.id)!; return <Pill key={e.id} x={at[0]} y={at[1]} text={tick && e.kind !== 'data' ? rateText(e) : e.label!} />; })}
       {selZone && <ZoneResize z={selZone} flat={flat} onPointerDown={h.onResizePointerDown} />}
     </>
   );
@@ -165,8 +217,10 @@ function trackPointer(
   window.addEventListener('pointercancel', onUp);
 }
 
-export function Canvas() {
-  const diagram = useEditor((s) => s.diagram);
+export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
+  const editorDiagram = useEditor((s) => s.diagram);
+  const diagram = replay?.diagram ?? editorDiagram;
+  const review = !!replay;
   const docKey = useEditor((s) => s.docKey);
   const connectFrom = useEditor((s) => s.connectFrom);
   const flat = useEditor((s) => s.flat);
@@ -200,6 +254,17 @@ export function Canvas() {
 
   useEffect(() => {
     const svg = svgRef.current!;
+    let pending: ZoomTransform;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const layer = layerRef.current;
+      layer?.setAttribute('transform', pending.toString());
+      // At this scale 12 px canvas names are less than 6 px tall. Keep each block's accessible name on its hit target.
+      layer?.toggleAttribute('data-compact-labels', pending.k < 0.5);
+      const label = zoomLabel.current, value = `${Math.round(pending.k * 100)}%`;
+      if (label && label.textContent !== value) label.textContent = value;
+    };
     const z = zoom<SVGSVGElement, unknown>()
       .scaleExtent([ZOOM_MIN, ZOOM_MAX])
       .filter((ev: Event) => {
@@ -207,9 +272,22 @@ export function Canvas() {
         const target = ev.target as Element | null;
         return !(ev as globalThis.MouseEvent).button && (readOnly() || !target?.closest(NO_PAN));
       })
+      .on('start', (ev) => {
+        if (ev.sourceEvent && diagramRef.current.nodes.length >= DENSE_VIEW_BLOCKS) {
+          layerRef.current?.setAttribute('data-dense-gesture', '');
+        }
+      })
       .on('zoom', (ev) => {
-        layerRef.current?.setAttribute('transform', ev.transform.toString());
-        if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(ev.transform.k * 100)}%`;
+        pending = ev.transform;
+        if (!ev.sourceEvent) {
+          cancelAnimationFrame(frame);
+          paint();
+          return;
+        }
+        if (!frame) frame = requestAnimationFrame(paint);
+      })
+      .on('end', () => {
+        layerRef.current?.removeAttribute('data-dense-gesture');
       });
     select(svg).call(z).on('dblclick.zoom', null);
     zoomRef.current = z;
@@ -221,7 +299,7 @@ export function Canvas() {
         return unrot(snap(gx), snap(gy), useEditor.getState().turn);
       },
     });
-    return () => { select(svg).on('.zoom', null); };
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(anim.current); select(svg).on('.zoom', null); };
   }, []);
 
   /** Layer coordinates (before zoom) of a point of the window. */
@@ -316,10 +394,10 @@ export function Canvas() {
       },
       // Keyboard on a focused connection: Enter or Space selects it (the inspector edits its kind and label), Delete removes it.
       onEdgeKeyDown: (e, id) => {
-        if (readOnly()) return;
+        if (readOnly() && !simulating()) return;
         const s = useEditor.getState();
         if (e.key === 'Enter' || e.key === ' ') s.select(id);
-        else if (e.key === 'Delete' || e.key === 'Backspace') s.remove([id]);
+        else if (!readOnly() && (e.key === 'Delete' || e.key === 'Backspace')) s.remove([id]);
         else return;
         e.preventDefault();
         e.stopPropagation();
@@ -398,9 +476,32 @@ export function Canvas() {
     if (!presenting) return;
     const steps = presentSteps(diagramRef.current);
     const part = steps[Math.min(step, steps.length - 1)]!.part;
-    const r = requestAnimationFrame(() => fit(part, true, PRESENT_ZOOM_MAX, PRESENT_BAR));
+    const below = review ? 0 : PRESENT_BAR;
+    if (reducedMotion()) {
+      fit(part, false, PRESENT_ZOOM_MAX, below);
+      return;
+    }
+    const r = requestAnimationFrame(() => fit(part, true, PRESENT_ZOOM_MAX, below));
     return () => cancelAnimationFrame(r);
-  }, [presenting, step, fit]);
+  }, [presenting, step, fit, review]);
+  // Fit the current review view again when its viewport changes size, including rotation on a phone.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if ((!review && !sim) || !svg) return;
+    let width = svg.clientWidth, height = svg.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const nextWidth = svg.clientWidth, nextHeight = svg.clientHeight;
+      if (width === nextWidth && height === nextHeight) return;
+      width = nextWidth;
+      height = nextHeight;
+      if (!width || !height) return;
+      if (!review) { fit(); return; }
+      const views = presentSteps(diagramRef.current);
+      fit(views[Math.min(step, views.length - 1)]!.part, false, PRESENT_ZOOM_MAX);
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [review, sim, step, fit]);
 
   const zoomBy = (factor: number) => {
     const svg = svgRef.current, z = zoomRef.current;
@@ -410,7 +511,10 @@ export function Canvas() {
   // A click (not a pan) picks what is under it: a connection, a zone, or nothing.
   const onClick = (ev: MouseEvent) => {
     const t = ev.target as Element;
-    if (simulating()) { if (!t.closest('[data-block]')) useEditor.getState().select(null); return; }
+    if (simulating()) {
+      if (!t.closest('[data-block]')) useEditor.getState().select(t.closest('[data-edge]')?.getAttribute('data-edge') ?? null);
+      return;
+    }
     if (readOnly()) return;
     if (t.closest('[data-block], [data-zone-tab], [data-handle]')) return;
     const s = useEditor.getState();
@@ -433,6 +537,10 @@ export function Canvas() {
     if (item.startsWith('zone:')) {
       const [, kind, access] = item.split(':');
       s.addZone(kind as ZoneKind, access as 'public' | 'private' | undefined, at);
+    } else if (item.startsWith('technology:')) {
+      const [, role, ...key] = item.split(':');
+      const choice = role ? technologyChoices(role).find((c) => c.key === key.join(':')) : undefined;
+      if (choice && role) s.add(role, at, choice.technology);
     } else s.add(item, at);
   };
 
@@ -449,7 +557,7 @@ export function Canvas() {
       >
         <g ref={layerRef}>
           <Grid flat={flat} />
-          <g className="scene"><Scene d={diagram} h={handlers} /></g>
+          <g className="scene"><Scene d={diagram} h={handlers} replay={replay} /></g>
           {rubber && <line className="rubber" x1={f(rubber.a[0])} y1={f(rubber.a[1])} x2={f(rubber.b[0])} y2={f(rubber.b[1])} markerEnd="url(#head)" />}
         </g>
       </svg>

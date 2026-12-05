@@ -1,14 +1,20 @@
 # Archboard — product spec
 
-Status: **M1 done** (2026-11-21); **M2 done** (2026-11-21): diagram as code, auto-layout, flat view, notes, Present mode
-and the read-only embed, and section 9 passes in `tools/check_quality.py` (speed, WCAG 2.2 AA by axe-core in both themes,
-keyboard, reduced motion, offline). Not covered by any check: a screen reader, Firefox and Safari, touch. **M3 started**: the
-rule engine (section 7), the checker service (`apps/checker`, decision 37), the embed's edit and learn modes with the learning
-panel (decision 38) and a first challenge (`challenges/`) are built and checked. Left for M3: the labsite course page (work in
-labsite, `docs/labsite-host.md`) and a challenge used in class. **M4**: the simulation engine (section 13) and Simulate mode (decision 40) are built and checked,
-the browser and Node giving the same numbers; Step-through, recovery presets and the seed are left. **Accounts and online
-saving** (section 8.4, decision 41) are built and checked (`apps/cloud`); real GitHub and Google sign-in need the
-instructor's OAuth apps, and the service is not deployed. "Archboard" is a working name.
+**Current technology model (decision 45, 2026-11-21):** one diagram can mix technologies. Each block chooses Generic,
+an AWS service, an open-source product or a custom technology name independently; zones can choose Generic or AWS.
+The global Generic / AWS / Open source tabs are removed. Role-based simulation and rules stay vendor-neutral.
+`technology` is optional presentation metadata in format v1; old `show`/`product` fields remain a legacy fallback.
+Node text uses `[tech: aws]`, `[tech: "oss:postgresql"]` or `[tech: "custom:My technology"]`; zones may use `[tech: aws]`.
+This supersedes references below to switching the entire diagram between packs.
+
+**Progress and verification:** [PROGRESS.md](PROGRESS.md) is the maintained implementation checklist and dated check ledger.
+Consult the ledger for current check results, pending work and local preview instructions.
+
+Status: **M1/M2 built; M4 simulator complete locally**, including narrated Step, seed and recovery controls. Home and
+sign-in pages are approved and built (decision 42). M3's editor/checker side is built; all real labsite integration and
+classroom gates are scheduled last (decision 44). M5 standalone labs and server scoring are built. Accounts, online
+saving, both Docker images and backup restore were verified locally. Real provider OAuth and production activation
+remain unverified. "Archboard" is a working name.
 
 ## 1. What it is
 
@@ -33,6 +39,13 @@ Look: soft neo-brutalism after designed-to-scale.vercel.app (warm paper, ink out
 isometric blocks on a faint diagonal grid). Tokens, components and screens: `design/` (open `design/design-system.html`).
 
 ## 2. Users and what they need
+
+**Application-team review, 2026-11-21/22:** the user requested a non-student perspective: developers, architects,
+platform engineers/SREs and technical presenters explaining and exploring their own applications. Their proposed
+expectations, current limits, executable audit and prioritized work are in
+[the simulation product audit](docs/simulation-product-audit.md). The current M4 teaching-model implementation does not
+yet meet all of these expectations. The audit's proposed journeys, routing, queue/failover semantics and comparison
+features are not implemented or replacements for decision 39 yet. Optional host education/labsite integration remains last.
 
 | User | Context | Main jobs | Success looks like |
 |---|---|---|---|
@@ -283,9 +296,10 @@ They meet through two small, versioned APIs; neither imports the other's code.
 - **The host's server is the judge**; a score or a simulation result sent from a browser is never trusted.
 - Built in M3 (decision 37): `apps/checker`, `POST /v1/check {diagram, ruleset}` and `GET /v1/health`. The answer is the
   rule engine's `{valid, results, score, max, errors?}` plus `engine` (the engine's version). 200 is a result (a diagram that
-  is not valid scores 0 with its errors); 400 a request or ruleset that is not right; 401 no or unknown key; 413 over 448 KB;
+  is not valid scores 0 with its errors); 400 a request or definition that is not right; 401 no or unknown key;
+  413 over 448 KiB for rulesets or 769 KiB for lab requests;
   415 not `application/json`; 429 over the host's rate (with `Retry-After`); 503 busy or stopped at its time limit, never a
-  score. The `lab` form arrives with M5.
+  score. Lab responses identify the simulation engine version and report reserved or peak instance use when available.
 
 ### 8.3 First host: the course lab site (work done in labsite, not here)
 A course page embeds the editor in learning mode, stores drafts and hand-ins, calls the checker, and sends the score
@@ -465,20 +479,190 @@ Each can be reversed; the reason is given so a later change knows what it trades
 | 37 | **The checker service as built**: Hono 4.13 on Node 22, bundled by esbuild into two files (`server.js`, `worker.js`) so the image holds Node and nothing else. Each check runs in a fresh worker thread with a 2 s time limit and a 96 MB heap; 4 at once and 200 waiting, then 503. Host keys come only from `ARCHBOARD_KEYS` (`name:secret`, secrets of 24+ characters, compared by SHA-256 in constant time); 120 checks a minute per key with a burst of 120 (a class handing in at once). No CORS, no storage, and the log holds time, path, status, duration and host name, never a body or a key. | A body is untrusted, so the worst it can do is fail its own check; nothing of one request stays for the next; a browser can never call the judge. |
 | 38 | **Learning mode as built** follows the design page's Screen C: the brief, the score, Check and a result per rule in a column left of the editor; the editing area beside it keeps the top bar (without New and Open: the host owns the diagram, and there is no Saved chip), the palette and the inspector, and answers its own width. Check runs the rules in the browser and is labelled indicative; the last result stays until the next Check and says when the diagram changed since. `readOnly` keeps the brief and the checks beside a locked canvas. `submit` is dropped for `requestSave` (above). | The student needs the editing tools to solve a challenge; the score that counts is always the host's, from its server. |
 | 39 | **What the simulation engine computes** (M4, `packages/engine/src/sim.ts`), fixing what section 13.4 leaves open. Each 1 s tick: (1) apply the events due; (2) offered load at each source is the last `rps` point at or before t (a step, so a spike is sudden); (3) blocks are visited in **flow order** (request and async connections, plus a queue's outgoing connections, sorted topologically, id order breaking ties; a cycle is an error naming its blocks); (4) a block accepts `min(arrival, instances × capacity)` (0 when failed) and only what it accepts calls onward; (5) a load balancer splits what it accepts across healthy targets (not failed, connection not cut), by `share` if set, else evenly; any other block calls every request dependency with the full rate (or `share` × rate); (6) **cache-aside**: when a block has request connections to a cache and to a database-category block, the database gets only the misses, `1 − hitRate × the cache's accept ratio`, the cache's ratio taken from the previous tick (one tick of lag, so the order stays simple and deterministic); a cache that rejects is a miss, not an error; (7) **queues** (messaging roles) drain first, then accept new messages up to their rate and free space; the blocks a queue connects to are its consumers and drain it at their full capacity × the `backlog` factor, split evenly; an async call succeeds when its message is accepted; (8) data connections carry no traffic; (9) **served** for a request accepted at a block is the product over its calls of (the callee's accept ratio × the callee's own served share), a load balancer's the split-weighted average over its targets, cache-aside's `hit + miss × database`; a source's served share is the product over its calls; a call with `share` s counts as `1 − s + s × its success` (the other requests do not make it), and adds s × its time to latency; load enters only at client-category blocks; (10) latency per call is `latency ÷ (1 − min(util, 0.95))`, a chain's is its own plus its calls in turn (load balancer: weighted average; cache-aside: cache plus miss × database; async: the queue's only), and a tick's p95 is twice the slowest served source chain; (11) autoscaling adds instances to bring utilisation to the threshold after 30 s above it, live after `warmup` (default 60 s), and removes them after 60 s under half the threshold; functions follow demand at once (0 to 1,000) with +300 ms on a tick that added instances; (12) a failed zone switches off every block in it and in zones nested in it; `recover` clears fail, cut and slow on its target. Run results: error rate over the whole run, p95 as the 95th percentile of the ticks' p95, the longest queue, and the verdict of 13.4; the **bottleneck** is the block with the highest peak utilisation at or over 100 %; a **single point of failure** is a block or zone whose failure alone drops served below 1 − the error threshold at the scenario's starting load, while the design without that failure meets it (one tick each, no autoscaling: failure, not overload). Values are rounded to 3 decimals each tick; no clock, no Math.random. | Every ambiguous case has one stated answer before code, so the browser, the checker and a teacher reading a result agree on what the numbers mean. |
-| 40 | **Simulate mode as built** (Screen E): a Design / Simulate switch in the top bar (icons under 1,600 px); the scenario panel's presets build one scenario file (Steady load and Traffic spike are one or the other; the spike is a step); Run computes the whole run in a Web Worker at once, then the timeline plays it at ×1, ×10 or ×60 (Space plays and pauses, the range input scrubs); the canvas shows the current second: blocks fill with their load and say Busy or Over capacity in words, switched-off blocks and zones go grey with an Off or down label, connections show their rate and moving dots (still under reduced motion), and dead ones are dashed red; the results panel gives the verdict for the whole run, the tiles for the current second and what happened when; a selected block shows its capacity settings there (empty fields show the role default; undoable; kept in the file), and any edit marks the run out of date. Nothing on the canvas moves in Simulate. Save scenario and Open scenario read and write `archboard-scenario` files. In the dark theme the load fill is fainter so the block's own labels keep AA contrast. Not built yet: Step (one request, narrated), recovery events in the presets, the seed. | The run is fast (0.25 s for 300 s), so playing a finished run is simpler and smoother than streaming ticks, and scrubbing is free. |
+| 40 | **Simulate mode as built** (Screen E): a Design / Simulate switch in the top bar (icons under 1,600 px); the scenario panel's presets build one scenario file (Steady load and Traffic spike are one or the other; the spike is a step); Run computes the whole run in a Web Worker at once, then the timeline plays it at ×1, ×10 or ×60 (Space plays and pauses, the range input scrubs); the canvas shows the current second: blocks fill with their load and say Busy or Over capacity in words, switched-off blocks and zones go grey with an Off or down label, connections show their rate and moving dots (still under reduced motion), and dead ones are dashed red; the results panel gives the verdict for the whole run, the tiles for the current second and what happened when; a selected block shows its capacity settings there (empty fields show the role default; undoable; kept in the file), and any edit marks the run out of date. Nothing on the canvas moves in Simulate. Save scenario and Open scenario read and write `archboard-scenario` files. In the dark theme the load fill is fainter so the block's own labels keep AA contrast. Step, recovery controls and seed were subsequently implemented in decision 43. | The run is fast (0.25 s for 300 s), so playing a finished run is simpler and smoother than streaming ticks, and scrubbing is free. |
 | 41 | **Accounts and online saving** (2026-11-21, asked for by the instructor; section 8.4). This reverses "no accounts" (section 10) and widens decision 8. A separate public service, `apps/cloud`, not the checker (which stays stateless and internal); one address for the editor and the API; GitHub and Google sign-in, no passwords (no reset email to send, nothing to leak), GitHub first because it is the simplest to register and its localhost callback works; only a provider id and a name kept; optimistic versions with a 409 conflict the person settles; the browser autosave kept as the offline buffer; nothing left behind on sign-out; never in an embed. Turning it on needs the instructor's OAuth apps and an https address (`docs/cloud-deploy.md`); storing people's names and diagrams on the instructor's server is the instructor's call. | People asked to keep their work across computers; passwords would need email for resets and a breach would leak them; one address avoids third-party cookies and CORS; a conflict never overwrites anyone's work silently. |
 
 Also decided by the instructor (2026-11-20): **AWS icons get rounded corners** to match the stickers (they fill the sticker and
 are clipped to its corner radius, as are the AWS zone icons in tabs). AWS's icon guidelines ask that icons not be cropped;
 this trims a few pixels of each icon's background square. Reverse it by drawing the icon inset in the sticker again.
 
+### Implementation decisions (2026-11-21)
+
+- **45 - Mixed technologies:** requested by the instructor. Replace diagram-wide pack controls with per-block technology
+  selection and product-aware palette search. Preserve legacy diagram appearance. Technology metadata survives JSON,
+  diagram-as-code, undo/redo, online saving, export, embeds and simulator narration; it never changes the structural role
+  or the simulation result. Custom names use the generic icon without downloading third-party assets.
+
+- **42 - Home and sign-in pages:** the instructor requested implementation of Screens F/G. Home is `/`, editor `/app/`,
+  sign-in `/signin/`, embed `/embed/`. Use the same renderer, tokens and brand. Templates open real diagrams; visiting home
+  does not initialize the editor's autosave. APIs resolve from the site root, including static subfolder hosting. OAuth
+  success returns to `/app/?signin=ok`, failure to `/signin/?signin=failed`. Only configured providers appear; the local
+  preview offers explicitly labelled test accounts. Preserve the diagram before leaving the editor.
+- **43 - M4 completed:** Step traces one request at the paused second in the worker, reconstructing the same engine state.
+  IDs and reasons come from the engine; active-pack product names come from the UI. Successive requests rotate healthy
+  balancer targets; seeded cache, optional-share and capacity choices replay by seed/time/request number. Shared
+  dependencies reuse their earlier trace result. Queues acknowledge enqueueing without tracing the asynchronous consumer.
+  Presets expose optional recovery times (spikes return to their initial load); recovery restores configured hit rate and
+  consumer speed as well as capacity/latency/availability. This changes simulation results, so the engine is `sim-2`.
+  Scenario edits invalidate results and stale worker replies are ignored. Autoscaling exposes threshold and warm-up.
+- **44 - Work order:** the instructor moved **all labsite integration to last**. Complete the standalone simulator,
+  visitor pages and other app work first. M3/M5 classroom gates still apply; this does not mark host work complete.
+
+### Decided by the instructor (2026-11-22)
+
+- **46 - Looks as themes:** the instructor wants every design direction available. The editor offers three looks, each a
+  full design system in light and dark, all on the same 30° isometric grid: **Drafting** (v1 and the default: warm paper,
+  hard offset shadows, mono type, the green highlighter), **Stress lab** (cool graph paper, test yellow for the active
+  thing, Barlow and Barlow Condensed, IBM Plex Mono for code, no offset shadows, square corners) and **Transit map**
+  (signage black and white, blue for selection and focus, Overpass and Overpass Mono, capsule buttons, no offset shadows).
+  A look is `data-look` on `<html>` (none means Drafting); each look sets the same token names in `design/looks/`, so
+  components never ask which look is on. A Look menu in the top bar chooses it; the choice is kept in `archboard:look`
+  and applied before the first paint on every page. Fonts are bundled (@fontsource), each downloaded only when shown.
+  Part 1 (tokens, menu, fonts) is built. Part 2, each look's own canvas drawing (Stress lab: load gauges, cracks over
+  capacity, hazard tape round a failed zone, strip-chart timeline, test report; Transit map: platforms with signs on
+  posts, tracks with 45° turns, trains, line status board), is planned and needs approval of the design board first.
+  Reason: v1 stays available as an archive and a choice while the project's own looks are tried in real use.
+
+### Scheduled simulator follow-up (2026-11-22)
+
+- **47 - Correctness in `sim-3`:** Queue dispatch is weighted by consumer capacity. Only accepted deliveries leave the
+  queue. Rejected deliveries retain their original queue space before new work is admitted. The model records enqueue
+  and delivery counts and separately counts failures of required dependencies after a worker accepted delivery. A
+  delivery to a second queue is a handoff. Automatic retries after consumer acceptance and dead-letter policies are
+  still open. Queue, pub/sub and stream currently all use this shared queue model.
+- **Aggregate and Step:** Model replay shares event ordering and autoscaling state. Cache-aside uses the same estimated
+  hit probability for downstream traffic, aggregate success and sampled traces. The estimate uses previous acceptance
+  to reflect shared contention and caps it by current capacity and the caller's lookup demand. Connection share is the
+  chance of making the lookup. Separate calls into a shared dependency sample separately. The first unweighted balancer
+  still rotates targets, and subsequent balancer choices are independently sampled. Requests with excessive fan-out can
+  run as aggregates but return an explanation in Step.
+- **Scenario and verdict:** v1 scenario files still open if their events have supported targets, parameters and times.
+  A fractional event takes effect on the next tick. An event whose first tick is outside the run is rejected. Positive
+  request error limits are strict and a zero limit requires zero modeled errors. Error limits use unrounded counts.
+  Queue growth or a nonempty queue with no deliveries during the final observation window causes a failed verdict,
+  along with consumer-path failures. The window spans up to 30 seconds starting at or after the first active tick.
+  No traffic or only one queue observation can produce an inconclusive result. The single-point-of-failure sweep
+  uses the first active load against the starting diagram without scenario faults or autoscaling. p95 remains an estimate.
+
+### Standalone simulator and looks (2026-11-22)
+
+- **48 - Named flows and experiments:** An optional v1 scenario `flow` has a name, included connection IDs, and optional
+  call shares, background async connections, explicit cache bindings, inline caches and routing policies. The scenario
+  describes one named flow per run. Users can save each flow to a scenario file with its source rates and faults. Steady
+  load supports individual rates in the editor. Imported scenarios support individual stepped series. The shared spike
+  preset applies to every selected source. Step traces the executed flow. The canvas dims excluded connections.
+- **Preflight and routing:** Validate flow references and reachability and block cyclic request/message graphs. Show
+  assumptions before Run, including private placement, inferred cache-aside, required direct async calls and ignored
+  data connections. Legacy whole-diagram runs retain inferred cache-aside and role defaults. Named flows require an
+  explicit cache binding or inline behavior for database misses. A route can split by normalized weight (blank is 1,
+  zero disables the target) or try the primary and then standbys in order. Explicit routes check modeled link, node,
+  zone and required dependency failures. They do not promote actual databases or use runtime probes. Optional background
+  failures are counted separately from the main request verdict. Weight on a primary/standby route has no effect.
+- **Messaging:** Queue edges compete for a shared backlog. Each pub/sub outgoing edge has a separate subscription and
+  per-subscription capacity. A new publish is rejected when it would overflow any included subscription. Each stream
+  outgoing edge is an independent reader of a bounded retained log. Old unread work expires when a reader falls behind
+  retention. `queueSize` is the stream retention count. Accepted jobs can retry on a later tick up to the configured
+  `retries` limit (0 to 10). Reports distinguish pending copies, completed deliveries or downstream handoffs, retries,
+  terminal failures, and expired work. A handoff to another queue does not establish end-to-end completion. This is a
+  fluid-rate model with no individual message IDs, partitions, offset rewind, or dead-letter destination.
+- **Comparison:** Pin one baseline for the current editor session and compare it with the active run. Export a portable
+  JSON report with the diagram, scenario, engine version, preflight assumptions, summary and timeline for each run.
+  Sign-out and account deletion clear the in-memory scenarios and comparison snapshots.
+- **Looks:** Drafting, Stress Lab and Transit Map switch independently of light/dark mode. Stress Lab adds utilization
+  gauges, overload marks, failure-zone outlines and a trace of served share on the timeline. Transit Map adds station
+  signs, bevelled tracks, train markers and line status. Both apply to the 3D and flat views. The editor uses the same
+  saved diagram and result across looks. The design board can preview all three token sets.
+
+### Scaling and simulator correctness (2026-11-22)
+
+- **49 - Horizontal and vertical scaling:** The existing autoscale fields use replica counts by default. With
+  `autoscale.mode: "vertical"`, minimum and maximum are integer multipliers of capacity per instance. Instance count
+  remains fixed. Both policies request more capacity after 30 consecutive ticks above the threshold. Capacity joins
+  after warm-up. A zero-second warm-up still takes effect on the next tick. Scale-down waits for 60 ticks below half
+  the threshold. Pending launches or upgrades are trimmed after 60 ticks if modeled demand needs less capacity than
+  ready and pending capacity combined. Vertical upgrades keep the existing capacity available during warm-up.
+- **Ready capacity:** Routes skip targets with zero usable capacity. A route with no ready destination can signal
+  demand to eligible cold pools with autoscaling, while requests fail until capacity is ready. A fully cached CDN or
+  inline cache remains eligible when its origin fails. Misses fail if there is no origin. Cache-aside lookups account
+  for all callers in the same tick before forwarding misses. If the graph creates a circular cache ordering
+  dependency, preflight explains which paths need to change.
+- **Ordered calls:** An optional `flow.after` map associates a connection ID with a required terminal database call
+  from the same block. A following call receives only work whose prerequisite was accepted. Aggregate calculations
+  and Step share the condition. Routing, cache bindings, and chains of ordered prerequisites require separate
+  modeling. Independent branches continue as usual.
+- **Outages:** Results always report the longest continuous interval with offered traffic and zero successes.
+  Optional `expect.maxOutage` is a maximum in seconds. A duration above that value fails the verdict even when
+  average errors meet the rate target.
+- **Playback:** Horizontal scaling animates small ready and warming replicas in free space near the original block,
+  within its existing zone when assigned. Up to six replica markers are drawn. The count on the original block gives
+  the total when space or the marker limit is reached. Vertical scaling animates the size of the original block,
+  with its exact capacity multiplier shown as text. All visuals are driven by the paused tick. Timeline entries
+  annotate requests, readiness, scale-down and cancellations. Diagram IDs, routes, and saved layout stay stable.
+
+- **50 - Resource calibration and pricing:** Provisioned compute and database blocks can estimate per-instance
+  throughput from vCPU, RAM and workload demand. The capacity is the lower of the CPU budget divided by CPU time
+  per request and the number of requests that fit in available memory divided by time in flight. AWS burstable presets
+  cap sustained CPU at their published baseline. Use workload measurements to replace the starter assumptions.
+  The preset sets hardware and a dated Linux On-Demand USD reference rate for N. Virginia. Custom hardware and
+  editable USD/hour rates are independent of the icon or technology. The diagram stores the resolved inputs.
+  Instance-hour estimates cover configured prices across the diagram, including idle, unavailable and warming
+  horizontal units. Vertical multipliers scale both capacity and the active hourly rate proportionally from the base
+  configuration. Results report run cost, peak hourly rate, and 730-hour projections of the modeled average, with
+  unpriced blocks listed. Provider billing minimums, burst credits, storage, traffic, usage charges and discounts
+  require other inputs or models.
+- **51 - Mixed VPS presets:** DigitalOcean bundled Droplets and Akamai Linode use the same per-block calibration
+  as EC2 and custom hosts. Pricing and hardware snapshots are independent of the software technology. Shared CPU
+  is an estimate based on the entered CPU budget. An optional monthly cap applies per modeled unit in the 730-hour
+  projection. The estimate reuses lower-numbered capacity slots as the fleet scales. Simulated run cost and instant
+  hourly rates use raw unit-hours.
+- **52 - Storage and outbound transfer estimates:** Each non-client block can add fixed storage (GiB and USD per
+  GiB-month) and outgoing transfer (KiB per accepted operation and USD per GiB). Storage accrues while allocated,
+  including idle and failed periods. Transfer follows simulated accepted operations, using a user-supplied average
+  for billable output. Configure charges where they are incurred to avoid counting the same bytes twice. Resource
+  totals, selected-second estimates and 730-hour projections include the configured charges. Incomplete pairs are
+  reported separately. Compute caps apply only to compute. Tiered rates, allowances and minimum charges require
+  separate estimates.
+- **53 - Concurrent flows and request policies:** A scenario can contain several named workloads with individual
+  traffic schedules. Requests keep their own routing, caching, ordering and background settings while all flows
+  contend for the same node capacity, autoscaling, queue storage and failure state. Shared messaging blocks use a
+  common downstream consumer path. Non-client blocks accept an optional overall rate limit and can wait for
+  independent calls serially or in parallel. Connections can enforce response timeouts. A scenario can retry failed
+  requests with bounded exponential backoff. Retries re-enter their original flow at later seconds and consume capacity.
+  Block admission is proportional to simultaneous offered load. The union of the active call paths and dependency
+  ordering must admit a common topological order. A timeout affects the caller's outcome and wait time while the
+  downstream attempt still consumes capacity. Serial calls sum their waits and parallel siblings use the longest
+  modeled wait. Prerequisites, cache lookup and miss handling retain their order. New mixed-flow latency estimates
+  weight each modeled path and second by served traffic. These are estimates over modeled delays. Retry results
+  report original, recovered, exhausted and pending requests separately from the attempt-based throughput and targets.
+- **54 - Transfer tiers and CPU credits:** Outbound transfer supports a monthly included allocation, up to six
+  consecutive tiers and a base rate for the remainder. The projected bill uses modeled monthly volume, and the run
+  uses its duration's share of that projection when tiers or allowances are set. Hourly playback uses the raw base
+  rate. Burstable EC2 resource profiles optionally use a Standard or Unlimited pooled CPU-credit ledger. CPU credits
+  are vCPU-minutes. The starting balance is per ready capacity unit, and the earned limit is 24 hours at baseline.
+  Standard throttles on depletion. Unlimited tracks surplus debt, simulates charges over the earnings cap and on
+  scale-in, and projects monthly net surplus while the same workload repeats. Credit accounting is per pool and
+  uses the selected CPU calibration. Actual AWS billing depends on the individual instance's balance, lifetime and
+  prior workload. Billing minimums, taxes and invoice-period boundaries remain outside the model.
+- **55 - Broker wake-up and background traces:** An active backlog can wake a horizontal consumer pool from zero.
+  A shared queue uses ready workers first. Pub/sub and stream readers can wake separately for their own pending
+  copies. Work remains queued until a worker can accept it. Delivery planning uses the same available CPU budget
+  and rate limit as worker admission. Step samples optional background outcomes using the flow's modeled acceptance
+  and dependency result, independently of foreground success.
+
 ### Still open (for the instructor)
 
-- **Home page and sign-in page** (design page Screens F and G, proposed 2026-11-21): a home page at the address's root with
-  the editor moved to `/app/` and sign-in at `/signin/` (one page for signing in and signing up, since there are no
-  passwords). Built only after approval.
-- **Licence of this repository** (for example MIT for the code). Logos and AWS icons keep their own terms either way.
-- **Trademark check on the name** before any public launch.
+- **Public name** before launch. The preliminary name check found active products using the same name. See
+  [release notes](docs/cloud-deploy.md#name-check).
+
+- **56 - Architecture reviews:** Present can replay a completed run using the recorded diagram, scenario and ticks.
+  A named flow focuses its path while block state still reflects every concurrent workload. Zone views remain available.
+  Export a portable, read-only HTML review with recorded playback and the comparison shown in the editor. Review files
+  open offline and exclude diagram notes. Compose import runs locally and opens a new editable draft. Explicit startup
+  dependencies become traffic connections only after the user assigns their meaning. Resource limits are inputs for
+  calibration; workload costs and throughput remain model estimates.
+- **57 - Standalone lab and source licence:** The editor can open a local lab or use the built-in zone-outage reference.
+  The Docker checker verifies proposed diagrams with the authored budget, locked settings and fixed scenarios.
+  The source code uses MIT. Third-party assets keep their existing terms.
 
 ## 13. Simulation (v3, M4)
 
@@ -577,7 +761,10 @@ Scenario file (its own format and version):
 | Messaging: queue, pub/sub, event stream | 10,000 req/s in, queue size 100,000, 5 ms | Async connections fill the queue; the consuming blocks drain it at their capacity; the backlog is the queue length; a full queue rejects. |
 | Observability, security | 1 × 1,000 req/s, 5 ms | On the request path only where drawn there. |
 
-### 13.4 Engine (decided: section 12, decisions 10 and 39; built in M4 as `packages/engine/src/sim.ts`, `simulate(diagram, scenario)`)
+### 13.4 Engine (`packages/engine/src/sim.ts`, `simulate(diagram, scenario)`)
+
+Decisions 47–49 define the current `sim-5` behavior. They supersede the corresponding M4 details in decisions
+39 and 43 and in the original design reference. Scenario files stay at v1.
 
 - **Rate-based with a fixed 1 s step** over the scenario. Each tick: apply the events; push request rates from the sources
   along request connections, in id order; cap each block at instances × capacity, and the excess fails; fill and drain
@@ -589,12 +776,10 @@ Scenario file (its own format and version):
   connections carry no user traffic. A failed block has capacity 0. A failed zone switches off every block inside it,
   nested zones included; blocks drawn outside it survive. A cycle of request connections is an error. A block no client
   reaches stays idle.
-- **Verdict:** "Handles it" when the error rate is under `expect.errorRate` (default 1%), p95 is under `expect.p95` (default
-  1,000 ms) and no queue grew over the last 30 s; otherwise "Breaks". The bottleneck is the busiest block on a served path at
-  100% or more. A single point of failure is a block or zone whose failure alone drops users served below the threshold; the
-  editor also flags it without running (one instance, no sibling behind the same balancer). One hint per cause: overloaded,
-  add instances or autoscaling; single point of failure, a second zone or a standby; database overloaded, a cache or a read
-  replica; queue growing, more consumers; link cut, a second path.
+- **Verdict:** "Handles it" when active traffic meets the request error limit (default below 1%) and estimated p95 is
+  below `expect.p95` (default 1,000 ms), with no growing or stalled queues or modeled background failures. See decision
+  47 for "Inconclusive". The bottleneck is the busiest active block at 100% or more. Failure candidates are evaluated
+  individually against the request error limit at the first active load.
 - **Step-through** traces one request through the state at the paused tick: the load balancer picks the next healthy target
   in turn, a cache hit or miss comes from the seeded random generator, and the narration is built from roles (shown with the
   active pack's names).
@@ -635,3 +820,12 @@ editor stays course-neutral. A lab is a brief, a starting diagram, scenarios to 
 - **Scoring:** the host calls `POST /v1/check {diagram, lab}`. The checker service validates the diagram against the lab
   (budget, locks), re-runs every scenario with the same engine and seeds, and returns per-check results and a score. The
   host never trusts a result from the browser.
+
+Standalone labs use the editor's **Run** and **Step** controls with the author's fixed scenarios. The local **Check all**
+preview runs the same scoring code in a worker. A host can load a definition in embed mode `lab`. The supplied definition for
+server scoring must come from the caller's trusted copy. The learner submits the diagram. The instance budget reserves
+horizontal autoscaling maxima, counts provisioned instances once for vertical scaling, and includes peak serverless
+instances across the fixed runs. Clients do not use the budget. A lab that locks capacity only permits horizontal scaling.
+Existing simulation policy and resource overrides are
+outside the lab's permitted settings. A `served` check uses the scenario's served-traffic target, p95 is strictly below
+the limit, and error rate and queue depth may equal their limits. Behaviour checks require positive offered traffic.

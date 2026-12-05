@@ -7,6 +7,7 @@ export const IY = 20;
 export const LIFT = 22; // connections run at this height above the ground
 export const RB = 5; // rounded outer corners of box, low box and plate blocks (tokens.css --r-block)
 export const STK = 30; // icon sticker size (tokens.css --sticker-size)
+export const ISO_REPLICA_SCALE = 0.72;
 
 export type Pt = [number, number];
 
@@ -44,6 +45,53 @@ export const isCyl = (sh: BoxShape | CylShape): sh is CylShape => 'r' in sh;
 export function radiusOf(role: string): number {
   const sh = SHAPES[roleInfo(role).shape];
   return isCyl(sh) ? sh.r : sh.s;
+}
+
+export function replicaBox([x, y]: Pt, proj: Projection): Box {
+  const [sx, sy] = proj.P(x, y);
+  return proj.flat
+    ? { x0: sx - 18, x1: sx + 18, y0: sy - 18, y1: sy + 18 }
+    : { x0: sx - 26 * ISO_REPLICA_SCALE, x1: sx + 26 * ISO_REPLICA_SCALE, y0: sy - 36 * ISO_REPLICA_SCALE, y1: sy + 14 * ISO_REPLICA_SCALE };
+}
+
+/** Reserve small simulation-only slots near each pool. A slot belongs to the same zone as its owner. */
+export function replicaSlots(diagram: Diagram, proj: Projection): Map<string, Pt[]> {
+  const radius = 0.42;
+  const slots = new Map<string, Pt[]>(), occupied: Pt[] = [];
+  const zones = new Map(diagram.zones.map((zone) => [zone.id, zone]));
+  const bodies = diagram.nodes.map((node) => ({ node, radius: radiusOf(node.role), box: blockBox(node, proj) }));
+  for (const node of diagram.nodes) {
+    if (!node.sim?.autoscale || node.sim.autoscale.mode === 'vertical' || node.role === 'function') continue;
+    const zone = node.zone ? zones.get(node.zone) : undefined;
+    const candidates: Pt[] = [];
+    for (let x = -7; x <= 7; x++) for (let y = -7; y <= 7; y++) {
+      const cx = node.x + x * 0.75, cy = node.y + y * 0.75;
+      if (zone && (cx - radius < zone.x || cy - radius < zone.y || cx + radius > zone.x + zone.w || cy + radius > zone.y + zone.h)) continue;
+      // Avoid crossing into a nested subnet, or occupying a zone for a pool drawn outside one.
+      if (diagram.zones.some((other) => other.id !== zone?.id && (!zone || other.parent === zone.id)
+        && cx + radius > other.x && cy + radius > other.y && cx - radius < other.x + other.w && cy - radius < other.y + other.h)) continue;
+      if (bodies.some(({ node: other, radius: extent }) => {
+        const distance = radius + extent + 0.18;
+        return Math.abs(other.x - cx) < distance && Math.abs(other.y - cy) < distance;
+      })) continue;
+      const box = replicaBox([cx, cy], proj);
+      if (bodies.some((body) => overlaps(box, body.box))) continue;
+      candidates.push([cx, cy]);
+    }
+    const rank = ([x, y]: Pt) => Math.hypot(x - node.x, y - node.y) + ((x + y < node.x + node.y) ? 0.2 : 0);
+    candidates.sort((a, b) => rank(a) - rank(b));
+    const picked: Pt[] = [];
+    for (const [x, y] of candidates) {
+      const box = replicaBox([x, y], proj);
+      if (occupied.some((point) => overlaps(box, replicaBox(point, proj)))) continue;
+      const point: Pt = [x, y];
+      picked.push(point);
+      occupied.push(point);
+      if (picked.length === 6) break;
+    }
+    slots.set(node.id, picked);
+  }
+  return slots;
 }
 
 export const f = (n: number): number => Math.round(n * 10) / 10;

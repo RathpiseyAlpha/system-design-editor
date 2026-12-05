@@ -1,11 +1,18 @@
 // The editor's state. The diagram store holds the file and its history; components subscribe to the smallest slice they need.
 import { create } from 'zustand';
-import { emptyDiagram, evaluateRules, fromTemplate, parseDiagramText, serializeDiagram, type CheckResult, type Diagram, type DEdge, type DNode, type DZone, type Ruleset, type ZoneKind } from '@archboard/engine';
+import { emptyDiagram, evaluateRules, fromTemplate, parseDiagramText, serializeDiagram, type CheckResult, type Technology, type Diagram, type DEdge, type DNode, type DZone, type Ruleset, type ZoneKind } from '@archboard/engine';
 import { isPack, type PackId } from '../catalog/packs.ts';
 import { readEmbed, type Brief } from '../embed/protocol.ts';
 import { addEdge, addNode, addZone, deleteEdge, deleteNodes, deleteZone, moveNode, moveZone, resizeZone, updateEdge, updateNode, updateZone } from './ops.ts';
 
 export type Theme = 'light' | 'dark' | 'system';
+/** The look (decision 46): which design system the tokens come from. Drafting is v1 and the default. */
+export type Look = 'drafting' | 'stress-lab' | 'transit-map';
+export const LOOKS: { id: Look; name: string }[] = [
+  { id: 'drafting', name: 'Drafting' },
+  { id: 'stress-lab', name: 'Stress lab' },
+  { id: 'transit-map', name: 'Transit map' },
+];
 export type SaveState = 'saved' | 'blocked';
 export interface Notice { kind: 'bad' | 'ok'; title: string; lines?: string[] }
 
@@ -13,6 +20,7 @@ const HISTORY = 100;
 const COALESCE_MS = 1500;
 export const AUTOSAVE_KEY = 'archboard:autosave';
 const THEME_KEY = 'archboard:theme';
+export const LOOK_KEY = 'archboard:look';
 
 /** Opened as an embed (/embed/?mode=…&origin=…)? Then the page shows what the host sends and never touches the autosave. */
 export const EMBED = typeof location === 'undefined' ? readEmbed('/', '') : readEmbed(location.pathname, location.search);
@@ -54,6 +62,7 @@ interface EditorState {
   /** Learning mode (an embed with mode=learn): the host's brief and rules, and the last Check. */
   learn: Learn | null;
   theme: Theme;
+  look: Look;
   save: SaveState;
   notice: Notice | null;
   /** Ground cell at the centre of the visible canvas; set by the canvas. */
@@ -71,6 +80,7 @@ interface EditorState {
   setPack: (p: PackId) => void;
   select: (id: string | null) => void;
   setTheme: (t: Theme) => void;
+  setLook: (l: Look) => void;
   setNotice: (n: Notice | null) => void;
   setDrag: (d: Drag | null) => void;
   setConnectFrom: (id: string | null) => void;
@@ -88,7 +98,7 @@ interface EditorState {
   /** Replace positions with an auto-layout: one undo step, and the view fits the result. */
   applyLayout: (d: Diagram) => void;
 
-  add: (role: string, at?: [number, number]) => void;
+  add: (role: string, at?: [number, number], technology?: Technology) => void;
   move: (id: string, x: number, y: number) => void;
   update: (id: string, patch: Partial<Omit<DNode, 'id'>>, key?: string) => void;
   /** Delete blocks, zones or connections by id (a block takes its connections with it). */
@@ -98,9 +108,9 @@ interface EditorState {
   addZone: (kind: ZoneKind, access?: 'public' | 'private', at?: [number, number]) => void;
   moveZone: (id: string, dx: number, dy: number) => void;
   resizeZone: (id: string, w: number, h: number, x?: number, y?: number) => void;
-  updateZone: (id: string, patch: Partial<Pick<DZone, 'label' | 'kind' | 'access'>>, key?: string) => void;
+  updateZone: (id: string, patch: Partial<Pick<DZone, 'label' | 'kind' | 'access' | 'technology'>>, key?: string) => void;
   connect: (from: string, to: string) => void;
-  updateEdge: (id: string, patch: Partial<Pick<DEdge, 'kind' | 'label'>>, key?: string) => void;
+  updateEdge: (id: string, patch: Partial<Pick<DEdge, 'kind' | 'label' | 'sim'>>, key?: string) => void;
 }
 
 export interface Learn {
@@ -126,6 +136,22 @@ function readTheme(): Theme {
   }
 }
 
+function readLook(): Look {
+  try {
+    const l = localStorage.getItem(LOOK_KEY);
+    return l === 'stress-lab' || l === 'transit-map' ? l : 'drafting';
+  } catch {
+    return 'drafting';
+  }
+}
+
+/** Drafting is the bare tokens; any other look is switched on with data-look on <html>. */
+export function applyLook(look: Look): void {
+  if (typeof document === 'undefined') return;
+  if (look === 'drafting') delete document.documentElement.dataset.look;
+  else document.documentElement.dataset.look = look;
+}
+
 /** The diagram saved in this browser, if there is one and it is still valid; otherwise the 3-tier template. */
 function startDiagram(): Diagram {
   if (EMBED.embed) return emptyDiagram('Waiting for the diagram');
@@ -138,7 +164,7 @@ function startDiagram(): Diagram {
   } catch {
     /* storage blocked: start from the template */
   }
-  return fromTemplate('three-tier');
+  return fromTemplate('mixed-stack');
 }
 
 const start = startDiagram();
@@ -165,6 +191,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   embedNote: EMBED.embed ? EMBED.problem ?? 'Waiting for the host page to send a diagram.' : null,
   learn: EMBED.mode === 'learn' && !EMBED.problem ? { brief: null, rules: null, result: null, checkedAt: null, checked: null } : null,
   theme: readTheme(),
+  look: readLook(),
   save: 'saved',
   notice: null,
   viewCenter: () => [8, 5],
@@ -221,6 +248,16 @@ export const useEditor = create<EditorState>()((set, get) => ({
     else document.documentElement.dataset.theme = theme;
     set({ theme });
   },
+  setLook: (look) => {
+    try {
+      if (look === 'drafting') localStorage.removeItem(LOOK_KEY);
+      else localStorage.setItem(LOOK_KEY, look);
+    } catch {
+      /* private window or blocked storage: the choice lasts for this visit only */
+    }
+    applyLook(look);
+    set({ look });
+  },
   setNotice: (notice) => set({ notice }),
   setDrag: (drag) => set({ drag }),
   setConnectFrom: (connectFrom) => set({ connectFrom }),
@@ -245,9 +282,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
     set((s) => ({ docKey: s.docKey + 1 }));
   },
 
-  add: (role, at) => {
+  add: (role, at, technology) => {
     const [x, y] = at ?? get().viewCenter();
-    const { diagram, id } = addNode(get().diagram, role, x, y);
+    const { diagram, id } = addNode(get().diagram, role, x, y, technology);
     get().commit(diagram);
     set({ selected: id });
   },
@@ -318,3 +355,5 @@ useEditor.subscribe((s, prev) => {
   timer = setTimeout(flushAutosave, 500);
 });
 if (typeof window !== 'undefined' && !EMBED.embed) window.addEventListener('pagehide', flushAutosave);
+// The pages apply the saved look before the first paint; the embed page has no such script, so the store does it here.
+applyLook(useEditor.getState().look);

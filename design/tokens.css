@@ -3,7 +3,12 @@
    Direction: soft neo-brutalism on drafting paper, with a 3D (isometric) canvas, after the look of
    designed-to-scale.vercel.app (warm paper, ink outlines, hard offset shadows, mono type, a green highlighter for
    "active", isometric blocks on a faint diagonal grid). Every value here is our own.
-   Light by default; dark via data-theme="dark" on <html>, or the OS setting when no data-theme is set. */
+   Light by default; dark via data-theme="dark" on <html>, or the OS setting when no data-theme is set.
+
+   Looks (decision 46): this file is the Drafting look (v1) and the default. Other looks live in design/looks/ and are
+   switched with data-look on <html> ("stress-lab", "transit-map"); each one sets the same token names for light and dark,
+   so components never ask which look is on. A new token goes here first, then into every look, in both themes.
+   Note: --font-mono is the interface face. It is a monospace face only in this look; code always uses --font-code. */
 
 :root {
   /* Ground and ink */
@@ -87,20 +92,22 @@
 :root {
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;   /* the interface, labels, code */
   --font-prose: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;         /* long text only: notes, briefs */
+  --font-code: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;   /* diagram code, code in notes */
+  --font-display: var(--font-mono);                                          /* headings, names on blocks */
 
   /* Type scale (size/line-height). Mono runs wide, so sizes are a step smaller than a sans UI. Nothing under 12px. */
   --t-hint: 400 12px/16px var(--font-mono);
   --t-small: 400 13px/18px var(--font-mono);
   --t-ui: 500 13px/20px var(--font-mono);
   --t-body: 400 16px/26px var(--font-prose);
-  --t-h3: 700 16px/22px var(--font-mono);
-  --t-h2: 700 22px/28px var(--font-mono);
-  --t-h1: 800 32px/38px var(--font-mono);
-  --t-display: 800 50px/56px var(--font-mono);   /* the home page's one headline (32px/38px under 720px wide) */
+  --t-h3: 700 16px/22px var(--font-display);
+  --t-h2: 700 22px/28px var(--font-display);
+  --t-h1: 800 32px/38px var(--font-display);
+  --t-display: 800 50px/56px var(--font-display);   /* the home page's one headline (32px/38px under 720px wide) */
   --t-lede: 400 18px/29px var(--font-prose);     /* the paragraph under it */
-  --t-block: 700 14px/17px var(--font-mono);     /* name on a block */
+  --t-block: 700 14px/17px var(--font-display);  /* name on a block */
   --t-block-sub: 500 12px/15px var(--font-mono); /* product on a block */
-  --t-code: 400 13px/22px var(--font-mono);
+  --t-code: 400 13px/22px var(--font-code);
 
   /* Space: 4 8 12 16 24 32 48 */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
@@ -117,12 +124,19 @@
   --bw: 2px; --bw-block: 2.25px; --bw-fine: 1.5px;
   --r-block: 5px;      /* rounded outer corners of box, low box and plate blocks */
   --r-chip: 999px; --r-control: 8px; --r-panel: 14px;
+  --r-button: var(--r-control);   /* buttons and switches (a look may make them capsules) */
 
-  /* Hard offset shadows (no blur). Hover lifts, press sinks into place. */
-  --pop-sm: 2px 2px 0 var(--drop);
-  --pop: 3px 3px 0 var(--drop);
-  --pop-lg: 5px 5px 0 var(--drop);
+  /* Hard offset shadows (no blur). Hover lifts, press sinks into place. --pop-k turns every offset shadow on (1) or off (0);
+     coloured ones are written var(--pop-2) var(--pop-2) 0 <colour>. --drop-fill paints the shadow shapes on the canvas. */
+  --pop-k: 1;
+  --pop-2: calc(2px * var(--pop-k)); --pop-3: calc(3px * var(--pop-k));
+  --pop-xs: calc(1.5px * var(--pop-k)) calc(1.5px * var(--pop-k)) 0 var(--drop);
+  --pop-sm: var(--pop-2) var(--pop-2) 0 var(--drop);
+  --pop: var(--pop-3) var(--pop-3) 0 var(--drop);
+  --pop-lg: calc(5px * var(--pop-k)) calc(5px * var(--pop-k)) 0 var(--drop);
+  --drop-fill: var(--drop);
   --lift: translate(-1px, -1px);
+  --press: translate(2px, 2px);
 
   /* Layout */
   --topbar-h: 56px; --palette-w: 264px; --inspector-w: 320px; --code-w: 400px; --statusbar-h: 32px;

@@ -1,8 +1,8 @@
 // The SVG parts of the canvas: pills, icon stickers, blocks, zones and connections. Ported from design/design-system.html.
 import { memo, useId, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { roleInfo, type DNode, type DZone, type EdgeKind } from '@archboard/engine';
-import { show, zoneLabel, type PackId, type Shown } from '../catalog/packs.ts';
-import { P, IX, IY, RB, STK, SHAPES, FLAT, FLAT_CELL, isCyl, f, pts, rounded, pillWidth, type Pt } from './geometry.ts';
+import { roleInfo, type DNode, type DZone, type EdgeKind, type NodeTick } from '@archboard/engine';
+import { showNode, zoneLabel, type PackId, type Shown } from '../catalog/packs.ts';
+import { P, IX, IY, RB, STK, SHAPES, FLAT, FLAT_CELL, ISO_REPLICA_SCALE, isCyl, f, pts, rounded, pillWidth, type Pt } from './geometry.ts';
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const cssVar = (name: string, value: string) => ({ [name]: value }) as CSSProperties;
@@ -80,14 +80,16 @@ function ServerFront({ a, b, cx, cy, H }: { a: number; b: number; cx: number; cy
 
 interface BlockProps {
   node: DNode;
+  look?: 'drafting' | 'stress-lab' | 'transit-map';
   pack: PackId;
   selected: boolean;
+  traced?: boolean;
   /** Seen from above (the flat view): a card with a hard shadow instead of a solid. */
   flat?: boolean;
   onPointerDown?: (e: PointerEvent<SVGGElement>, id: string) => void;
   onKeyDown?: (e: KeyboardEvent<SVGGElement>, id: string) => void;
   /** Simulate mode: this second's utilisation (0.83 is 83 %) and whether the block is switched off. */
-  load?: { util: number; failed: boolean };
+  load?: Pick<NodeTick, 'util' | 'failed' | 'scaling'>;
 }
 
 /** Load status (SPEC 13.1): ok under 70 %, warn from 70 %, bad from 100 %; the label says it in words as well as colour. */
@@ -98,14 +100,41 @@ function loadStatus(load: BlockProps['load']): { st: 'ok' | 'warn' | 'bad'; text
 }
 
 /** One block standing on its ground cell. Pointer events on the group: painter's order decides which block is on top. */
-export const Block = memo(function Block({ node: n, pack, selected, flat, onPointerDown, onKeyDown, load }: BlockProps) {
+export const Block = memo(function Block({ node: n, pack, selected, traced, flat, onPointerDown, onKeyDown, load, look }: BlockProps) {
   const clipId = useId();
-  const r = roleInfo(n.role), sh = SHAPES[r.shape], sv = show(n.role, pack, n.product, n.icon);
+  const r = roleInfo(n.role), sh = SHAPES[r.shape], sv = showNode(n, pack);
   const [cx, cy] = flat ? FLAT.P(n.x, n.y) : P(n.x, n.y), H = sh.h, ty = cy - H;
   const parts: ReactNode[] = [];
   let labelY: number, ports: Pt[], topY: number;
   const status = loadStatus(load), fill = status ? Math.min(load!.util, 1) : 0;
   const off = !!load?.failed;
+  const scaling = load?.scaling;
+  const size = scaling?.mode === 'vertical' ? scaling.size : 1;
+  const growth = Math.min(0.52, 0.24 * Math.log2(size));
+  const scaleX = 1 + (flat ? growth * 0.65 : growth * 0.32), scaleY = 1 + growth;
+  const sy = (y: number) => cy + (y - cy) * scaleY;
+  const body = (children: ReactNode) => scaling?.mode === 'vertical'
+    ? <g className="scale-body" style={{ transformOrigin: `${cx}px ${cy}px`, transform: `scale(${scaleX},${scaleY})` }} data-capacity-size={size}>{children}</g>
+    : children;
+  const scaleLabel = scaling ? scaling.mode === 'vertical'
+    ? `${scaling.size}× capacity${scaling.warming ? ` · +${scaling.warming}× warming` : ''}`
+    : `${scaling.ready} ready${scaling.warming ? ` · +${scaling.warming} warming` : ''}` : '';
+  const scaleBadge = (top: number) => scaleLabel && <g className="scale-badge" data-scaling={scaling?.mode}>
+    <Pill x={cx} y={top - (status?.text || off ? 41 : 17)} text={scaleLabel} kind={scaling?.warming ? 'warn' : undefined} />
+  </g>;
+  const details = (top: number, nameAt: number) => <>
+    {look === 'stress-lab' && load && r.category !== 'client' &&
+      <g className={`stress-gauge ${off ? 'bad' : status?.st ?? ''}`} aria-hidden="true">
+        <rect x={cx - 19} y={top - 7} width={38} height={5} />
+        <rect className="gauge-fill" x={cx - 19} y={top - 7} width={38 * fill} height={5} />
+        <path d={`M${cx - 9} ${top - 7}v5m9 -5v5m9 -5v5`} />
+        {status?.st === 'bad' && <path className="stress-crack" d={`M${cx + 19} ${top + 2}l5 5l-4 4l7 7`} />}
+      </g>}
+    {look === 'transit-map' && r.shape !== 'plate' && <g className="station-sign" aria-hidden="true">
+      <path d={`M${cx - 36} ${nameAt + 15}v9h72v-9`} />
+      <rect x={cx - 48} y={nameAt - 12} width={96} height={31} rx={4} />
+    </g>}
+  </>;
 
   if (flat) {
     // A card the size of the block's footprint (a disc for stores), with the neo-brutalist hard shadow. Servers keep their
@@ -123,27 +152,30 @@ export const Block = memo(function Block({ node: n, pack, selected, flat, onPoin
     parts.push(<g key="ol">{shape('ol')}</g>);
     if (isCyl(sh)) parts.push(<circle key="ring" className="ol thin" cx={f(cx)} cy={f(cy)} r={f(hs - 8)} />);
     if (r.shape === 'server') for (let i = 0; i < 3; i++) parts.push(<circle key={`led${i}`} className="led" cx={f(cx - hs + 12 + i * 9)} cy={f(cy + hs - 11)} r={2.6} />);
-    labelY = cy + hs + 17;
+    labelY = sy(cy + hs) + 17;
     ports = [[cx - hs, cy], [cx + hs, cy]];
     return (
       <g
-        className={`blk flat${r.shape === 'server' ? ' server' : ''}${off ? ' off' : ''}`}
+        className={`blk flat${r.shape === 'server' ? ' server' : ''}${off ? ' off' : ''}${traced ? ' trace-node' : ''}`}
+        data-trace-node={traced ? n.id : undefined}
         style={cssVar('--c', r.shape === 'server' ? 'var(--server)' : `var(--cat-${r.category})`)}
         data-block={n.id}
         tabIndex={0}
         role="button"
-        aria-label={`${n.label}, ${r.name}${sv.kind !== 'line' ? `, shown as ${sv.name}` : ''}`}
+        aria-label={`${n.label}, ${r.name}${sv.name !== r.name ? `, shown as ${sv.name}` : ''}${scaleLabel ? `, ${scaleLabel}` : ''}`}
         aria-pressed={selected}
         onPointerDown={onPointerDown ? (e) => onPointerDown(e, n.id) : undefined}
         onKeyDown={onKeyDown ? (e) => onKeyDown(e, n.id) : undefined}
       >
-        {parts}
+        {body(parts)}
         <Sticker x={cx} y={r.shape === 'server' ? cy - 4 : cy} s={sv} />
+        {details(sy(cy - hs), labelY)}
         <text className="name" x={f(cx)} y={f(labelY)}>{clip(n.label, 16)}</text>
         <text className="sub" x={f(cx)} y={f(labelY + 14)}>{clip(sv.short, 16)}</text>
         {selected && ports.map(([x, y], i) => <rect key={i} className="port" data-port={n.id} x={f(x - 6)} y={f(y - 6)} width={12} height={12} rx={2.5}><title>Drag to another block to connect</title></rect>)}
-        {status?.text && <Pill x={cx} y={cy - hs - 16} text={status.text} kind={status.st === 'bad' ? 'bad' : 'warn'} />}
-        {off && <Pill x={cx} y={cy - hs - 16} text="Off" kind="bad" />}
+        {status?.text && <Pill x={cx} y={sy(cy - hs) - 16} text={status.text} kind={status.st === 'bad' ? 'bad' : 'warn'} />}
+        {off && <Pill x={cx} y={sy(cy - hs) - 16} text="Off" kind="bad" />}
+        {scaleBadge(sy(cy - hs))}
       </g>
     );
   }
@@ -194,20 +226,23 @@ export const Block = memo(function Block({ node: n, pack, selected, flat, onPoin
 
   const plate = r.shape === 'plate';
   const plateB = plate && !isCyl(sh) ? 2 * sh.s * IY : 0;
+  labelY = sy(labelY);
   return (
     <g
-      className={`blk${r.shape === 'server' ? ' server' : ''}${off ? ' off' : ''}`}
+      className={`blk${r.shape === 'server' ? ' server' : ''}${off ? ' off' : ''}${traced ? ' trace-node' : ''}`}
+      data-trace-node={traced ? n.id : undefined}
       style={cssVar('--c', r.shape === 'server' ? 'var(--server)' : `var(--cat-${r.category})`)}
       data-block={n.id}
       tabIndex={0}
       role="button"
-      aria-label={`${n.label}, ${r.name}${sv.kind !== 'line' ? `, shown as ${sv.name}` : ''}`}
+      aria-label={`${n.label}, ${r.name}${sv.name !== r.name ? `, shown as ${sv.name}` : ''}${scaleLabel ? `, ${scaleLabel}` : ''}`}
       aria-pressed={selected}
       onPointerDown={onPointerDown ? (e) => onPointerDown(e, n.id) : undefined}
       onKeyDown={onKeyDown ? (e) => onKeyDown(e, n.id) : undefined}
     >
-      {parts}
-      <Sticker x={cx} y={ty} s={sv} />
+      {body(parts)}
+      <Sticker x={cx} y={sy(ty)} s={sv} />
+      {details(sy(topY), labelY)}
       {plate ? (
         <Pill x={cx} y={cy + plateB + 20} text={clip(n.label, 16)} />
       ) : (
@@ -217,11 +252,25 @@ export const Block = memo(function Block({ node: n, pack, selected, flat, onPoin
         </>
       )}
       {selected && ports.map(([x, y], i) => <rect key={i} className="port" data-port={n.id} x={f(x - 6)} y={f(y - 6)} width={12} height={12} rx={2.5}><title>Drag to another block to connect</title></rect>)}
-      {status?.text && <Pill x={cx} y={topY - 16} text={status.text} kind={status.st === 'bad' ? 'bad' : 'warn'} />}
-      {off && <Pill x={cx} y={topY - 16} text="Off" kind="bad" />}
+      {status?.text && <Pill x={cx} y={sy(topY) - 16} text={status.text} kind={status.st === 'bad' ? 'bad' : 'warn'} />}
+      {off && <Pill x={cx} y={sy(topY) - 16} text="Off" kind="bad" />}
+      {scaleBadge(sy(topY))}
     </g>
   );
 });
+
+export function PoolReplica({ at: [x, y], flat, state, owner, zone }: { at: Pt; flat: boolean; state: 'ready' | 'warming' | 'empty'; owner: string; zone?: string }) {
+  return <g transform={`translate(${f(x)} ${f(y)}) scale(${flat ? 1 : ISO_REPLICA_SCALE})`} className="pool-replica-anchor" aria-hidden="true">
+    <g className={`pool-replica ${state}`} data-replica-owner={owner} data-replica-state={state} data-replica-zone={zone}>
+      {flat ? <rect x={-16} y={-16} width={32} height={32} rx={4} /> : <>
+        <path className="replica-face" d="M-24 -20L0 -34L24 -20V-2L0 12L-24 -2Z" />
+        <path className="replica-roof" d="M-24 -20L0 -34L24 -20L0 -6Z" />
+        <path className="replica-seam" d="M0 -6V12" />
+      </>}
+      <circle cx={0} cy={flat ? 0 : -20} r={3} />
+    </g>
+  </g>;
+}
 
 /** A zone: networks and regions are raised plates; subnets, failure zones and groups are dashed areas on the ground. */
 export function ZoneShape({ z, selected, flat, off }: { z: DZone; selected?: boolean; flat?: boolean; off?: boolean }) {
@@ -266,7 +315,7 @@ export function ZoneShape({ z, selected, flat, off }: { z: DZone; selected?: boo
  * their left corner (below the plate); other zones their right corner, where blocks rarely stand.
  */
 export function ZoneTab({ z, pack, at, onPointerDown, onKeyDown, down }: { z: DZone; pack: PackId; at: Pt; onPointerDown?: (e: PointerEvent<SVGGElement>, id: string) => void; onKeyDown?: (e: KeyboardEvent<SVGGElement>, id: string) => void; down?: boolean }) {
-  const { kind, icon } = zoneLabel(z.kind, z.access, pack);
+  const { kind, icon } = zoneLabel(z.kind, z.access, pack, z.technology);
   return (
     <g className="tab-handle" data-zone-tab={z.id} tabIndex={0} role="button" aria-label={`${z.label}, ${kind}`}
       onPointerDown={onPointerDown ? (e) => onPointerDown(e, z.id) : undefined} onKeyDown={onKeyDown ? (e) => onKeyDown(e, z.id) : undefined}>
@@ -278,7 +327,7 @@ export function ZoneTab({ z, pack, at, onPointerDown, onKeyDown, down }: { z: DZ
 
 /** The width of a zone's tab, for label placement. */
 export function zoneTabWidth(z: DZone, pack: PackId): number {
-  const { kind, icon } = zoneLabel(z.kind, z.access, pack);
+  const { kind, icon } = zoneLabel(z.kind, z.access, pack, z.technology);
   return pillWidth(z.label, kind, Boolean(icon));
 }
 
@@ -309,17 +358,37 @@ function along(points: Pt[], t: number): Pt {
 }
 const stillDots = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Wire({ id, points, kind, selected, name, onKeyDown, traffic }: { id: string; points: Pt[]; kind: EdgeKind; selected: boolean; name: string; onKeyDown?: (e: KeyboardEvent<SVGGElement>, id: string) => void; traffic?: { rate: number; dead: boolean } }) {
+function bevelTrack(points: Pt[]): Pt[] {
+  return points.flatMap((point, i) => {
+    const before = points[i - 1], after = points[i + 1];
+    if (!before || !after) return [point];
+    const a = Math.hypot(before[0] - point[0], before[1] - point[1]);
+    const b = Math.hypot(after[0] - point[0], after[1] - point[1]);
+    if (!a || !b) return [point];
+    const length = Math.min(10, a / 3, b / 3);
+    const toward = (end: Pt, distance: number): Pt => [
+      point[0] + (end[0] - point[0]) * length / distance,
+      point[1] + (end[1] - point[1]) * length / distance,
+    ];
+    return [toward(before, a), toward(after, b)];
+  });
+}
+
+export function Wire({ id, points, kind, selected, traced, name, onKeyDown, traffic, transit, excluded }: { id: string; points: Pt[]; kind: EdgeKind; selected: boolean; traced?: boolean; name: string; onKeyDown?: (e: KeyboardEvent<SVGGElement>, id: string) => void; traffic?: { rate: number; dead: boolean }; transit?: boolean; excluded?: boolean }) {
   // Simulate mode: dots move along a connection that carries traffic, more dots for more traffic (still under reduced
   // motion); a connection into something switched off, or cut, is dashed in the error colour and carries none.
   const dots = traffic && !traffic.dead && traffic.rate > 0 ? Math.min(4, 1 + Math.floor(Math.log10(Math.max(1, traffic.rate)))) : 0;
+  if (transit && kind !== 'data') points = bevelTrack(points);
   const path = `M${points.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L')}`;
   return (
-    <g className={`edge${selected ? ' selected' : ''}`} data-edge={id} tabIndex={0} role="button" aria-label={`Connection from ${name}, ${{ request: 'request', async: 'async message', data: 'data flow' }[kind]}`}
+    <g className={`edge${selected ? ' selected' : ''}${traced ? ' trace-edge' : ''}${excluded ? ' excluded' : ''}`} data-trace-edge={traced ? id : undefined} data-edge={id} tabIndex={0} role="button" aria-label={`Connection from ${name}, ${{ request: 'request', async: 'async message', data: 'data flow' }[kind]}${excluded ? ', outside this flow' : ''}`}
       onKeyDown={onKeyDown ? (e) => onKeyDown(e, id) : undefined}>
+      {transit && kind !== 'data' && <polyline className={`track-bed ${kind}`} points={pts(points)} aria-hidden="true" />}
       <polyline className={`wire${traffic?.dead ? ' dead' : ''}`} data-kind={kind} points={pts(points)} markerEnd="url(#head)" />
       {Array.from({ length: dots }, (_, i) => {
-        if (stillDots()) { const [x, y] = along(points, (i + 0.5) / dots); return <circle key={i} className="dot" cx={f(x)} cy={f(y)} r={4} />; }
+        const still = stillDots(), [x, y] = still ? along(points, (i + 0.5) / dots) : [0, 0];
+        if (transit) return <rect key={i} className="dot train" x={x - 8} y={y - 4} width={16} height={8} rx={2}>{!still && <animateMotion rotate="auto" dur="1.6s" repeatCount="indefinite" begin={`${(-1.6 * i) / dots}s`} path={path} />}</rect>;
+        if (still) return <circle key={i} className="dot" cx={f(x)} cy={f(y)} r={4} />;
         return <circle key={i} className="dot" r={4}><animateMotion dur="1.6s" repeatCount="indefinite" begin={`${(-1.6 * i) / dots}s`} path={path} /></circle>;
       })}
       <polyline className="wire-hit" points={pts(points)} />
