@@ -11,7 +11,6 @@ import { projectionOf, clearFlatLabels, bounds, paintOrder, route, snap, f, rot,
 import { Icon } from '../ui/Icon.tsx';
 import { presentSteps } from '../present/steps.ts';
 import { startPresenting } from '../present/PresentBar.tsx';
-import { runLayout } from '../layout/runLayout.ts';
 import { isRunCurrent, useSim } from '../sim/store.ts';
 import { stateAt } from '../sim/scenario.ts';
 import { isPack, technologyChoices } from '../catalog/packs.ts';
@@ -237,20 +236,6 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
   diagramRef.current = diagram;
   /** A connection being drawn from a port: from its block to the pointer, in layer coordinates. */
   const [rubber, setRubber] = useState<{ from: string; a: Pt; b: Pt } | null>(null);
-  const [laying, setLaying] = useState(false);
-  const layOut = async () => {
-    const s = useEditor.getState();
-    if (laying || !s.diagram.nodes.length) return;
-    setLaying(true);
-    try {
-      s.applyLayout(await runLayout(s.diagram));
-      s.setNotice({ kind: 'ok', title: 'Laid out. Undo puts everything back where it was.' });
-    } catch (err) {
-      s.setNotice({ kind: 'bad', title: 'The layout could not be made.', lines: [String((err as Error).message ?? err)] });
-    } finally {
-      setLaying(false);
-    }
-  };
 
   useEffect(() => {
     const svg = svgRef.current!;
@@ -503,10 +488,21 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
     return () => observer.disconnect();
   }, [review, sim, step, fit]);
 
-  const zoomBy = (factor: number) => {
+  const zoomBy = useCallback((factor: number) => {
     const svg = svgRef.current, z = zoomRef.current;
     if (svg && z) select(svg).call(z.scaleBy, factor);
-  };
+  }, []);
+
+  useEffect(() => {
+    const onZoom = (e: Event) => {
+      const detail = (e as CustomEvent<'in' | 'out' | 'fit'>).detail;
+      if (detail === 'in') zoomBy(1.25);
+      else if (detail === 'out') zoomBy(1 / 1.25);
+      else if (detail === 'fit') fit();
+    };
+    window.addEventListener('archboard:zoom', onZoom);
+    return () => window.removeEventListener('archboard:zoom', onZoom);
+  }, [fit, zoomBy]);
 
   // A click (not a pan) picks what is under it: a connection, a zone, or nothing.
   const onClick = (ev: MouseEvent) => {
@@ -567,19 +563,16 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
           <span>Pick the block to connect <b>{fromLabel}</b> to. Esc cancels.</span>
         </div>
       )}
-      {!presenting && <div className="canvas-tools">
-        <div className="seg proj-seg" role="group" aria-label="Look">
-          <button type="button" aria-pressed={!flat} aria-label="3D view" title="Blocks in 3D" onClick={() => useEditor.getState().setFlat(false)}><Icon name="cube" /><span className="lbl">3D</span></button>
-          <button type="button" aria-pressed={flat} aria-label="Flat view" title="Seen from above, like a plan" onClick={() => useEditor.getState().setFlat(true)}><Icon name="flat" /><span className="lbl">Flat</span></button>
+      {!presenting && viewOnly && (
+        <div className="canvas-tools">
+          <div className="seg proj-seg" role="group" aria-label="Projection">
+            <button type="button" aria-pressed={!flat} aria-label="3D view" title="Blocks in 3D" onClick={() => useEditor.getState().setFlat(false)}><Icon name="cube" /><span className="lbl">3D</span></button>
+            <button type="button" aria-pressed={flat} aria-label="Flat view" title="Seen from above, like a plan" onClick={() => useEditor.getState().setFlat(true)}><Icon name="flat" /><span className="lbl">Flat</span></button>
+          </div>
+          <button className="btn btn--sm btn--icon" type="button" title="Rotate view (R)" aria-label="Rotate view" onClick={() => useEditor.getState().rotate()}><Icon name="rotate" /></button>
+          <button className="btn btn--sm" type="button" title="Present: the whole diagram, then each zone (P)" aria-label="Present" onClick={() => startPresenting()}><Icon name="play" /><span className="lbl">Present</span></button>
         </div>
-        {!viewOnly && !sim && (
-          <button className="btn btn--sm" type="button" title="Arrange the whole diagram left to right" aria-label="Auto-layout" disabled={laying} onClick={layOut}>
-            <Icon name="layout" /><span className="lbl">{laying ? 'Laying out…' : 'Auto-layout'}</span>
-          </button>
-        )}
-        <button className="btn btn--sm" type="button" title="Rotate view (R)" aria-label="Rotate view" onClick={() => useEditor.getState().rotate()}><Icon name="rotate" /><span className="lbl">Rotate view</span></button>
-        {!sim && <button className="btn btn--sm" type="button" title="Present: the whole diagram, then each zone (P)" aria-label="Present" onClick={() => startPresenting()}><Icon name="play" /><span className="lbl">Present</span></button>}
-      </div>}
+      )}
       {!presenting && <div className={`zoombar${sim ? ' top' : ''}`}>
         <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}><Icon name="minus" /></button>
         <span ref={zoomLabel} className="zoom-val">100%</span>

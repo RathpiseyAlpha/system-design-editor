@@ -1,6 +1,7 @@
 // Every face the looks use (decision 46), bundled with the app: no requests to Google or other third parties.
 // Each @font-face file is downloaded only when text in that face is on screen, so the looks not in use cost nothing.
-// Drafting (v1): JetBrains Mono and IBM Plex Sans.
+// Drafting (v1): JetBrains Mono, IBM Plex Sans, and Instrument Sans (landing editorial face).
+import '@fontsource-variable/instrument-sans/standard.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/600.css';

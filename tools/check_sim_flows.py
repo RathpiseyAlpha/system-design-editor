@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from cdp import Page  # noqa: E402
+from menu_js import LOOK_LABELS, THEME_LABELS, pick_menu  # noqa: E402
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4320/app/"
 ARTIFACTS = ROOT / "artifacts" / "verification"
@@ -105,11 +106,11 @@ try:
     change(p, ".timeline input", 150)
     p.js(AXE)
     for look, sign in [("stress-lab", ".stress-gauge"), ("transit-map", ".station-sign"), ("drafting", ".blk")]:
-        change(p, 'select[aria-label="Look"]', look, "HTMLSelectElement", "change")
+        pick_menu(p, "View", LOOK_LABELS[look])
         check(f"{look} switches canvas appearance and preserves the result", wait(lambda: p.js(f"return !!document.querySelector('{sign}');"))
               and summary(p).get("errorRate") == 0.6)
         for theme in ["light", "dark"]:
-            change(p, 'select[aria-label="Theme"]', theme, "HTMLSelectElement", "change")
+            pick_menu(p, "View", THEME_LABELS[theme])
             for w, h in [(1280, 720), (1366, 768), (1536, 864), (1920, 1080)]:
                 p.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=False)
                 fit = p.js("""const bar = document.querySelector('.runbar').getBoundingClientRect();
@@ -136,7 +137,7 @@ try:
                   p.js("return !!document.querySelector('.train') && !document.querySelector('.train animateMotion');"))
             p.call("Emulation.setEmulatedMedia", features=[])
 
-    change(p, 'select[aria-label="Look"]', 'transit-map', "HTMLSelectElement", "change")
+    pick_menu(p, "View", LOOK_LABELS["transit-map"])
     p.goto(URL)
     check("look and light/dark choice persist on reload", p.js("return document.documentElement.dataset.look === 'transit-map' && document.documentElement.dataset.theme === 'dark';"))
 finally:

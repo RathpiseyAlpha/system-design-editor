@@ -25,9 +25,10 @@ void startCloud().then(() => {
   if (template && TEMPLATES.some((t) => t.id === template)) useEditor.getState().newFromTemplate(template);
   if (params.get('diagrams') === '1') openPanel('list');
   if (params.get('simulate') === '1') useEditor.getState().setMode('simulate');
+  if (params.get('compose') === '1' && !useEditor.getState().viewOnly) window.dispatchEvent(new Event('archboard:open-compose'));
   if (params.get('lab') === 'survive-a-zone' && !useEditor.getState().viewOnly) void openReferenceLab();
-  if (params.has('template') || params.has('diagrams') || params.has('simulate') || params.has('lab')) {
-    params.delete('template'); params.delete('diagrams'); params.delete('simulate'); params.delete('lab');
+  if (params.has('template') || params.has('diagrams') || params.has('simulate') || params.has('compose') || params.has('lab')) {
+    params.delete('template'); params.delete('diagrams'); params.delete('simulate'); params.delete('compose'); params.delete('lab');
     history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
   }
 });

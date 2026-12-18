@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cdp import Page  # noqa: E402
+from menu_js import pick_menu  # noqa: E402
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/app/"
 SHOT = sys.argv[2] if len(sys.argv) > 2 else "editor-check.png"
@@ -223,7 +224,7 @@ try:
     import os, tempfile
     dl = tempfile.mkdtemp()
     p.call("Page.setDownloadBehavior", behavior="allow", downloadPath=dl)
-    p.js("const s=document.querySelector('select[aria-label=\"Export a picture\"]');const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(s,'png');s.dispatchEvent(new Event('change',{bubbles:true}));")
+    pick_menu(p, "File", "Export PNG picture")
     pngs = []
     for _ in range(40):
         time.sleep(0.25)
@@ -240,7 +241,7 @@ try:
     def export_svg():
         for f in os.listdir(dl):
             os.remove(os.path.join(dl, f))
-        p.js("const s=document.querySelector('select[aria-label=\"Export a picture\"]');const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(s,'svg');s.dispatchEvent(new Event('change',{bubbles:true}));")
+        pick_menu(p, "File", "Export SVG picture")
         for _ in range(40):
             time.sleep(0.25)
             svgs = [f for f in os.listdir(dl) if f.endswith(".svg")]
@@ -282,8 +283,8 @@ try:
     time.sleep(0.6)
     check("Undo three times puts the zone and the connection back", json.dumps(saved(p), sort_keys=True) == before)
 
-    # 14. New from a template.
-    p.js("const s=document.querySelector('select[aria-label=\"New diagram\"]');const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(s,'microservices');s.dispatchEvent(new Event('change',{bubbles:true}));")
+    # 14. New from a template (via traditional File menu).
+    pick_menu(p, "File", "Microservices")
     d = saved(p)
     check("New loads a template", d["title"] == "Microservices" and len(d["nodes"]) == 10)
     key(p, "z", "KeyZ", mods=2)
@@ -422,6 +423,23 @@ try:
     key(p, "Escape")
     time.sleep(0.6)
     check("Esc leaves Present and the editor is back, the file unchanged", p.js("return !!document.querySelector('.topbar') && !document.querySelector('.app--present');") and json.dumps(saved(p), sort_keys=True) == before)
+
+    # 19. Traditional desktop menu bar & unobstructed canvas (decision 58).
+    check("canvas has no floating top-left overlay in editor mode", not p.js("return !!document.querySelector('.canvas-tools');"))
+    pick_menu(p, "Help", "Keyboard shortcuts…")
+    time.sleep(0.25)
+    check("Help -> Keyboard shortcuts opens the shortcuts modal", p.js("return document.querySelector('#help-modal-title')?.textContent === 'Keyboard shortcuts';"))
+    key(p, "Escape")
+    time.sleep(0.25)
+    check("Escape closes the shortcuts modal", not p.js("return !!document.querySelector('#help-modal-title');"))
+    p.js("document.querySelector('button[aria-label=\"Notes\"]').click();")
+    for _ in range(20):
+        time.sleep(0.2)
+        if p.js("return !!document.querySelector('.notes-panel');"):
+            break
+    check("Notes tab in the tool strip opens Notes directly", p.js("return !!document.querySelector('.notes-panel');"))
+    p.js("document.querySelector('button[aria-label=\"Canvas\"]').click();")
+    time.sleep(0.3)
 
     # Leave a block selected for the screenshot.
     x, y = center(p, '[data-block="n5"] .top')

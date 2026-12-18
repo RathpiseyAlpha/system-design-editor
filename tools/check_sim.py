@@ -19,6 +19,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from cdp import Page  # noqa: E402
 from a11y_js import CANVAS_CONTRAST, PAGE_CONTRAST  # noqa: E402
+from menu_js import pick_menu  # noqa: E402
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/app/"
 AXE = (ROOT / "node_modules" / "axe-core" / "axe.min.js").read_text(encoding="utf-8")
@@ -67,8 +68,8 @@ try:
     p.js("localStorage.clear(); localStorage.setItem('archboard:theme','light');")
     p.goto(URL, wait=2.5)
     p.call("Page.setDownloadBehavior", behavior="allow", downloadPath=dl)
-    # The diagram as a file, saved the way a user saves it (Design mode, Save), for the Node run below.
-    p.js("document.querySelector('button[aria-label=\"Save the file\"]').click();")
+    # The diagram as a file, saved the way a user saves it (Design mode, File -> Download JSON), for the Node run below.
+    pick_menu(p, "File", "Download JSON")
     wait(lambda: any(f.endswith(".archboard.json") for f in os.listdir(dl)))
     p.js("document.querySelector('button[aria-label=Simulate]').click();")
     time.sleep(0.5)
@@ -143,7 +144,7 @@ try:
     # Open the saved scenario: it runs as it is.
     p.call("DOM.enable")
     doc = p.call("DOM.getDocument", depth=-1)
-    inp = p.call("DOM.querySelector", nodeId=doc["root"]["nodeId"], selector="input[type=file]")
+    inp = p.call("DOM.querySelector", nodeId=doc["root"]["nodeId"], selector='input[aria-label="Open scenario file"]')
     p.call("DOM.setFileInputFiles", nodeId=inp["nodeId"], files=[str(scen)])
     time.sleep(0.6)
     check("Open scenario shows the file's scenario in place of the presets", "From a file" in (p.js("return document.querySelector('.side--scn').textContent;") or ""))
@@ -196,7 +197,7 @@ try:
         fixture = Path(dl) / f"{name}.scenario.json"
         fixture.write_text(json.dumps(payload), encoding="utf-8")
         doc = p.call("DOM.getDocument", depth=-1)
-        inp = p.call("DOM.querySelector", nodeId=doc["root"]["nodeId"], selector="input[type=file]")
+        inp = p.call("DOM.querySelector", nodeId=doc["root"]["nodeId"], selector='input[aria-label="Open scenario file"]')
         p.call("DOM.setFileInputFiles", nodeId=inp["nodeId"], files=[str(fixture)])
 
     sample = {"format": "archboard-scenario", "version": 1, "duration": 20, "load": [{"from": "n1", "rps": [[0, 200]]}], "expect": {"errorRate": 0}}

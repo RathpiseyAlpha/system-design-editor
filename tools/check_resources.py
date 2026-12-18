@@ -10,6 +10,7 @@ ARTIFACTS = HERE.parent / "artifacts" / "verification"
 ARTIFACTS.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(HERE))
 from cdp import Page  # noqa: E402
+from menu_js import THEME_LABELS, pick_menu  # noqa: E402
 
 url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4320/app/"
 checks = []
@@ -109,8 +110,7 @@ with tempfile.TemporaryDirectory(prefix="archboard-calibration-") as directory:
         for width, height in [(1280, 720), (1366, 768), (1536, 864), (1920, 1080)]:
             page.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
             for theme in ("light", "dark"):
-                page.js(f"""const select = document.querySelector('select[aria-label=Theme]');
-                  select.value = {json.dumps(theme)}; select.dispatchEvent(new Event('change', {{bubbles: true}}));""")
+                pick_menu(page, "View", THEME_LABELS[theme])
                 check(f"resource settings fit at {width}×{height} in {theme}", page.js("""
                   const container = document.querySelector('.resource-settings');
                   return container.scrollWidth <= container.clientWidth + 1

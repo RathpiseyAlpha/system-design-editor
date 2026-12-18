@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from cdp import Page
+from menu_js import pick_menu
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4321/').rstrip('/') + '/'
 OUT = ROOT / 'artifacts/verification'
@@ -85,13 +86,13 @@ try:
     # Export and reopen a real diagram file via the Open picker.
     with tempfile.TemporaryDirectory(prefix='archboard-mixed-') as folder:
         p.call('Page.setDownloadBehavior', behavior='allow', downloadPath=folder)
-        p.js("document.querySelector('[aria-label=\"Save the file\"]').click();")
+        pick_menu(p, 'File', 'Download JSON')
         for _ in range(40):
             files=list(Path(folder).glob('*.archboard.json'))
             if files: break
             time.sleep(.15)
         check('saved JSON contains mixed technology metadata', bool(files) and next(n for n in json.loads(files[0].read_text(encoding='utf-8'))['nodes'] if n['id']=='n5')['technology'] == {'pack':'oss','product':'postgresql'})
-        value(p, '[aria-label="Export a picture"]', 'svg', True)
+        pick_menu(p, 'File', 'Export SVG picture')
         for _ in range(60):
             pictures=list(Path(folder).glob('*.svg'))
             if pictures: break

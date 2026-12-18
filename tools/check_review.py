@@ -8,6 +8,7 @@ import time
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from cdp import Page  # noqa: E402
+from menu_js import LOOK_LABELS, THEME_LABELS, pick_menu  # noqa: E402
 
 ARTIFACTS = HERE.parent / "artifacts" / "verification"
 URL = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4320/app/").rstrip("/")
@@ -60,7 +61,7 @@ def send_file(page, selector, name, content):
 
 
 def run(page, scenario):
-    send_file(page, 'input[accept=".json,application/json"]', "checkout.scenario.json", json.dumps(scenario))
+    send_file(page, 'input[aria-label="Open scenario file"]', "checkout.scenario.json", json.dumps(scenario))
     if not wait(lambda: read(page, f"document.querySelector('.scn-file b')?.textContent==={json.dumps(scenario['title'])}")):
         raise RuntimeError(read(page, "document.querySelector('.scn-errors')?.textContent") or "Scenario rejected")
     wait(lambda: read(page, "document.querySelector('.runbar .btn--primary')?.textContent.trim()==='Run'"))
@@ -242,9 +243,9 @@ with tempfile.TemporaryDirectory(prefix="archboard-review-") as temp:
         check("the HTML review carries the same pricing comparison flag", review and 'Priced items differ' in review.read_text(encoding="utf-8"))
 
         for look in ("drafting", "stress-lab", "transit-map"):
-            field(page, 'select[aria-label="Look"]', look)
+            pick_menu(page, "View", LOOK_LABELS[look])
             for theme in ("light", "dark"):
-                field(page, 'select[aria-label="Theme"]', theme)
+                pick_menu(page, "View", THEME_LABELS[theme])
                 page.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
                 click(page, ".sim-present-trigger")
                 ready(page, ".app--review")
@@ -257,7 +258,7 @@ with tempfile.TemporaryDirectory(prefix="archboard-review-") as temp:
                       changed and fitted == read(page, "document.querySelector('svg.iso > g').getAttribute('transform')"))
                 click(page, ".review-header button")
         click(page, 'button[aria-label="Design"]')
-        field(page, 'select[aria-label="New diagram"]', "compose")
+        pick_menu(page, "File", "Import Docker Compose…")
         check("the New menu opens the Compose preview", ready(page, ".compose-import[open]"))
         send_file(page, ".compose-import input[type=file]", "compose.yaml", "services: [invalid")
         check("invalid YAML gives a scoped error", ready(page, ".compose-import [role=alert]")

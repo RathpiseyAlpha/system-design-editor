@@ -3,9 +3,16 @@
 Start here for project status. `SPEC.md` defines scope and decisions; this file records completion, remaining work and
 verification. Read only the relevant spec section and source files when picking up a task.
 
-Last reviewed: **2026-12-18 (Asia/Phnom_Penh)**. Baseline: **`3fc073a` on `main`**, plus three deployment-hardening fixes
-(`/app`, `/signin`, `/embed` trailing-slash redirects and `/embed` CSP consistency in `apps/cloud/src/server.ts`; `/api/` and `/auth/` bypass in `apps/editor/offline.ts`; status icons on `Met`/`Not met` chips in `apps/editor/src/lab/LabPanel.tsx`).
-Local code, builds, simulation matrix, HTTP services, SQLite live backup, and all 14 headless Chrome E2E suites passed.
+Last reviewed: **2026-12-18 (Asia/Phnom_Penh)**. Baseline: **`f5cad57` on `main`**, plus Decision 58 UI redesign:
+bundled `Instrument Sans Variable` editorial landing page (`/`, `/signin/`) built on Archboard's existing 3-Look design
+tokens (leaving the isometric SVG renderer and Drafting / Stress Lab / Transit Map looks untouched) and a two-tier
+traditional desktop editor menu bar (`File`, `Edit`, `View`, `Arrange`, `Labs`, `Help` + focused tool strip with icon-only
+`Theme`, `Undo`, `Redo`, `Rotate view`, `Fit to screen`, direct `Notes` tab, and unobstructed canvas).
+TypeScript (`tsc`), all 250 Vitest unit tests (including `looks.test.ts` and `example.test.ts`), Vite production build,
+and all 14 headless Chrome browser E2E suites (`check_pages` 24/24, `check_cloud` 52/52, `check_editor` 57/57,
+`check_layout` 104/104, `check_quality` 54/54, `check_embed` 10/10, `check_learn` 53/53, `check_technologies` 41/41,
+`check_sim` 69/69, `check_sim_flows` 48/48, `check_sim_policies` 16/16, `check_resources` 29/29, `check_scaling` 17/17,
+`check_review` 36/36) passed.
 Docker daemon was offline on this host during the 2026-12-18 audit (Docker images were last verified 2026-11-22). Real
 provider OAuth, public deployment, release naming, and Labsite integration remain pending.
 

@@ -121,6 +121,8 @@ function useShortcuts() {
         return;
       }
       if (e.key === 'Escape' && s.connectFrom) { s.setConnectFrom(null); return; }
+      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); window.dispatchEvent(new Event('archboard:save-file')); return; }
+      if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); window.dispatchEvent(new Event('archboard:open-any')); return; }
       if (mod && e.key.toLowerCase() === 'z' && !typing(e.target)) { e.preventDefault(); if (e.shiftKey) s.redo(); else s.undo(); return; }
       if (mod && e.key.toLowerCase() === 'y' && !typing(e.target)) { e.preventDefault(); s.redo(); return; }
       if (typing(e.target) || mod || e.altKey) return;
@@ -128,6 +130,7 @@ function useShortcuts() {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && s.selected) { e.preventDefault(); s.remove([s.selected]); }
       else if (e.key.toLowerCase() === 'a') { e.preventDefault(); findService(); }
       else if (e.key.toLowerCase() === 'r') { e.preventDefault(); s.rotate(); }
+      else if (e.key === '0') { e.preventDefault(); window.dispatchEvent(new CustomEvent('archboard:zoom', { detail: 'fit' })); }
       else if (e.key.toLowerCase() === 'p') { e.preventDefault(); startPresenting(); }
     };
     window.addEventListener('keydown', onKey);

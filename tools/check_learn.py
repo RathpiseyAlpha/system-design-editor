@@ -87,10 +87,14 @@ try:
         p.goto(f"{HOST}/?editor={EMBED}", wait=4.0)
         wait(lambda: "loaded" in types())
         check("the editor says ready in learn mode and loads the host's challenge", (host_js("return window.log[0];") or {}).get("mode") == "learn" and "loaded" in types(), json.dumps(types()))
-        ui = fr("""return {panel: !!document.querySelector('.learn-panel'), title: document.querySelector('.learn-panel h2')?.textContent,
+        fr("const b = [...document.querySelectorAll('.menu-trigger')].find(x => x.textContent.trim() === 'File'); if (b) b.click();")
+        time.sleep(0.15)
+        ui = fr("""const items = [...document.querySelectorAll('.menu-dropdown .menu-lbl')].map(e => e.textContent.trim());
+                    const b = [...document.querySelectorAll('.menu-trigger')].find(x => x.textContent.trim() === 'File'); if (b) b.click();
+                    return {panel: !!document.querySelector('.learn-panel'), title: document.querySelector('.learn-panel h2')?.textContent,
                     brief: document.querySelector('.learn-brief strong')?.textContent, rules: document.querySelectorAll('.learn-panel .rules li').length,
                     palette: !!document.querySelector('.palette, .side--l'), inspector: !!document.querySelector('.side--r, .insp'),
-                    newBtn: !!document.querySelector('select[aria-label="New diagram"]'), open: !!document.querySelector('button[aria-label="Open a file"]')};""")
+                    newBtn: items.includes('Blank') || items.includes('Microservices'), open: items.includes('Open local JSON…') || items.includes('My diagrams…')};""")
         check("the brief, its checks and the editing tools are shown; New and Open are not", ui["panel"] and ui["title"] == "Keep the shop open when one failure zone fails" and ui["brief"] == "failure zone" and ui["rules"] == 5 and ui["palette"] and not ui["newBtn"] and not ui["open"], json.dumps(ui))
 
         fr("[...document.querySelectorAll('.learn-panel button')].find(b => b.textContent.trim() === 'Check').click();")

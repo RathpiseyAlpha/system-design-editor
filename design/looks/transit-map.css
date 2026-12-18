@@ -43,6 +43,8 @@
   --font-prose: "Overpass", "Segoe UI", system-ui, sans-serif;   /* long text */
   --font-code: "Overpass Mono", ui-monospace, "Cascadia Mono", monospace;   /* code */
   --font-display: "Overpass", "Segoe UI", sans-serif;   /* headings, station names */
+  --font-landing-display: var(--font-display);
+  --font-landing-ui: var(--font-prose);
   --t-h3: 800 16px/22px var(--font-display);
   --t-h2: 800 24px/30px var(--font-display);
   --t-h1: 800 34px/40px var(--font-display);

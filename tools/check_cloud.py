@@ -17,6 +17,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from qa_look import LOOK, open_page  # noqa: E402
 from a11y_js import PAGE_CONTRAST  # noqa: E402
+from menu_js import THEME_LABELS, pick_menu  # noqa: E402
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4320/app/"
 AXE = (ROOT / "node_modules" / "axe-core" / "axe.min.js").read_text(encoding="utf-8")
@@ -129,7 +130,7 @@ try:
           p.js("return document.querySelector('input.doc-title').value;") == "Dara shop v2" and chip(p) == "Saved online", chip(p))
 
     # My diagrams.
-    p.js("document.querySelector('button[aria-label=Open]').click();")
+    pick_menu(p, "File", "My diagrams…")
     wait(p, "return document.querySelectorAll('.doc-list li').length === 1;")
     d = p.js("return {open: document.querySelector('dialog.modal')?.open, title: document.querySelector('#modal-title')?.textContent, rows: [...document.querySelectorAll('.doc-list li')].map(li => li.textContent), focus: !!document.activeElement.closest('dialog')};")
     check("Open lists the online diagrams in a dialog, the one on screen marked", d["open"] and d["title"] == "My diagrams" and "On screen" in d["rows"][0] and d["focus"], json.dumps(d))
@@ -153,7 +154,7 @@ try:
     got = api(p, "GET", f"/api/diagrams/{doc_id}")["body"]
     check("Keep this one: this version replaces the other, knowingly", got["diagram"]["title"] == "Changed here" and got["version"] == cur["version"] + 2, json.dumps({"t": got["diagram"]["title"], "v": got["version"]}))
 
-    pick(p, "New diagram", "serverless-api")
+    pick_menu(p, "File", "Serverless API")
     time.sleep(2.0)
     rows = (api(p, "GET", "/api/diagrams")["body"] or {}).get("diagrams", [])
     check("New starts another online diagram; the first is untouched", len(rows) == 2 and any(x["title"] == "Changed here" for x in rows), json.dumps([x["title"] for x in rows]))
@@ -202,7 +203,7 @@ try:
     p.js("localStorage.setItem('archboard:theme','dark');")
     p.goto(URL, wait=3.0)
     axe(p, "signed in, dark")
-    p.js("document.querySelector('button[aria-label=Open]').click();")
+    pick_menu(p, "File", "My diagrams…")
     wait(p, "return !!document.querySelector('.modal-empty, .doc-list');")
     axe(p, "My diagrams dialog, dark")
     p.shot(str(ROOT / "cloud-check-dark.png"))
@@ -237,7 +238,7 @@ for w, h in ((1280, 720), (1366, 768), (1536, 864), (1920, 1080)):
         p.goto(URL, wait=2.0)
         signed = sign_in(p, "Dara")
         for theme in ("light", "dark"):
-            pick(p, "Theme", theme)
+            pick_menu(p, "View", THEME_LABELS[theme])
             tag = f"{w}x{h} {LOOK or 'default'} {theme}"
             look_matches = not LOOK or p.js("return document.documentElement.dataset.look || 'drafting';") == LOOK
             m = fits(p)

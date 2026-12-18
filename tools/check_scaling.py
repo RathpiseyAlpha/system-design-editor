@@ -8,6 +8,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from cdp import Page  # noqa: E402
+from menu_js import LOOK_LABELS, THEME_LABELS, pick_menu  # noqa: E402
 
 artifacts = ROOT / "artifacts" / "verification"
 artifacts.mkdir(parents=True, exist_ok=True)
@@ -113,8 +114,8 @@ try:
     p.js("""document.querySelector('[aria-label="Flat view"]').click();""")
     seek(39)
     check("vertical capacity state is also visible in flat view", frame()["size"] == 3 and p.js("return !!document.querySelector('[data-block=n3].flat');"))
-    set_value('select[aria-label="Look"]', "transit-map", select=True)
-    set_value('select[aria-label="Theme"]', "light", select=True)
+    pick_menu(p, "View", LOOK_LABELS["transit-map"])
+    pick_menu(p, "View", THEME_LABELS["light"])
     check("changing look and theme preserves the paused capacity state", wait(lambda: p.js(
         "return document.documentElement.dataset.look === 'transit-map' && document.documentElement.dataset.theme === 'light';")) and frame()["size"] == 3)
     check("the saved diagram stores scaling mode and warm-up with its original topology", wait(lambda: p.js(

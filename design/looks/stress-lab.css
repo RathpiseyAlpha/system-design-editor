@@ -43,6 +43,8 @@
   --font-prose: "Barlow", "Segoe UI", system-ui, sans-serif;   /* long text */
   --font-code: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;   /* code */
   --font-display: "Barlow Condensed", "Barlow", sans-serif;   /* headings, block names */
+  --font-landing-display: var(--font-display);
+  --font-landing-ui: var(--font-prose);
   --t-h3: 700 18px/22px var(--font-display);
   --t-h2: 700 26px/30px var(--font-display);
   --t-h1: 700 36px/40px var(--font-display);
