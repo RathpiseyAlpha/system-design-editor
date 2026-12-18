@@ -47,8 +47,12 @@ app.use('*', async (c, next) => {
   await next();
   const p = c.req.path;
   c.header('Cache-Control', /\/assets\/.+-[A-Za-z0-9_-]{8,}\./.test(p) ? 'public, max-age=31536000, immutable' : 'no-cache');
-  if (!p.startsWith('/embed/')) c.header('Content-Security-Policy', "frame-ancestors 'none'");
+  if (p !== '/embed' && !p.startsWith('/embed/')) c.header('Content-Security-Policy', "frame-ancestors 'none'");
 });
+// Canonical trailing slashes for the nested HTML entry points so relative assets and /embed/ CSP rules always match.
+app.get('/app', (c) => c.redirect(`/app/${new URL(c.req.url).search}`, 308));
+app.get('/signin', (c) => c.redirect(`/signin/${new URL(c.req.url).search}`, 308));
+app.get('/embed', (c) => c.redirect(`/embed/${new URL(c.req.url).search}`, 308));
 app.use('*', serveStatic({ root, rewriteRequestPath: (p) => p }));
 app.notFound((c) => c.json({ error: 'not-found' }, 404));
 

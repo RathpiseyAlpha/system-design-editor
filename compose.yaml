@@ -1,0 +1,38 @@
+# Production Docker Compose for Ubuntu Server behind Cloudflare Tunnel (or any HTTPS reverse proxy).
+# Setup:
+#   1. Fetch official AWS icons (gitignored):
+#        docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work python:3.12-alpine python -I tools/fetch_icons.py
+#   2. Copy .env.sample to .env (chmod 600 .env) and fill in PUBLIC_URL and OAuth credentials.
+#   3. Start the cloud service (editor + accounts):
+#        docker compose up -d --build
+#   4. Point Cloudflare Tunnel at http://127.0.0.1:8788 (or archboard-cloud:8788 if cloudflared shares a Docker network).
+#   5. Optional: start the internal checker service too (for labsite server-side grading):
+#        docker compose --profile checker up -d --build
+
+services:
+  cloud:
+    build:
+      context: .
+      dockerfile: apps/cloud/Dockerfile
+    container_name: archboard-cloud
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${CLOUD_PORT:-8788}:8788"
+    volumes:
+      - archboard-data:/app/data
+
+  # Stateless server-side grading service (SPEC section 8.2). Keep internal only — do not publish port 8787 publicly.
+  checker:
+    profiles: ["checker"]
+    build:
+      context: .
+      dockerfile: apps/checker/Dockerfile
+    container_name: archboard-checker
+    restart: unless-stopped
+    env_file: .env
+    expose:
+      - "8787"
+
+volumes:
+  archboard-data:

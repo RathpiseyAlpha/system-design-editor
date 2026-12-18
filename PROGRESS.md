@@ -3,9 +3,11 @@
 Start here for project status. `SPEC.md` defines scope and decisions; this file records completion, remaining work and
 verification. Read only the relevant spec section and source files when picking up a task.
 
-Last reviewed: **2026-11-22 (Asia/Phnom_Penh)**. Baseline: **`6548529` on `main`**, before the current uncommitted implementation changes.
-Local implementation and verification are recorded below. Both Docker images and backup restore passed locally. Real
-provider OAuth, public deployment and application-team usability remain unverified.
+Last reviewed: **2026-12-18 (Asia/Phnom_Penh)**. Baseline: **`3fc073a` on `main`**, plus three deployment-hardening fixes
+(`/app`, `/signin`, `/embed` trailing-slash redirects and `/embed` CSP consistency in `apps/cloud/src/server.ts`; `/api/` and `/auth/` bypass in `apps/editor/offline.ts`; status icons on `Met`/`Not met` chips in `apps/editor/src/lab/LabPanel.tsx`).
+Local code, builds, simulation matrix, HTTP services, SQLite live backup, and all 14 headless Chrome E2E suites passed.
+Docker daemon was offline on this host during the 2026-12-18 audit (Docker images were last verified 2026-11-22). Real
+provider OAuth, public deployment, release naming, and Labsite integration remain pending.
 
 **Latest simulation audit (2026-11-22):** `sim-10` meets all 42 existing executable application-team probes when explicit flow
 settings are used where appropriate. See [the application-team audit](docs/simulation-product-audit.md) for what the
@@ -242,6 +244,7 @@ This review found no Archboard integration in labsite's routes, web, templates o
 
 | Date | Check | Result / limitation |
 |---|---|---|
+| 2026-12-18 | Full module & deployment readiness audit (after hardening fixes) | PASS: `tsc` exit 0; 250/250 Vitest unit tests (27 files); editor/cloud/checker production builds (33 AWS + 29 OSS icons bundled); `audit_simulation.mjs` (3,675 pairs, 0 invariant failures, 113 template runs, 42/42 probes); `check_checker.py` 10/10; `backup.mjs` live snapshot + `PRAGMA quick_check` + overwrite refusal (`EEXIST`); cloud route/header probe (`308` redirects + CSP). Headless Chrome E2E on isolated port 4321: `check_cloud.py` 52/52, `check_pages.py` 24/24, `check_editor.py` 53/53, `check_embed.py` 10/10, `check_learn.py` 53/53 (via `localhost`), `check_technologies.py` 41/41, `check_sim.py` 69/69, `check_sim_flows.py` 48/48, `check_sim_policies.py` 16/16, `check_resources.py` 29/29, `check_scaling.py` 17/17, `check_review.py` 36/36, `check_layout.py` 104/104, `check_quality.py` 54/54 (460 ms first paint, 301 ms draw, 16.7 ms p95 150-block pan/zoom, 0 WCAG 2.2 AA violations, offline pass). Post-fix regression rerun: `check_cloud.py` 52/52, `check_embed.py` 10/10, `check_quality.py --ui-only` 47/47. Limitations: Docker daemon offline during this run; Playwright Firefox/WebKit lab script, real GitHub/Google OAuth, public HTTPS deployment, release name, and Labsite integration not run. |
 | 2026-11-22 | Standalone labs and local release rehearsal | PASS: 250 unit tests, editor typecheck and production build, 13 Firefox/WebKit workflow checks (including iPhone touch emulation), 69 simulator checks, 36 architecture-review checks and 10 embed checks. Both Docker images built. Runtime checks verified locked scoring, API authorization, authenticated diagram save, SQLite backup, restart, restore and locally trusted HTTPS. See `lab-*.log` and `release-*.log`. |
 | 2026-11-22 | Architecture review and local Compose import (decision 56) | PASS: editor typecheck and production build, 245 unit tests, 36/36 review browser checks, and 69/69 simulator regression checks. The checkout review matches the original run and opens offline with no account. The importer validates a four-service draft and requires confirmed simulation connections. See `architecture-review-*.log` and the corresponding screenshots in `artifacts/verification/`. |
 | 2026-11-22 | 150-block design canvas and first paint after architecture review | PASS: 7/7 per look, 21/21 total on localhost. Drafting p95 pan/zoom 16.7/16.8 ms, Stress Lab 16.8/33.3 ms, Transit Map 16.8/16.7 ms. See `review-final-*.log`. |

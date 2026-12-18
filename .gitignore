@@ -5,6 +5,7 @@ coverage/
 *.log
 .env
 .env.*
+!.env.sample
 .DS_Store
 Thumbs.db
 .claude/settings.local.json

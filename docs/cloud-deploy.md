@@ -43,7 +43,8 @@ docker run -d --name archboard-cloud --restart unless-stopped \
   archboard-cloud
 ```
 
-Your HTTPS proxy forwards the address to `127.0.0.1:8788`. All diagrams live in `archboard-data:/app/data/archboard.db`.
+Your HTTPS proxy (or Cloudflare Tunnel) forwards the address to `127.0.0.1:8788`. All diagrams live in `archboard-data:/app/data/archboard.db`.
+A ready-to-use `compose.yaml` and `.env.sample` are included at the repository root (run `python3 -I tools/fetch_icons.py` before building so AWS icons are bundled, copy `.env.sample` to `.env`, then run `docker compose up -d --build`).
 
 ## Backup and restore
 

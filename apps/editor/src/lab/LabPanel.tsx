@@ -47,7 +47,9 @@ export function LabPanel({ readOnly = false }: { readOnly?: boolean }) {
       {lab.checks.map((check) => {
         const row = rows.get(check.id);
         return <li key={check.id} className={row && !row.pass ? 'fail' : undefined}>
-          <span className={row ? `chip chip--${row.pass ? 'ok' : 'warn'}` : 'chip'}>{row ? row.pass ? 'Met' : 'Not met' : `${check.points} pt`}</span>
+          <span className={row ? `chip chip--${row.pass ? 'ok' : 'warn'}` : 'chip'}>
+            {row ? <><Icon name={row.pass ? 'check' : 'alert'} />{row.pass ? 'Met' : 'Not met'}</> : `${check.points} pt`}
+          </span>
           <span>{check.text}{row && <small>{row.message}</small>}</span>
         </li>;
       })}
