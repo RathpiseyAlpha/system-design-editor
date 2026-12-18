@@ -665,7 +665,7 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   The source code uses MIT. Third-party assets keep their existing terms.
 - **58 - Landing monograph typography and traditional editor menu bar:** The landing page (`/`) uses bundled
   `Instrument Sans` (variable width/weight) for display headings, navigation and body copy while reserving
-  `JetBrains Mono` for code, CAD axes and telemetry; the isometric diagram renderer and all three Looks (`Drafting`,
+  `JetBrains Mono` for code, specs and telemetry; the isometric diagram renderer and all three Looks (`Drafting`,
   `Stress lab`, `Transit map`) remain intact. The editor top bar uses a two-tier desktop menu bar (`File`, `Edit`,
   `View`, `Arrange`, `Labs`, `Help`) plus a focused tool strip with icon-only universal actions (`Theme`, `Undo`,
   `Redo`, `Rotate view`, `Fit to screen`) and promotes `Notes` alongside `Canvas`, `Split` and `Code`.

@@ -409,21 +409,6 @@ function Home() {
             </div>
 
             <figure className="hero-plate">
-              <div className="axis-top" aria-hidden="true">
-                <span>A</span>
-                <span>B</span>
-                <span>C</span>
-                <span>D</span>
-                <span>E</span>
-                <span>F</span>
-              </div>
-              <div className="axis-left" aria-hidden="true">
-                <span>1</span>
-                <span>2</span>
-                <span>3</span>
-                <span>4</span>
-                <span>5</span>
-              </div>
               <div className="hero-canvas">
                 <DiagramPreview />
               </div>
