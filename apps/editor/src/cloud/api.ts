@@ -4,8 +4,22 @@
 import type { Diagram } from '@archboard/engine';
 import { siteUrl } from '../site.ts';
 
-export interface CloudUser { id: string; name: string }
-export interface Me { user: CloudUser | null; providers: { id: string; name: string }[]; dev: boolean }
+export interface CloudUser {
+  id: string;
+  name: string;
+  /** App accounts (decision 59): the username, when the account has a password. */
+  username?: string | null;
+  /** The providers that sign in to this account (github, google, dev). */
+  linked?: string[];
+  /** Signed in with a linked provider moments ago: a new password needs no current one. */
+  fresh?: boolean;
+}
+/** App accounts: whether usernames and passwords are on, and who may create an account. */
+export interface Accounts { passwords: boolean; signUp: 'open' | 'code' | 'off' }
+export interface Me { user: CloudUser | null; providers: { id: string; name: string }[]; dev: boolean; accounts?: Accounts }
+
+/** Whether this service offers any way to sign in: a provider, test accounts or app accounts. */
+export const canSignIn = (m: Me | null | undefined) => !!m && (m.providers.length > 0 || m.dev || !!m.accounts?.passwords);
 export interface Row { id: string; title: string; version: number; updated: number; created: number; bytes: number }
 export interface Doc { id: string; title: string; version: number; updated: number; diagram: Diagram }
 
@@ -45,6 +59,15 @@ export async function me(): Promise<Me | null> {
 }
 
 export const devSignIn = (name: string) => call<{ user: CloudUser }>('POST', 'auth/dev', { name });
+export const passwordSignIn = (username: string, password: string) => call<{ user: CloudUser }>('POST', 'auth/password/sign-in', { username, password });
+export const passwordSignUp = (username: string, password: string, code?: string) =>
+  call<{ user: CloudUser }>('POST', 'auth/password/sign-up', code === undefined ? { username, password } : { username, password, code });
+export const passwordReset = (username: string, code: string, password: string) => call<{ user: CloudUser }>('POST', 'auth/password/reset', { username, code, password });
+export const setPassword = (body: { password: string; current?: string; username?: string }) => call<{ user: CloudUser }>('PUT', 'api/me/password', body);
+/** Start linking a provider: the address to send the browser to (test accounts link at once, by name). */
+export const linkStart = (provider: string) => call<{ url: string }>('POST', `api/me/links/${encodeURIComponent(provider)}`, {});
+export const linkDev = (name: string) => call<{ linked: string }>('POST', 'api/me/links/dev', { name });
+export const unlink = (provider: string) => call<void>('DELETE', `api/me/links/${encodeURIComponent(provider)}`);
 export const signOut = () => call<void>('POST', 'api/sign-out');
 export const deleteAccount = () => call<void>('DELETE', 'api/me');
 export const list = () => call<{ diagrams: Row[]; max: number }>('GET', 'api/diagrams');

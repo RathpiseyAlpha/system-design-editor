@@ -1,10 +1,10 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles/fonts.ts';
 import '../styles/app.css';
 import './pages.css';
 import { TEMPLATES, emptyDiagram } from '@archboard/engine';
-import { me, devSignIn, signInUrl, type Me } from '../cloud/api.ts';
+import { canSignIn as offersSignIn, me, devSignIn, passwordReset, passwordSignIn, passwordSignUp, signInUrl, type Me } from '../cloud/api.ts';
 import { show, type PackId, type Shown } from '../catalog/packs.ts';
 import { applyLook, LOOK_KEY, type Look } from '../state/store.ts';
 import { Mark } from '../ui/Brand.tsx';
@@ -292,7 +292,7 @@ function TemplateSchematic({ id }: { id: string }) {
 }
 
 function Header({ account, signin = false }: { account: Me | null | undefined; signin?: boolean }) {
-  const canSignIn = !!account && (!!account.providers.length || account.dev);
+  const canSignIn = offersSignIn(account);
   return (
     <header className="home-top">
       <div className="home-wrap home-top-inner">
@@ -342,7 +342,7 @@ function Header({ account, signin = false }: { account: Me | null | undefined; s
 
 function Home() {
   const account = useAccount();
-  const canSignIn = !!account && (!!account.providers.length || account.dev);
+  const canSignIn = offersSignIn(account);
   const [activeLook, setActiveLook] = useState<Look>(readInitialLook);
 
   const chooseLook = (next: Look) => {
@@ -400,10 +400,10 @@ function Home() {
                 ) : canSignIn ? (
                   <>
                     Free, MIT open source, and offline-capable. Diagrams stay in your browser unless you{' '}
-                    <a href={siteUrl('signin/')}>sign in</a> with GitHub or Google.
+                    <a href={siteUrl('signin/')}>sign in</a>.
                   </>
                 ) : (
-                  'Free, MIT open source, and offline-capable. Diagrams stay in your browser unless you sign in with GitHub or Google.'
+                  'Free, MIT open source, and offline-capable. Diagrams stay in your browser.'
                 )}
               </p>
             </div>
@@ -827,25 +827,67 @@ function Home() {
   );
 }
 
+type AuthView = 'in' | 'up' | 'reset';
+
+/** A labelled input of the sign-in forms. */
+function AuthField({ id, label, hint, ...input }: { id: string; label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className="auth-field">
+      <label htmlFor={id}>{label}</label>
+      <input className="input" id={id} name={id.replace(/^auth-/, '')} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
+    </div>
+  );
+}
+
 function SignIn() {
   const account = useAccount();
+  const query = new URLSearchParams(location.search).get('signin');
   const [error, setError] = useState(
-    new URLSearchParams(location.search).get('signin') === 'failed'
+    query === 'failed'
       ? 'Signing in did not finish. Try again; your diagram is still in this browser.'
-      : '',
+      : query === 'no-account'
+        ? 'No account here uses that sign-in yet. Create an account first, then link it from the account menu in the editor.'
+        : '',
   );
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<AuthView>(query === 'no-account' ? 'up' : 'in');
   useEffect(() => {
     if (account?.user) location.replace(siteUrl('app/'));
   }, [account]);
+  const passwords = !!account?.accounts?.passwords;
+  const needsCode = account?.accounts?.signUp === 'code';
+  const providers = account?.providers ?? [];
+  const nothing = !offersSignIn(account);
+  const choose = (v: AuthView) => { setView(v); setError(''); };
+  const submit = (work: (f: FormData) => Promise<{ ok: true } | { ok: false; message: string }>) => async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const r = await work(new FormData(e.currentTarget));
+    if (r.ok) location.replace(siteUrl('app/?signin=ok'));
+    else {
+      setError(r.message);
+      setBusy(false);
+    }
+  };
+  const field = (f: FormData, k: string) => String(f.get(k) ?? '');
   return (
     <div className="auth">
       <Header account={account} signin />
       <main className="auth-main" id="main">
         <div className="auth-card-wrap">
           <div className="auth-card">
-            <h1>Sign in</h1>
-            <p className="sub">New here? Your first sign-in creates your account. No password to remember.</p>
+            <h1>{view === 'up' ? 'Create an account' : view === 'reset' ? 'Reset your password' : 'Sign in'}</h1>
+            <p className="sub">
+              {!passwords
+                ? 'New here? Your first sign-in creates your account. No password to remember.'
+                : view === 'up'
+                  ? 'Choose a username and a password. You can link GitHub or Google to it later.'
+                  : view === 'reset'
+                    ? 'With the one-time code from the person who runs this site.'
+                    : 'With your username, or with an account you linked.'}
+            </p>
             {error && (
               <div className="auth-error" role="alert">
                 <Icon name="alert" />
@@ -856,33 +898,72 @@ function SignIn() {
               <p role="status">Checking sign-in options…</p>
             ) : (
               <>
-                <div className="providers">
-                  {account?.providers.map((p) => (
-                    <a key={p.id} className="btn btn--provider" href={signInUrl(p.id)}>
-                      {PROVIDER_MARKS[p.id] && (
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d={PROVIDER_MARKS[p.id]} />
-                        </svg>
-                      )}
-                      Continue with {p.name}
-                    </a>
-                  ))}
-                </div>
-                {account?.dev && (
+                {passwords && view !== 'reset' && (
+                  <div className="seg auth-switch" role="group" aria-label="Sign in or create an account">
+                    <button type="button" aria-pressed={view === 'in'} onClick={() => choose('in')}>Sign in</button>
+                    <button type="button" aria-pressed={view === 'up'} onClick={() => choose('up')}>Create account</button>
+                  </div>
+                )}
+                {passwords && view === 'in' && (
+                  <form className="auth-form" aria-label="Sign in with a username" onSubmit={submit(async (f) => {
+                    const r = await passwordSignIn(field(f, 'username'), field(f, 'password'));
+                    return r.ok ? { ok: true } : r;
+                  })}>
+                    <AuthField id="auth-username" label="Username" autoComplete="username" required maxLength={32} disabled={busy} />
+                    <AuthField id="auth-password" label="Password" type="password" autoComplete="current-password" required maxLength={200} disabled={busy} />
+                    <button className="btn btn--accent btn--provider" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+                    <button className="link-btn" type="button" onClick={() => choose('reset')}>Forgot your password?</button>
+                  </form>
+                )}
+                {passwords && view === 'up' && (
+                  <form className="auth-form" aria-label="Create an account" onSubmit={submit(async (f) => {
+                    const r = await passwordSignUp(field(f, 'username'), field(f, 'password'), needsCode ? field(f, 'code') : undefined);
+                    return r.ok ? { ok: true } : r;
+                  })}>
+                    <AuthField id="auth-username" label="Username" autoComplete="username" required minLength={3} maxLength={32}
+                      pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" hint="3 to 32 letters, digits, dots, hyphens or underscores." disabled={busy} />
+                    <AuthField id="auth-password" label="Password" type="password" autoComplete="new-password" required minLength={10} maxLength={200}
+                      hint="At least 10 characters. A few words are easier to remember than symbols." disabled={busy} />
+                    {needsCode && <AuthField id="auth-code" label="Sign-up code" autoComplete="off" required maxLength={200} hint="Ask the person who runs this site." disabled={busy} />}
+                    <button className="btn btn--accent btn--provider" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
+                  </form>
+                )}
+                {passwords && view === 'reset' && (
+                  <form className="auth-form" aria-label="Reset your password" onSubmit={submit(async (f) => {
+                    const r = await passwordReset(field(f, 'username'), field(f, 'code'), field(f, 'password'));
+                    return r.ok ? { ok: true } : r;
+                  })}>
+                    <p className="auth-note">Ask the person who runs this site for a one-time reset code. If you linked GitHub or Google, sign in with it instead and set a new password from the account menu.</p>
+                    <AuthField id="auth-username" label="Username" autoComplete="username" required maxLength={32} disabled={busy} />
+                    <AuthField id="auth-code" label="Reset code" autoComplete="one-time-code" required maxLength={64} placeholder="XXXX-XXXX-XXXX" disabled={busy} />
+                    <AuthField id="auth-password" label="New password" type="password" autoComplete="new-password" required minLength={10} maxLength={200}
+                      hint="At least 10 characters." disabled={busy} />
+                    <button className="btn btn--accent btn--provider" disabled={busy}>{busy ? 'Saving…' : 'Set new password'}</button>
+                    <button className="link-btn" type="button" onClick={() => choose('in')}>Back to sign in</button>
+                  </form>
+                )}
+                {passwords && view !== 'reset' && (providers.length > 0 || account?.dev) && <p className="auth-or"><span>or</span></p>}
+                {view !== 'reset' && (
+                  <div className="providers">
+                    {providers.map((p) => (
+                      <a key={p.id} className="btn btn--provider" href={signInUrl(p.id)}>
+                        {PROVIDER_MARKS[p.id] && (
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d={PROVIDER_MARKS[p.id]} />
+                          </svg>
+                        )}
+                        Continue with {p.name}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {account?.dev && view !== 'reset' && (
                   <form
                     className="local-signin"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      setBusy(true);
-                      setError('');
-                      const name = String(new FormData(e.currentTarget).get('name') ?? '').trim();
-                      const r = await devSignIn(name);
-                      if (r.ok) location.replace(siteUrl('app/?signin=ok'));
-                      else {
-                        setError(r.message);
-                        setBusy(false);
-                      }
-                    }}
+                    onSubmit={submit(async (f) => {
+                      const r = await devSignIn(field(f, 'name').trim());
+                      return r.ok ? { ok: true } : r;
+                    })}
                   >
                     <label htmlFor="test-name">Local test account</label>
                     <input
@@ -901,7 +982,7 @@ function SignIn() {
                     <small>For this computer’s local preview. Any name opens a test account.</small>
                   </form>
                 )}
-                {(!account || (!account.providers.length && !account.dev)) && (
+                {nothing && (
                   <p className="signin-unavailable" role="status">
                     Online sign-in is not enabled on this version. You can still draw and save files without an account.
                   </p>
@@ -915,7 +996,9 @@ function SignIn() {
             <div className="keep">
               <h2>What we keep</h2>
               <p>
-                Your provider’s account number, your display name and your diagrams. No email address or password.
+                {passwords
+                  ? 'Your username and a one-way hash of your password (never the password itself), the account number of each provider you link, a display name and your diagrams. No email address.'
+                  : 'Your provider’s account number, your display name and your diagrams. No email address or password.'}{' '}
                 Delete your account and its diagrams from the account menu, any time.
               </p>
             </div>

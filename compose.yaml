@@ -2,7 +2,8 @@
 # Setup:
 #   1. Fetch official AWS icons (gitignored):
 #        docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work python:3.12-alpine python -I tools/fetch_icons.py
-#   2. Copy .env.sample to .env (chmod 600 .env) and fill in PUBLIC_URL and OAuth credentials.
+#   2. Copy .env.sample to .env (chmod 600 .env) and fill in PUBLIC_URL, the app-account settings (sign-up code)
+#      and, when you have them, the OAuth credentials.
 #   3. Start the cloud service (editor + accounts):
 #        docker compose up -d --build
 #   4. Point Cloudflare Tunnel at http://127.0.0.1:8788 (or archboard-cloud:8788 if cloudflared shares a Docker network).

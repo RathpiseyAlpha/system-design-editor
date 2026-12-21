@@ -16,6 +16,14 @@ and all 14 headless Chrome browser E2E suites (`check_pages` 24/24, `check_cloud
 Docker daemon was offline on this host during the 2026-12-18 audit (Docker images were last verified 2026-11-22). Real
 provider OAuth, public deployment, release naming, and Labsite integration remain pending.
 
+**App accounts (2026-12-21, decision 59, branch `app-accounts`, not merged or deployed):** a student can create an
+account with a username and a password (no GitHub or Google needed) and later link GitHub and Google to it from the
+account menu (**Sign-in methods…**); any linked way signs in to the same account. Sign-up can need a code
+(`ARCHBOARD_SIGNUP_CODE`); a forgotten password is reset with the instructor's one-time code (`dist/reset-password.js`)
+or through a linked provider. Schema 2 moves existing sign-ins into `identities`. Verified locally: `tsc`, 270/270
+Vitest tests, editor and cloud builds, `check_cloud` 168/168 and `check_pages` 24/24. Real OAuth linking is
+unverified (no OAuth app yet).
+
 **Latest simulation audit (2026-11-22):** `sim-10` meets all 42 existing executable application-team probes when explicit flow
 settings are used where appropriate. See [the application-team audit](docs/simulation-product-audit.md) for what the
 probes exercise and the model's limits.
@@ -32,7 +40,7 @@ probes exercise and the model's limits.
 | M4 / v3: simulator | Built: concurrent named flows, request policies, narrated Step, scaling, mixed-provider calibration and resource costs | `packages/engine/src/sim.ts`, `apps/editor/src/sim/`; SPEC section 13 and decisions 47–55 |
 | Architecture reviews | Built locally. Application-team review pending. | Present run, offline HTML review, Compose import. See decision 56. |
 | M5 / v4: simulation labs | Standalone lab and authoritative checker built. Classroom gate deferred. | SPEC section 14, `packages/engine/src/lab.ts`, `challenges/labs/` |
-| Accounts and online saving | Implemented; production activation pending | `apps/cloud/`, `apps/editor/src/cloud/`, `docs/cloud-deploy.md` |
+| Accounts and online saving | Implemented, plus app accounts with linked GitHub/Google (decision 59, branch `app-accounts`); production activation pending | `apps/cloud/`, `apps/editor/src/cloud/`, `docs/cloud-deploy.md` |
 | Home and sign-in pages | Built | `/`, `/signin/`, `/app/`; `apps/editor/src/pages/` |
 | Looks (decisions 46 and 48) | Built: Drafting, Stress Lab and Transit Map, each with light/dark and switching in the editor | `design/looks/`, `design/design-system.html`, `ui/TopBar.tsx`, `canvas/parts.tsx` |
 | Public release | Pending | Real provider login, hosting, licence and name decisions below |
@@ -52,6 +60,9 @@ only the checks in the verification table below were rerun for this review.
   display, results/verdict and per-block capacity settings.
 - [x] Cloud service and editor sync: provider integration code, online diagrams, conflicts, offline buffering, sign-out
   cleanup and account deletion. Real provider login is still unverified.
+- [x] App accounts (decision 59): username and password (scrypt), sign-up code, rate limits per username and address,
+  linking and unlinking providers (never the last way in), the instructor's reset code, a linked provider replacing a
+  forgotten password, schema 2 migration. Checked with test accounts standing in for GitHub and Google.
 
 ## Remaining work
 
@@ -208,6 +219,9 @@ Start: SPEC section 14, `packages/engine/src/index.ts`, `apps/checker/src/app.ts
 
 - [ ] Choose the HTTPS address and configure a real GitHub OAuth app; Google is optional. Verify real sign-in and return
   to the editor. Local test-account checks do not prove provider login works.
+- [ ] Instructor: merge branch `app-accounts`, back up the live database (the first start moves it to schema 2), set
+  `ARCHBOARD_PASSWORDS=1`, `ARCHBOARD_SIGNUP_CODE` and `ARCHBOARD_CLIENT_IP_HEADER=CF-Connecting-IP` in `.env`, rebuild
+  and restart. Then verify sign-up on the live address and, once an OAuth app exists, linking GitHub to an app account.
 - [x] Build both Docker images and verify cloud restart, SQLite backup and restore, and authenticated writes behind
   a localhost HTTPS reverse proxy, using disposable data.
 - [x] Add the MIT licence for Archboard's source code and preserve third-party asset terms.
@@ -251,6 +265,7 @@ This review found no Archboard integration in labsite's routes, web, templates o
 
 | Date | Check | Result / limitation |
 |---|---|---|
+| 2026-12-21 | App accounts (decision 59), branch `app-accounts` | PASS: `tsc` exit 0; 270/270 Vitest tests (28 files; 20 new in `apps/cloud/src/accounts.test.ts`: scrypt, password rules, schema 1 to 2 migration, sign-up/sign-in/same answer for unknown user, sign-up code, limits per username and address, link/unlink/taken/other/last way, fresh provider reset, reset code, delete cascade, no secrets logged); editor and cloud builds. On a fresh local service (port 4331, `ARCHBOARD_PASSWORDS=1`, sign-up code): `check_cloud.py` 168/168 (app accounts in light and dark at 1280×720 and 1920×1080: sign up, wrong code, sign in, wrong password = unknown user, rate limit, link/unlink with test accounts, last way, taken, add a password, reset code, delete; password fields hidden when off), `check_pages.py` 24/24. Not run: real GitHub/Google linking, Docker image, other browser suites (no editor canvas code changed). |
 | 2026-12-18 | Full module & deployment readiness audit (after hardening fixes) | PASS: `tsc` exit 0; 250/250 Vitest unit tests (27 files); editor/cloud/checker production builds (33 AWS + 29 OSS icons bundled); `audit_simulation.mjs` (3,675 pairs, 0 invariant failures, 113 template runs, 42/42 probes); `check_checker.py` 10/10; `backup.mjs` live snapshot + `PRAGMA quick_check` + overwrite refusal (`EEXIST`); cloud route/header probe (`308` redirects + CSP). Headless Chrome E2E on isolated port 4321: `check_cloud.py` 52/52, `check_pages.py` 24/24, `check_editor.py` 53/53, `check_embed.py` 10/10, `check_learn.py` 53/53 (via `localhost`), `check_technologies.py` 41/41, `check_sim.py` 69/69, `check_sim_flows.py` 48/48, `check_sim_policies.py` 16/16, `check_resources.py` 29/29, `check_scaling.py` 17/17, `check_review.py` 36/36, `check_layout.py` 104/104, `check_quality.py` 54/54 (460 ms first paint, 301 ms draw, 16.7 ms p95 150-block pan/zoom, 0 WCAG 2.2 AA violations, offline pass). Post-fix regression rerun: `check_cloud.py` 52/52, `check_embed.py` 10/10, `check_quality.py --ui-only` 47/47. Limitations: Docker daemon offline during this run; Playwright Firefox/WebKit lab script, real GitHub/Google OAuth, public HTTPS deployment, release name, and Labsite integration not run. |
 | 2026-11-22 | Standalone labs and local release rehearsal | PASS: 250 unit tests, editor typecheck and production build, 13 Firefox/WebKit workflow checks (including iPhone touch emulation), 69 simulator checks, 36 architecture-review checks and 10 embed checks. Both Docker images built. Runtime checks verified locked scoring, API authorization, authenticated diagram save, SQLite backup, restart, restore and locally trusted HTTPS. See `lab-*.log` and `release-*.log`. |
 | 2026-11-22 | Architecture review and local Compose import (decision 56) | PASS: editor typecheck and production build, 245 unit tests, 36/36 review browser checks, and 69/69 simulator regression checks. The checkout review matches the original run and opens offline with no account. The importer validates a four-service draft and requires confirmed simulation connections. See `architecture-review-*.log` and the corresponding screenshots in `artifacts/verification/`. |

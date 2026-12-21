@@ -862,6 +862,21 @@ body.visitor #root { height: auto; min-height: 100vh; container: app / inline-si
 .local-signin small { font: var(--t-hint); color: var(--muted); }
 .signin-unavailable { margin: 0; font: 400 15px/1.55 var(--font-landing-ui); }
 .auth .providers:empty { display: none; }
+/* App accounts (decision 59): Sign in / Create account switch, the username forms and the reset form. */
+.auth-switch { display: flex; width: 100%; }
+.auth-switch button { flex: 1; min-height: 36px; font-size: 14px; }
+.auth-form { display: grid; gap: var(--s3); }
+.auth-field { display: grid; gap: 6px; }
+.auth-field label { font: 600 13.5px/1.4 var(--font-landing-ui); }
+.auth-field .input { min-height: 40px; font-size: 15px; }
+.auth-field small { font: var(--t-hint); color: var(--muted); }
+.auth-note { margin: 0; font: 400 13.5px/1.55 var(--font-landing-ui); color: var(--muted); }
+.link-btn { justify-self: start; min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--ink); cursor: pointer;
+  font: 600 13.5px/1.4 var(--font-landing-ui); text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:focus-visible { outline: 3px solid var(--marker-strong); outline-offset: 2px; border-radius: var(--r-control); }
+.auth-or { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s3); margin: 0; color: var(--muted);
+  font: 400 13px/1 var(--font-landing-ui); }
+.auth-or::before, .auth-or::after { content: ''; border-top: var(--bw-fine) solid var(--line); }
 .skip-link {
   position: absolute;
   left: var(--s3);

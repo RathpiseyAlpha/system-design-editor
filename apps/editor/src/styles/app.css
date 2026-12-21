@@ -691,3 +691,17 @@ button.pal-item:active { cursor: grabbing; }
 .doc-when { font: var(--t-hint); color: var(--muted); white-space: nowrap; }
 .doc-actions { display: flex; gap: 6px; }
 .doc-list li:has(.btn--danger) { grid-template-columns: minmax(0, 1fr) auto; }
+/* Sign-in methods (decision 59): the password form, then one row per provider, linked or not. */
+.modal-done { margin: 0; padding: var(--s3) var(--s4) 0; display: flex; align-items: center; gap: 6px; color: var(--ok); font: 600 13px/19px var(--font-prose); }
+.modal-done svg { width: 14px; height: 14px; flex: none; }
+.methods-head { margin: 0; display: flex; align-items: center; gap: 8px; font: 700 13px/19px var(--font-mono); }
+.methods-head svg { width: 15px; height: 15px; }
+.methods-password { border-bottom: 1px solid var(--line); }
+.methods-user { font-family: var(--font-mono); color: var(--ink); }
+.methods-list { list-style: none; margin: 0; padding: var(--s3) var(--s4) var(--s4); display: grid; gap: 6px; }
+.methods-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s3); padding: 8px 10px;
+  border: var(--bw-fine) solid var(--line); border-radius: var(--r-control); background: var(--paper); }
+.methods-name { font: 600 13px/19px var(--font-mono); min-width: 0; overflow-wrap: anywhere; }
+.methods-test { display: flex; gap: 6px; align-items: center; }
+.methods-test .input { width: 9rem; min-height: 28px; padding: 2px 8px; }
+.methods-foot { padding-bottom: var(--s4); }

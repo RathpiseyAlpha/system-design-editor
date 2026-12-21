@@ -131,8 +131,9 @@ switched off, results panel with a verdict, capacity settings per block, scenari
 A host add-on: a brief, a starting diagram, scenarios to survive and behaviour checks, scored by the host through the checker API.
 
 ### Accounts (section 8.4)
-Sign in with GitHub or Google where the editor is served by the cloud service; each person's diagrams online, saved as
-they change, with conflicts settled by the person. The editor without the service (GitHub Pages, a fresh clone) and every
+Sign in with GitHub or Google, or with an app account (a username and a password, decision 59) that GitHub and Google
+can be linked to, where the editor is served by the cloud service; each person's diagrams online, saved as they change,
+with conflicts settled by the person. The editor without the service (GitHub Pages, a fresh clone) and every
 embed work as before, with no sign-in.
 
 ### Later
@@ -305,14 +306,45 @@ They meet through two small, versioned APIs; neither imports the other's code.
 A course page embeds the editor in learning mode, stores drafts and hand-ins, calls the checker, and sends the score
 through its own rules (deadlines, late work, marks), following labsite's CLAUDE.md.
 
-### 8.4 Accounts and online saving (`apps/cloud`, decision 41)
+### 8.4 Accounts and online saving (`apps/cloud`, decisions 41 and 59)
 A second service, separate from the checker: it serves the editor's build and its own API from **one address**, so the
 session cookie is first-party and there is no CORS. Sign-in is **GitHub or Google by OAuth 2** (authorization code with
-state; PKCE for Google); the service never sees a password and keeps only the provider, the provider's id for the person
-and a display name (no email, no picture). A provider is on when its client id and secret are set.
+state; PKCE for Google), and, when the instructor turns them on, **app accounts**: a username and a password (decision
+59). A person has any number of ways to sign in, all to the same account: at most one username and password, and at most
+one linked account of each provider. The service keeps a display name; for each linked provider, the provider and its id
+for the person; for an app account, the username and a scrypt hash of the password. No email, no picture. A provider is on
+when its client id and secret are set; app accounts are on with `ARCHBOARD_PASSWORDS=1`.
 
-- `GET /api/me` → `{user: {id, name} | null, providers, dev}`; `POST /api/sign-out`; `DELETE /api/me` deletes the person,
-  their sessions and every diagram. `GET /auth/:provider` and `/auth/:provider/callback`.
+- `GET /api/me` → `{user: {id, name, username, linked, fresh} | null, providers, dev, accounts: {passwords, signUp}}`;
+  `POST /api/sign-out`; `DELETE /api/me` deletes the person, every way they sign in, their sessions and every diagram.
+  `GET /auth/:provider` and `/auth/:provider/callback`.
+- **App accounts** (decision 59): `POST /auth/password/sign-up {username, password, code?}`,
+  `POST /auth/password/sign-in {username, password}`, `POST /auth/password/reset {username, code, password}`,
+  `PUT /api/me/password {password, current?, username?}`. A username is 3 to 32 of a–z, 0–9, `.`, `_`, `-`, starting with
+  a letter or digit, not case-sensitive; it is also the display name. A password is 10 to 200 characters with no
+  character-class rules, not the username and not one of the most common passwords. Passwords are hashed with Node's own
+  `crypto.scrypt` (async, 16-byte random salt, N = 2^15, r = 8, p = 3, settings stored with the hash and raised at the next
+  sign-in when they change; at most four hashes at once), compared in constant time; an unknown username is checked
+  against a dummy hash, and it gets the same answer as a wrong password ("Wrong username or password."). A new password
+  needs the current one, except in the ten minutes after signing in with a linked provider (`fresh`: the way to replace a
+  forgotten password yourself); it ends the person's other sessions. **Reset**: there is no email; the instructor runs
+  `dist/reset-password.js <username>` on the server, which prints a one-time code (one hour, only its hash kept); the code,
+  the username and a new password on the sign-in page set the password and end every session of that person.
+- **Who may create an account** (`accounts.signUp`): `open`, or `code` when `ARCHBOARD_SIGNUP_CODE` is set: a password
+  sign-up needs the code, and a first sign-in with a provider no one has linked is refused (`signin/?signin=no-account`:
+  create an account, then link the provider). Test accounts always make an account. `off` when app accounts are off
+  (then a first provider sign-in makes an account, as before).
+- **Linking**: `POST /api/me/links/:provider` (Origin checked) answers the provider's address and sets the OAuth cookie
+  with "link" and the person's id; the callback links only if that same person is still signed in in that browser, and
+  comes back to `app/?link=ok`, `taken` (that provider account already signs in someone else; nothing changes), `other`
+  (this account already has another one of that provider; unlink it first) or `failed`. `DELETE /api/me/links/:provider`
+  unlinks, except the last way to sign in (409). With `ARCHBOARD_DEV_LOGIN`, `POST /api/me/links/dev {name}` links a test
+  account the same way, for the checks.
+- **Limits on signing in and up** (429 with `Retry-After`): sign-in and reset per username 10 tries, then 1 a minute;
+  per client address 60, then 30 a minute (generous: a classroom shares one NAT address); sign-up per address 30, then 10
+  a minute. Each can be changed (`ARCHBOARD_RATE_SIGNIN_USER`, `_SIGNIN_IP`, `_SIGNUP_IP`, as `burst/per minute`). The
+  client address is the socket's, or the header named by `ARCHBOARD_CLIENT_IP_HEADER` (`CF-Connecting-IP` behind
+  Cloudflare), which is only trusted when named. These forms take JSON only, at most 4 KB.
 - `GET /api/diagrams` (id, title, version, updated, bytes; at most 500 a person), `POST /api/diagrams {diagram}`,
   `GET|DELETE /api/diagrams/:id`, `PUT /api/diagrams/:id {diagram, base}` → the new version, or **409 with the current copy**
   when someone saved since `base`. Every diagram goes through the file format's schema and limits and is stored as its
@@ -334,6 +366,9 @@ and a display name (no email, no picture). A provider is on when its client id a
   diagram back.
 - `ARCHBOARD_DEV_LOGIN=1` offers test accounts with no provider, only when the address is localhost, and the service then
   listens on 127.0.0.1 only (for the checks and for trying it). `tools/check_cloud.py` checks all of the above in a browser against the real service.
+- The editor shows the username and password forms (Sign in, Create account, Forgot your password?) only when `/api/me`
+  says `accounts.passwords`; the account menu's **Sign-in methods…** dialog changes or adds the password and links and
+  unlinks each provider (Unlink is off for the last way to sign in). The log never holds a username, a password or a code.
 
 ## 9. Screens and quality bar
 
@@ -394,10 +429,11 @@ tools/            fetch_icons.py and other scripts.   design/   tokens, icons, d
 - Not Python (the engine would exist twice and drift), not NestJS (boilerplate for two endpoints), not Express (older,
   untyped), not free serverless or edge plans (CPU-time limits can cut a simulation short).
 
-**Cloud service (`apps/cloud`, decision 41)**: Hono on Node 22 with Node's own SQLite (`node:sqlite`, no native package),
+**Cloud service (`apps/cloud`, decisions 41 and 59)**: Hono on Node 22 with Node's own SQLite (`node:sqlite`, no native package),
 bundled by esbuild into one file; it serves the editor's build and the API of section 8.4 from one address. Sign-in is
 written against the providers' OAuth endpoints directly (three requests each), not with a library: the one in use for this,
-`arctic`, is marked deprecated on npm. Postgres only if it outgrows one server.
+`arctic`, is marked deprecated on npm. App-account passwords use Node's own `crypto.scrypt`, no package. Postgres only if it
+outgrows one server.
 
 **Later, only when wanted:** read-only share links in the cloud service (long unguessable ids); real-time co-editing with
 Yjs and a Hocuspocus server in the same service.
@@ -480,7 +516,7 @@ Each can be reversed; the reason is given so a later change knows what it trades
 | 38 | **Learning mode as built** follows the design page's Screen C: the brief, the score, Check and a result per rule in a column left of the editor; the editing area beside it keeps the top bar (without New and Open: the host owns the diagram, and there is no Saved chip), the palette and the inspector, and answers its own width. Check runs the rules in the browser and is labelled indicative; the last result stays until the next Check and says when the diagram changed since. `readOnly` keeps the brief and the checks beside a locked canvas. `submit` is dropped for `requestSave` (above). | The student needs the editing tools to solve a challenge; the score that counts is always the host's, from its server. |
 | 39 | **What the simulation engine computes** (M4, `packages/engine/src/sim.ts`), fixing what section 13.4 leaves open. Each 1 s tick: (1) apply the events due; (2) offered load at each source is the last `rps` point at or before t (a step, so a spike is sudden); (3) blocks are visited in **flow order** (request and async connections, plus a queue's outgoing connections, sorted topologically, id order breaking ties; a cycle is an error naming its blocks); (4) a block accepts `min(arrival, instances × capacity)` (0 when failed) and only what it accepts calls onward; (5) a load balancer splits what it accepts across healthy targets (not failed, connection not cut), by `share` if set, else evenly; any other block calls every request dependency with the full rate (or `share` × rate); (6) **cache-aside**: when a block has request connections to a cache and to a database-category block, the database gets only the misses, `1 − hitRate × the cache's accept ratio`, the cache's ratio taken from the previous tick (one tick of lag, so the order stays simple and deterministic); a cache that rejects is a miss, not an error; (7) **queues** (messaging roles) drain first, then accept new messages up to their rate and free space; the blocks a queue connects to are its consumers and drain it at their full capacity × the `backlog` factor, split evenly; an async call succeeds when its message is accepted; (8) data connections carry no traffic; (9) **served** for a request accepted at a block is the product over its calls of (the callee's accept ratio × the callee's own served share), a load balancer's the split-weighted average over its targets, cache-aside's `hit + miss × database`; a source's served share is the product over its calls; a call with `share` s counts as `1 − s + s × its success` (the other requests do not make it), and adds s × its time to latency; load enters only at client-category blocks; (10) latency per call is `latency ÷ (1 − min(util, 0.95))`, a chain's is its own plus its calls in turn (load balancer: weighted average; cache-aside: cache plus miss × database; async: the queue's only), and a tick's p95 is twice the slowest served source chain; (11) autoscaling adds instances to bring utilisation to the threshold after 30 s above it, live after `warmup` (default 60 s), and removes them after 60 s under half the threshold; functions follow demand at once (0 to 1,000) with +300 ms on a tick that added instances; (12) a failed zone switches off every block in it and in zones nested in it; `recover` clears fail, cut and slow on its target. Run results: error rate over the whole run, p95 as the 95th percentile of the ticks' p95, the longest queue, and the verdict of 13.4; the **bottleneck** is the block with the highest peak utilisation at or over 100 %; a **single point of failure** is a block or zone whose failure alone drops served below 1 − the error threshold at the scenario's starting load, while the design without that failure meets it (one tick each, no autoscaling: failure, not overload). Values are rounded to 3 decimals each tick; no clock, no Math.random. | Every ambiguous case has one stated answer before code, so the browser, the checker and a teacher reading a result agree on what the numbers mean. |
 | 40 | **Simulate mode as built** (Screen E): a Design / Simulate switch in the top bar (icons under 1,600 px); the scenario panel's presets build one scenario file (Steady load and Traffic spike are one or the other; the spike is a step); Run computes the whole run in a Web Worker at once, then the timeline plays it at ×1, ×10 or ×60 (Space plays and pauses, the range input scrubs); the canvas shows the current second: blocks fill with their load and say Busy or Over capacity in words, switched-off blocks and zones go grey with an Off or down label, connections show their rate and moving dots (still under reduced motion), and dead ones are dashed red; the results panel gives the verdict for the whole run, the tiles for the current second and what happened when; a selected block shows its capacity settings there (empty fields show the role default; undoable; kept in the file), and any edit marks the run out of date. Nothing on the canvas moves in Simulate. Save scenario and Open scenario read and write `archboard-scenario` files. In the dark theme the load fill is fainter so the block's own labels keep AA contrast. Step, recovery controls and seed were subsequently implemented in decision 43. | The run is fast (0.25 s for 300 s), so playing a finished run is simpler and smoother than streaming ticks, and scrubbing is free. |
-| 41 | **Accounts and online saving** (2026-11-21, asked for by the instructor; section 8.4). This reverses "no accounts" (section 10) and widens decision 8. A separate public service, `apps/cloud`, not the checker (which stays stateless and internal); one address for the editor and the API; GitHub and Google sign-in, no passwords (no reset email to send, nothing to leak), GitHub first because it is the simplest to register and its localhost callback works; only a provider id and a name kept; optimistic versions with a 409 conflict the person settles; the browser autosave kept as the offline buffer; nothing left behind on sign-out; never in an embed. Turning it on needs the instructor's OAuth apps and an https address (`docs/cloud-deploy.md`); storing people's names and diagrams on the instructor's server is the instructor's call. | People asked to keep their work across computers; passwords would need email for resets and a breach would leak them; one address avoids third-party cookies and CORS; a conflict never overwrites anyone's work silently. |
+| 41 | **Accounts and online saving** (2026-11-21, asked for by the instructor; section 8.4; **amended by decision 59**: app accounts with passwords, and GitHub and Google linked to them). This reverses "no accounts" (section 10) and widens decision 8. A separate public service, `apps/cloud`, not the checker (which stays stateless and internal); one address for the editor and the API; GitHub and Google sign-in, no passwords (no reset email to send, nothing to leak), GitHub first because it is the simplest to register and its localhost callback works; only a provider id and a name kept; optimistic versions with a 409 conflict the person settles; the browser autosave kept as the offline buffer; nothing left behind on sign-out; never in an embed. Turning it on needs the instructor's OAuth apps and an https address (`docs/cloud-deploy.md`); storing people's names and diagrams on the instructor's server is the instructor's call. | People asked to keep their work across computers; passwords would need email for resets and a breach would leak them; one address avoids third-party cookies and CORS; a conflict never overwrites anyone's work silently. |
 
 Also decided by the instructor (2026-11-20): **AWS icons get rounded corners** to match the stickers (they fill the sticker and
 are clipped to its corner radius, as are the AWS zone icons in tabs). AWS's icon guidelines ask that icons not be cropped;
@@ -648,6 +684,24 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   copies. Work remains queued until a worker can accept it. Delivery planning uses the same available CPU budget
   and rate limit as worker admission. Step samples optional background outcomes using the flow's modeled acceptance
   and dependency result, independently of foreground success.
+
+### Decided by the instructor (2026-12-21): app accounts
+
+- **59 - App accounts with passwords, linked to GitHub and Google** (amends decision 41's "no passwords"). The instructor
+  wants students in a course to sign up with the app itself, with no GitHub or Google needed, and later link their
+  GitHub and Google sign-ins to the same account, so any of them signs in. The instructor chose, from the recommended
+  options: **sign in by username only** (no email sign-in); **no email kept** (linking needs only the provider's id;
+  Google's scope stays `openid profile`); **a forgotten password is reset by the instructor** (a one-time code from
+  `reset-password.js`, one hour, hash only) **or by the person through a linked provider** (a new password with no current
+  one in the ten minutes after a provider sign-in); **sign-up needs a code** when `ARCHBOARD_SIGNUP_CODE` is set, and then
+  a first provider sign-in with no linked account is refused ("create an account first, then link it"). Built as section
+  8.4: scrypt from Node's crypto, the same answer for an unknown username and a wrong password, limits per username and
+  per address, the session cookie, Origin check and shared-computer rules unchanged, never unlinking the last way in,
+  refusing a provider account already linked to someone else, deletion removing the password, the links and any reset
+  code. Schema 2 moves every existing sign-in into `identities` (no one loses their account). Turning app accounts off
+  later would lock out people who have only a password, so `docs/cloud-deploy.md` says to leave it on once used.
+  Reason: a class can start on the first day without OAuth apps registered, and students keep one account whichever way
+  they sign in; with no mail service, a reset by the instructor or a linked provider is the safe way back in.
 
 ### Still open (for the instructor)
 

@@ -43,7 +43,7 @@ function setup(over: Partial<Parameters<typeof createApp>[0]> = {}) {
 describe('sessions', () => {
   it('signs in, says who is signed in, and signs out', async () => {
     const { req, signIn } = setup();
-    expect(await (await req('/api/me')).json()).toEqual({ user: null, providers: [{ id: 'fake', name: 'Fake' }], dev: true });
+    expect(await (await req('/api/me')).json()).toEqual({ user: null, providers: [{ id: 'fake', name: 'Fake' }], dev: true, accounts: { passwords: false, signUp: 'off' } });
     const cookie = await signIn('Dara');
     const me = await (await req('/api/me', { cookie })).json() as { user: { name: string } };
     expect(me.user.name).toBe('Dara');
@@ -122,11 +122,18 @@ describe('sign-in through a provider', () => {
   });
 
   it('the same provider account is the same person; the name follows the provider', async () => {
-    const { store } = setup();
-    const a = store.upsertUser('github', '7', 'Dara', 1), b = store.upsertUser('github', '7', 'Dara Sok', 2), c = store.upsertUser('google', '7', 'X', 3);
+    const { req, cookieOf, store } = setup();
+    const through = async (code: string) => {
+      const start = await req('/auth/fake');
+      const oauth = /archboard_oauth=([^;]+)/.exec(start.headers.get('set-cookie')!)![1];
+      const back = await req(`/auth/fake/callback?code=${code}&state=${'S'.repeat(43)}`, { cookie: `archboard_oauth=${oauth}` });
+      return ((await (await req('/api/me', { cookie: `archboard_session=${cookieOf(back)}` })).json()) as { user: { id: string; name: string } }).user;
+    };
+    const a = await through('code-7'), b = await through('code-7'), c = await through('code-8');
     expect(b.id).toBe(a.id);
-    expect(store.user(a.id)!.name).toBe('Dara Sok');
     expect(c.id).not.toBe(a.id);
+    store.setName(a.id, 'Old name');
+    expect((await through('code-7')).name).toBe('Person 7');
   });
 
   it('GitHub and Google: the right requests, and only the id and name kept', async () => {

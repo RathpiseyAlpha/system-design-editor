@@ -24,7 +24,7 @@ RUN cd apps/editor && node ../../node_modules/vite/bin/vite.js build && cd ../cl
 FROM node:22.21.1-alpine3.22
 WORKDIR /app
 ENV NODE_ENV=production PORT=8788 ARCHBOARD_DB=/app/data/archboard.db ARCHBOARD_STATIC=/app/public
-COPY --from=build /src/apps/cloud/dist/server.js ./dist/
+COPY --from=build /src/apps/cloud/dist/server.js /src/apps/cloud/dist/reset-password.js ./dist/
 COPY --from=build /src/apps/editor/dist ./public
 COPY apps/cloud/backup.mjs ./
 COPY LICENSE ./

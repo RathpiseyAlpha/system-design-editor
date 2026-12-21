@@ -1,15 +1,15 @@
-// The parts of the editor for accounts and online saving (SPEC section 8.3): the save status in the top bar, the account
-// menu, and the dialogs (My diagrams, a test sign-in, a conflict, signing out with changes not online, deleting the
-// account). None of it shows where there is no cloud service, or in an embed.
+// The parts of the editor for accounts and online saving (SPEC section 8.4): the save status in the top bar, the account
+// menu, and the dialogs (My diagrams, sign-in methods, a test sign-in, a conflict, signing out with changes not online,
+// deleting the account). None of it shows where there is no cloud service, or in an embed.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushAutosave, useEditor } from '../state/store.ts';
 import { siteUrl } from '../site.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { deleteAccount, deleteOnline, devSignIn, loadList, openOnline, settle, signOut, useCloud } from './store.ts';
+import { changePassword, deleteAccount, deleteOnline, devSignIn, linkProvider, linkTestAccount, loadList, openOnline, settle, signOut, unlinkProvider, useCloud } from './store.ts';
 
 /** Ask the top bar to open its file picker (the same one as Open when signed out). */
 export const pickFile = () => window.dispatchEvent(new Event('archboard:open-file'));
-export const openPanel = (panel: 'list' | 'dev' | 'delete' | 'conflict') => {
+export const openPanel = (panel: 'list' | 'dev' | 'delete' | 'conflict' | 'methods') => {
   if (panel === 'list') void loadList();
   useCloud.setState({ panel: panel === 'conflict' ? null : panel });
   if (panel === 'conflict') showConflict.set(true);
@@ -50,6 +50,7 @@ export function Account() {
   const user = useCloud((s) => s.user);
   const providers = useCloud((s) => s.providers);
   const dev = useCloud((s) => s.dev);
+  const passwords = useCloud((s) => !!s.accounts?.passwords);
   if (status === 'in' && user) {
     // A round badge with the person's initial; the menu itself is a real select laid over it (keyboard, screen readers).
     const initial = (user.name.match(/\p{L}|\p{N}/u)?.[0] ?? '?').toUpperCase();
@@ -59,11 +60,12 @@ export function Account() {
         <select className="account-select" aria-label={`Account: ${user.name}`} value=""
           onChange={(e) => {
             const v = e.target.value;
-            if (v === 'list' || v === 'delete') openPanel(v);
+            if (v === 'list' || v === 'delete' || v === 'methods') openPanel(v);
             else if (v === 'out') void signOut();
           }}>
           <option value="">Signed in as {user.name}</option>
           <option value="list">My diagrams</option>
+          <option value="methods">Sign-in methods…</option>
           <option value="out">Sign out</option>
           <option value="delete">Delete account…</option>
         </select>
@@ -71,8 +73,7 @@ export function Account() {
     );
   }
   if (status !== 'out') return null;
-  const ways = [...providers.map((p) => ({ id: p.id, label: `Sign in with ${p.name}` })), ...(dev ? [{ id: 'dev', label: 'Sign in with a test account' }] : [])];
-  if (!ways.length) return null;
+  if (!providers.length && !dev && !passwords) return null;
   return <a className="btn btn--accent signin-btn" href={siteUrl('signin/')} aria-label="Sign in to save online" onClick={() => flushAutosave()}><Icon name="person" /><span className="lbl">Sign in</span></a>;
 }
 
@@ -158,6 +159,95 @@ function DevSignIn() {
   );
 }
 
+/** The signed-in person's ways to sign in (decision 59): a username and password, and each provider, linked or not. */
+function SignInMethods() {
+  const user = useCloud((s) => s.user)!;
+  const providers = useCloud((s) => s.providers);
+  const dev = useCloud((s) => s.dev);
+  const passwords = useCloud((s) => !!s.accounts?.passwords);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const close = () => useCloud.setState({ panel: null });
+  const linked = user.linked ?? [];
+  const ways = linked.length + (user.username ? 1 : 0);
+  const rows = [...providers, ...(dev ? [{ id: 'dev', name: 'Test account' }] : [])];
+  const run = async (work: () => Promise<string | null>, ok?: string) => {
+    setBusy(true); setError(null); setDone(null);
+    const e = await work();
+    setBusy(false);
+    if (e) setError(e); else if (ok) setDone(ok);
+    return !e;
+  };
+  return (
+    <Modal title="Sign-in methods" onClose={close} wide>
+      <p className="modal-text">Each of these signs you in to this account and its diagrams.</p>
+      {error && <p className="modal-error" role="alert">{error}</p>}
+      {done && <p className="modal-done" role="status"><Icon name="check" />{done}</p>}
+      {(user.username || passwords) && (
+        <form className="modal-form methods-password" aria-labelledby="pw-title" onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget), form = e.currentTarget;
+          const body = { password: String(f.get('password') ?? ''), ...(f.has('current') ? { current: String(f.get('current')) } : {}), ...(user.username ? {} : { username: String(f.get('username') ?? '') }) };
+          if (await run(() => changePassword(body), user.username ? 'Password changed. Your other sessions are signed out.' : 'Password added. You can now sign in with your username.')) form.reset();
+        }}>
+          <h3 id="pw-title" className="methods-head"><Icon name="key" />Username and password</h3>
+          {user.username ? (
+            <p className="hint">Username: <b className="methods-user">{user.username}</b></p>
+          ) : (
+            <label className="field">Username<input className="input" name="username" autoComplete="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" /></label>
+          )}
+          {user.username && !user.fresh && (
+            <label className="field">Current password<input className="input" name="current" type="password" autoComplete="current-password" required /></label>
+          )}
+          {user.username && user.fresh && <p className="hint">You just signed in with a linked account, so your current password is not needed.</p>}
+          <label className="field">{user.username ? 'New password' : 'Password'}
+            <input className="input" name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} aria-describedby="pw-rule" />
+          </label>
+          <small id="pw-rule" className="hint">At least 10 characters. A few words are easier to remember than symbols.</small>
+          <div className="modal-actions"><button className="btn btn--accent" type="submit" disabled={busy}>{user.username ? 'Change password' : 'Add a password'}</button></div>
+        </form>
+      )}
+      {rows.length > 0 && (
+        <ul className="methods-list" aria-label="Linked accounts">
+          {rows.map((p) => {
+            const on = linked.includes(p.id), last = on && ways <= 1;
+            return (
+              <li key={p.id}>
+                <span className="methods-name">{p.name}</span>
+                {on ? <span className="chip chip--ok chip--sm"><Icon name="check" />Linked</span> : <span className="chip chip--sm">Not linked</span>}
+                <span className="doc-actions">
+                  {on ? (
+                    <button className="btn btn--sm" type="button" disabled={busy || last} aria-label={`Unlink ${p.name}`}
+                      title={last ? 'This is your only way to sign in: add another one first' : undefined}
+                      onClick={() => void run(() => unlinkProvider(p.id), `${p.name} unlinked.`)}>Unlink</button>
+                  ) : p.id === 'dev' ? (
+                    <TestLink busy={busy} onLink={(name) => run(() => linkTestAccount(name), 'Test account linked.')} />
+                  ) : (
+                    <button className="btn btn--sm" type="button" disabled={busy} onClick={() => void run(() => linkProvider(p.id))}>Link {p.name}</button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {ways <= 1 && <p className="modal-text hint methods-foot">Add a second way to sign in, so you can still get in if you lose one.</p>}
+    </Modal>
+  );
+}
+
+/** Link a test account by name (local checks only: the service offers these only on localhost). */
+function TestLink({ busy, onLink }: { busy: boolean; onLink: (name: string) => Promise<boolean> }) {
+  const [name, setName] = useState('');
+  return (
+    <form className="methods-test" onSubmit={async (e) => { e.preventDefault(); if (await onLink(name)) setName(''); }}>
+      <input className="input" aria-label="Test account name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Test name" />
+      <button className="btn btn--sm" type="submit" disabled={busy}>Link test account</button>
+    </form>
+  );
+}
+
 function Conflict() {
   const other = useCloud((s) => s.conflict)!;
   const title = useEditor((s) => s.diagram.title);
@@ -205,6 +295,7 @@ function DeleteAccount() {
 
 export function CloudDialogs() {
   const panel = useCloud((s) => s.panel);
+  const status = useCloud((s) => s.status);
   const conflict = useCloud((s) => s.conflict);
   const [conflictOpen, setConflictOpen] = useState(showConflict.on);
   useEffect(() => {
@@ -216,6 +307,7 @@ export function CloudDialogs() {
   useEffect(() => { if (conflict) showConflict.set(true); }, [conflict]);
   if (conflict && conflictOpen) return <Conflict />;
   if (panel === 'list') return <MyDiagrams />;
+  if (panel === 'methods' && status === 'in') return <SignInMethods />;
   if (panel === 'dev') return <DevSignIn />;
   if (panel === 'delete') return <DeleteAccount />;
   if (panel === 'signout') return <SignOutUnsaved />;

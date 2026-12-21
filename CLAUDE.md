@@ -13,8 +13,9 @@ below are historical unless the progress ledger says they were rerun.
 
 **M1/M2 and the M4 simulator are implemented.** Simulator Run, narrated Step, seeded request choices, recovery presets,
 autoscaling settings and file replay are built. Home `/`, sign-in `/signin/`, editor `/app/` and embed `/embed/` are built
-(decisions 42-44). Accounts/online saving work locally with test accounts; real GitHub/Google OAuth and production are
-still pending. M5 standalone simulation labs and server scoring are built. **All Labsite integration is scheduled last**.
+(decisions 42-44). Accounts/online saving work locally with test accounts; app accounts (username and password, linked
+to GitHub/Google, decision 59) are built on branch `app-accounts` and checked locally; real GitHub/Google OAuth and
+production are still pending. M5 standalone simulation labs and server scoring are built. **All Labsite integration is scheduled last**.
 Mixed technologies are built (decision 45): no global pack tabs; select a block to choose Technology, or search for a product in the palette. Legacy show/product fields remain fallback only.
 See PROGRESS.md for current verification and remaining gates. Source map:
 
@@ -73,9 +74,13 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
   tick, `engine` version on results). Routing, verdict and defaults: SPEC 13.3–13.4; defaults are tuned in M4.
 - **Hosting:** the editor on GitHub Pages (no accounts); the checker in Docker next to labsite on the instructor's server,
   internal only; the cloud service (editor + accounts, one address, https) in Docker behind the server's proxy (decision 41).
-- **Accounts (decision 41):** GitHub and Google OAuth written by hand (no library: `arctic` is deprecated), no passwords, only
-  provider + provider id + display name kept; `node:sqlite`; sessions as hashed tokens in HttpOnly SameSite=Lax cookies;
-  Origin checked on every change; versions with 409 conflicts the person settles; nothing left in the browser on sign-out.
+- **Accounts (decision 41):** GitHub and Google OAuth written by hand (no library: `arctic` is deprecated); `node:sqlite`;
+  sessions as hashed tokens in HttpOnly SameSite=Lax cookies; Origin checked on every change; versions with 409 conflicts
+  the person settles; nothing left in the browser on sign-out.
+- **App accounts (decision 59, decided by the instructor 2026-12-21, amends 41's "no passwords"):** a username and a
+  password (Node's `crypto.scrypt`, no package), with GitHub and Google linked to the same account; no email kept; reset by
+  the instructor's one-time code (`dist/reset-password.js`) or by a linked provider; sign-up needs `ARCHBOARD_SIGNUP_CODE`
+  when it is set. On only with `ARCHBOARD_PASSWORDS=1`; the editor shows password fields only when `/api/me` says so.
 - **AWS icon files are fetched at build time, never committed.**
 - Labs lock per-instance capacity, latency and hit rate and give an instance budget, so checks cannot be passed by typing
   big numbers.
@@ -107,7 +112,8 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
 - A diagram file from outside is untrusted: validate it with the schema and limits in SPEC section 6; render labels as text,
   never as HTML. The embed API accepts messages only from the declared host origin.
 - The cloud service: every query names the owner, another person's diagram is 404; every diagram through `parseDiagram`;
-  never log a body, a name or a cookie; `ARCHBOARD_DEV_LOGIN` only with a localhost `PUBLIC_URL`. In the editor, the online
+  never log a body, a name, a username, a password, a code or a cookie; passwords only as scrypt hashes; the same answer for
+  an unknown username and a wrong password; never unlink the last way to sign in; `ARCHBOARD_DEV_LOGIN` only with a localhost `PUBLIC_URL`. In the editor, the online
   sync (`cloud/store.ts`) must never send a diagram left by another person, and sign-out must clear the autosave, the
   `archboard:online` link and the undo history (`reset`, not `load`). Tested in `cloud/store.test.ts` and `check_cloud.py`.
 - A server-side checker is the judge; a score or a simulation result computed in the browser is a hint only.
@@ -149,10 +155,14 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
   seconds, Save and Open scenario, capacity settings, Space, and the same numbers from Node (`tools/sim_node.mjs` runs the
   engine source through esbuild), plus layout, axe, contrast and Tab at four sizes in both themes.
 - Accounts and online saving (`python -I tools/check_cloud.py`): build the editor and `apps/cloud` (`node build.mjs`), start
-  the service with test accounts and an empty database: `PUBLIC_URL=http://localhost:4320/ PORT=4320 ARCHBOARD_DEV_LOGIN=1
-  ARCHBOARD_DB=<new file> ARCHBOARD_STATIC=apps/editor/dist node --disable-warning=ExperimentalWarning apps/cloud/dist/server.js`.
+  the service with test accounts, app accounts and an empty database: `PUBLIC_URL=http://localhost:4320/ PORT=4320 ARCHBOARD_DEV_LOGIN=1
+  ARCHBOARD_PASSWORDS=1 ARCHBOARD_SIGNUP_CODE=check-code-2026 ARCHBOARD_DB=<new file> ARCHBOARD_STATIC=apps/editor/dist node
+  --disable-warning=ExperimentalWarning apps/cloud/dist/server.js`, and run the check with the same `ARCHBOARD_SIGNUP_CODE`
+  and `ARCHBOARD_DB` (the database lets it run the instructor's reset tool, `apps/cloud/dist/reset-password.js`).
   It checks sign-in, first upload, saving, reload, My diagrams, a conflict, New, offline, two tabs (`Page.tab`), sign-out on a shared computer, a
-  second computer, delete account, axe in both themes and the top bar at four sizes. The service serves `dist/` live, but
+  second computer, delete account, axe in both themes and the top bar at four sizes; and app accounts (sign up, the code,
+  sign in, a wrong password, the rate limit, link and unlink with test accounts, the last way in, the reset code, delete) in both themes
+  at 1280 × 720 and 1920 × 1080. The service serves `dist/` live, but
   restart it with a new database before each run. Deploy steps for the instructor: `docs/cloud-deploy.md`.
 - Quality check (SPEC section 9: first paint, 150 blocks panning, axe-core in both themes, Tab and focus rings, reduced
   motion, no third-party requests, offline): `python -I tools/check_quality.py` with the preview on 4319. Restart the preview

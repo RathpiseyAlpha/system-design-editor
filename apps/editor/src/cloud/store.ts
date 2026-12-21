@@ -10,10 +10,10 @@ import { emptyDiagram, fromTemplate, parseDiagram, type Diagram } from '@archboa
 import { AUTOSAVE_KEY, EMBED, clearAutosave, flushAutosave, useEditor } from '../state/store.ts';
 import { resetSimulation } from '../sim/store.ts';
 import * as api from './api.ts';
-import type { CloudUser, Doc, Row } from './api.ts';
+import type { Accounts, CloudUser, Doc, Row } from './api.ts';
 
 export type Sync = 'saved' | 'saving' | 'offline' | 'conflict' | 'ended' | 'error';
-export type Panel = null | 'list' | 'dev' | 'delete' | 'signout';
+export type Panel = null | 'list' | 'dev' | 'delete' | 'signout' | 'methods';
 
 interface Binding { user: string; id: string | null; version: number; dirty: boolean }
 const BIND_KEY = 'archboard:online';
@@ -26,6 +26,8 @@ interface CloudState {
   user: CloudUser | null;
   providers: { id: string; name: string }[];
   dev: boolean;
+  /** App accounts (decision 59): usernames and passwords, and who may create an account. Null on an older service. */
+  accounts: Accounts | null;
   /** The online diagram on screen, or null when it is not online yet (it will be at the first change). */
   doc: { id: string; version: number } | null;
   sync: Sync;
@@ -41,7 +43,7 @@ interface CloudState {
 
 export const useCloud = create<CloudState>()(() => ({
   status: EMBED.embed ? 'off' : 'checking',
-  user: null, providers: [], dev: false,
+  user: null, providers: [], dev: false, accounts: null,
   doc: null, sync: 'saved', problem: null, conflict: null,
   panel: null, rows: null, max: 0, listError: null,
 }));
@@ -199,14 +201,15 @@ useEditor.subscribe((s, prev) => {
 export async function start() {
   if (EMBED.embed) return;
   const params = new URLSearchParams(location.search);
-  const result = params.get('signin');
-  if (result) {
+  const result = params.get('signin'), linked = params.get('link');
+  if (result || linked) {
     params.delete('signin');
+    params.delete('link');
     history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
   }
   const me = await api.me();
   if (!me) { useCloud.setState({ status: 'off' }); return; }
-  useCloud.setState({ providers: me.providers, dev: me.dev });
+  useCloud.setState({ providers: me.providers, dev: me.dev, accounts: me.accounts ?? null });
   if (result === 'failed') useEditor.getState().setNotice({ kind: 'bad', title: 'Signing in did not finish.', lines: ['Try again. Your diagram is still here.'] });
 
   const b = readBinding();
@@ -220,6 +223,7 @@ export async function start() {
   }
   useCloud.setState({ status: 'in', user: me.user, sync: 'saved' });
   if (result === 'ok') useEditor.getState().setNotice({ kind: 'ok', title: `Signed in as ${me.user.name}. Your diagrams are saved online.` });
+  if (linked) linkResult(linked);
 
   if (b && b.user !== me.user.id) {
     // Another person's work on this computer: never put it into this account.
@@ -333,6 +337,53 @@ export async function settle(choice: 'theirs' | 'mine' | 'both') {
   dirty = true;
   remember();
   await push();
+}
+
+/** Back from linking a provider: say how it went, with the person's ways to sign in on screen. */
+function linkResult(r: string) {
+  const say = useEditor.getState().setNotice;
+  if (r === 'ok') say({ kind: 'ok', title: 'Linked. It now signs you in to this account too.' });
+  else if (r === 'taken') say({ kind: 'bad', title: 'Not linked: that account already signs in someone else here.', lines: ['Sign in with it to use that other account, or link a different one.'] });
+  else if (r === 'other') say({ kind: 'bad', title: 'Not linked: your account already has another one of that kind.', lines: ['Unlink the one you have first.'] });
+  else say({ kind: 'bad', title: 'Linking did not finish.', lines: ['Try again. Nothing changed.'] });
+  useCloud.setState({ panel: 'methods' });
+}
+
+/** Ask the service again who this is (after a change to the ways they sign in). */
+export async function refreshMe() {
+  const me = await api.me();
+  if (me?.user && useCloud.getState().user?.id === me.user.id) useCloud.setState({ user: me.user, providers: me.providers, accounts: me.accounts ?? null });
+}
+
+/** Link a provider: send what is on screen, then go to the provider, which sends the browser back to the editor. */
+export async function linkProvider(provider: string): Promise<string | null> {
+  await flush();
+  flushAutosave();
+  const r = await api.linkStart(provider);
+  if (!r.ok) return r.message;
+  location.assign(r.data.url);
+  return null;
+}
+
+/** Link a test account by its name (only where the service offers test accounts, for the checks). */
+export async function linkTestAccount(name: string): Promise<string | null> {
+  const r = await api.linkDev(name);
+  await refreshMe();
+  return r.ok ? null : r.message;
+}
+
+export async function unlinkProvider(provider: string): Promise<string | null> {
+  const r = await api.unlink(provider);
+  await refreshMe();
+  return r.ok ? null : r.message;
+}
+
+/** A new password (or a first username and password). Other sessions of this person end; this one stays. */
+export async function changePassword(body: { password: string; current?: string; username?: string }): Promise<string | null> {
+  const r = await api.setPassword(body);
+  if (!r.ok) return r.message;
+  await refreshMe();
+  return null;
 }
 
 export function signIn(provider: string) {

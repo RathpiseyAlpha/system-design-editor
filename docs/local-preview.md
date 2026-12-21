@@ -26,6 +26,7 @@ Pop-Location
 $env:PUBLIC_URL = 'http://127.0.0.1:4320/'
 $env:PORT = '4320'
 $env:ARCHBOARD_DEV_LOGIN = '1'
+$env:ARCHBOARD_PASSWORDS = '1'   # app accounts (decision 59); add $env:ARCHBOARD_SIGNUP_CODE to need a code
 $env:ARCHBOARD_DB = 'data/local-preview.db'
 $env:ARCHBOARD_STATIC = 'apps/editor/dist'
 node --disable-warning=ExperimentalWarning apps/cloud/dist/server.js
