@@ -80,7 +80,7 @@ only the checks in the verification table below were rerun for this review.
 Start: SPEC 13 and decisions 42-44; `apps/editor/src/sim/`, `packages/engine/src/sim.ts`, `apps/editor/src/pages/`.
 Local routes and restart commands: [local preview](docs/local-preview.md).
 
-### SVG that carries its diagram (decision 59, 2026-12-21)
+### SVG that carries its diagram (decision 60, 2026-12-21)
 
 - [x] Export SVG picture embeds the diagram file in `<metadata id="archboard-diagram">`; File, Open a file (JSON or SVG)
   reads it back. Engine: `packages/engine/src/svgfile.ts` (`embedDiagramInSvg`, `diagramTextFromSvg`, `parseDiagramFile`),

@@ -1,4 +1,4 @@
-// An SVG picture that carries its diagram (decision 59): the exported SVG shows the diagram anywhere a picture shows
+// An SVG picture that carries its diagram (decision 60): the exported SVG shows the diagram anywhere a picture shows
 // (a README on a code host, a Markdown preview, a browser) and holds the diagram file itself in a <metadata> element,
 // so the same file opens again in the editor. Pure string functions, no DOM: the browser, Node and tests share them.
 import { LIMITS, parseDiagramText, serializeDiagram, type Diagram, type ParseResult } from './format.ts';

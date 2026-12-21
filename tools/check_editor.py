@@ -258,7 +258,7 @@ try:
     cards = flat_svg.count('rx="10"')
     check("Export SVG in the flat view draws the diagram from above", iso_svg and flat_svg and cards >= 3 and iso_svg.count('rx="10"') == 0, f"{cards} cards in the flat picture")
 
-    # 13b2. The SVG carries the diagram (decision 59): the same file as the autosave, a picture that draws as a plain
+    # 13b2. The SVG carries the diagram (decision 60): the same file as the autosave, a picture that draws as a plain
     # <img> (as a code host shows it in a README) with nothing fetched from outside, and it opens again from File.
     import re as _re
     m = _re.search(r'<metadata id="archboard-diagram"[^>]*>([\s\S]*?)</metadata>', iso_svg)

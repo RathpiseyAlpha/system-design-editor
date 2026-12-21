@@ -204,7 +204,7 @@ Logos and product names are trademarks of their owners and are used only to name
 - `sim` (optional) on a node holds its capacity settings, and `sim` (optional) on an edge a traffic share or link latency
   (section 13.2). Both are **known v1 fields**, so a v1 reader keeps them; a file without them opens and simulates with the
   role defaults (section 13.3).
-- **An exported SVG carries the file** (decision 59): Export SVG picture writes the diagram's file text, escaped, into
+- **An exported SVG carries the file** (decision 60): Export SVG picture writes the diagram's file text, escaped, into
   `<metadata id="archboard-diagram" data-format="archboard">` right after the root `<svg>` tag, and File, Open accepts
   such an SVG as well as JSON (`parseDiagramFile` in `packages/engine/src/svgfile.ts`). The picture shows wherever an
   image shows (a README, a Markdown preview); the file inside goes through the same schema and limits as any file, and
@@ -675,7 +675,7 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   `View`, `Arrange`, `Labs`, `Help`) plus a focused tool strip with icon-only universal actions (`Theme`, `Undo`,
   `Redo`, `Rotate view`, `Fit to screen`) and promotes `Notes` alongside `Canvas`, `Split` and `Code`.
 
-- **59 - An SVG picture that carries its diagram (asked for by the instructor, 2026-12-21):** people write reports in
+- **60 - An SVG picture that carries its diagram** (the instructor asked, 2026-12-21, for diagrams students can embed in Markdown reports; this way of doing it was chosen on their behalf, reversible): people write reports in
   Markdown, and a Markdown page can show a picture but not run an embed. So Export SVG picture puts the diagram file
   inside the SVG (section 6), and File, Open reads it back: one file in a repository is both the picture a report shows
   and the diagram to edit next time (the pattern drawing tools use for editable SVGs). Every SVG export carries it, notes
