@@ -1,0 +1,42 @@
+{
+  "workload": "GET /api/diagrams, one saved diagram per test account, HTTP loopback",
+  "fixture_accounts": 24,
+  "vm_model": {
+    "vcpus": 1,
+    "ram_mib": 256
+  },
+  "requests": 1600,
+  "tested_rps": 199.93,
+  "observed_http_p95_ms": 22.009,
+  "cpu_ms_per_request_net_of_idle": 2.6558,
+  "sampled_peak_resident_mib": 75.83,
+  "errors": 0,
+  "saturation_measured": false,
+  "calibration": {
+    "resource": {
+      "useForCapacity": true,
+      "vcpus": 1,
+      "ramGiB": 0.25,
+      "cpuTarget": 70,
+      "cpuMs": 2.6558,
+      "residentMiB": 75.83,
+      "requestMiB": 0.0625,
+      "holdMs": 22.009
+    },
+    "capacity": 263.5740643120717,
+    "cpuRps": 263.5740643120717,
+    "memoryRps": 130946.43100549775,
+    "cpuPercent": 70,
+    "limitedBy": "CPU",
+    "modeled_at_observed_rate": {
+      "offered": 1599.44,
+      "served": 1599.44
+    },
+    "assumptions": [
+      "The CPU target is 70%.",
+      "The sampled peak process RSS is reserved as a conservative baseline.",
+      "64 KiB per request is an assumption. End-to-end measured p95 is the holding time.",
+      "The calibrated capacity is a projection. The benchmark did not measure saturation or represent provider billing."
+    ]
+  }
+}

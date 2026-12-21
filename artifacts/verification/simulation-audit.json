@@ -1,0 +1,1529 @@
+{
+  "generatedAt": "2026-12-18T10:08:02.011Z",
+  "engine": "sim-10",
+  "scope": "Bounded executable audit, not exhaustive validation of all possible architectures. Personas are simulated reviewer perspectives, not interviews.",
+  "pairs": {
+    "roles": 35,
+    "cases": 3675,
+    "editorAccepted": 3675,
+    "parsed": 3675,
+    "simulated": 3675,
+    "invariantFailures": []
+  },
+  "templates": [
+    {
+      "template": "blank",
+      "status": "no-source"
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "steady",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "spike",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.846,
+      "p95": 1813.057
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "fail/recover:n7",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "fail/recover:n2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "fail/recover:n3",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 121.877
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "fail/recover:n4",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 128.937
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "fail/recover:n5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.1,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "fail/recover:n6",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 114.937
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "zone/recover:z1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "zone/recover:z2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "zone/recover:z3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "cut/recover:e1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "cut/recover:e2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "cut/recover:e3",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 121.877
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "cut/recover:e4",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 128.937
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "cut/recover:e5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.083,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "cut/recover:e6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.017,
+      "p95": 110.212
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "cut/recover:e7",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 114.937
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "slow/recover:n5",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 178.829
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "miss/recover:n6",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 114.94
+    },
+    {
+      "template": "mixed-stack",
+      "scenario": "spike+failure+recovery",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.904,
+      "p95": 1813.057
+    },
+    {
+      "template": "static-website",
+      "scenario": "steady",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 28.153
+    },
+    {
+      "template": "static-website",
+      "scenario": "spike",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 40
+    },
+    {
+      "template": "static-website",
+      "scenario": "fail/recover:n2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 28.153
+    },
+    {
+      "template": "static-website",
+      "scenario": "fail/recover:n3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 28.153
+    },
+    {
+      "template": "static-website",
+      "scenario": "fail/recover:n4",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.067,
+      "p95": 28.153
+    },
+    {
+      "template": "static-website",
+      "scenario": "zone/recover:z1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 28.153
+    },
+    {
+      "template": "static-website",
+      "scenario": "cut/recover:e1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 28.153
+    },
+    {
+      "template": "static-website",
+      "scenario": "cut/recover:e2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 28.153
+    },
+    {
+      "template": "static-website",
+      "scenario": "cut/recover:e3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.067,
+      "p95": 28.153
+    },
+    {
+      "template": "static-website",
+      "scenario": "miss/recover:n3",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 52.84
+    },
+    {
+      "template": "static-website",
+      "scenario": "spike+failure+recovery",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.481,
+      "p95": 40
+    },
+    {
+      "template": "three-tier",
+      "scenario": "steady",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "spike",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.846,
+      "p95": 1813.057
+    },
+    {
+      "template": "three-tier",
+      "scenario": "fail/recover:n7",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "fail/recover:n2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "fail/recover:n3",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 121.877
+    },
+    {
+      "template": "three-tier",
+      "scenario": "fail/recover:n4",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 128.937
+    },
+    {
+      "template": "three-tier",
+      "scenario": "fail/recover:n5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.1,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "fail/recover:n6",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 114.937
+    },
+    {
+      "template": "three-tier",
+      "scenario": "zone/recover:z1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "zone/recover:z2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "zone/recover:z3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "cut/recover:e1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "cut/recover:e2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "cut/recover:e3",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 121.877
+    },
+    {
+      "template": "three-tier",
+      "scenario": "cut/recover:e4",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 128.937
+    },
+    {
+      "template": "three-tier",
+      "scenario": "cut/recover:e5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.083,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "cut/recover:e6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.017,
+      "p95": 110.212
+    },
+    {
+      "template": "three-tier",
+      "scenario": "cut/recover:e7",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 114.937
+    },
+    {
+      "template": "three-tier",
+      "scenario": "slow/recover:n5",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 178.829
+    },
+    {
+      "template": "three-tier",
+      "scenario": "miss/recover:n6",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 114.94
+    },
+    {
+      "template": "three-tier",
+      "scenario": "spike+failure+recovery",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.904,
+      "p95": 1813.057
+    },
+    {
+      "template": "microservices",
+      "scenario": "steady",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "spike",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.954,
+      "p95": 3438.611
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n4",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n7",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n8",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n9",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "fail/recover:n10",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "zone/recover:z1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "zone/recover:z2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "zone/recover:z3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e4",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e7",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e8",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "cut/recover:e9",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "slow/recover:n6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 1204.102
+    },
+    {
+      "template": "microservices",
+      "scenario": "slow/recover:n7",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 246.591
+    },
+    {
+      "template": "microservices",
+      "scenario": "slow/recover:n8",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 1204.102
+    },
+    {
+      "template": "microservices",
+      "scenario": "backlog/recover:n9",
+      "status": "finite",
+      "verdict": "handles",
+      "errorRate": 0,
+      "p95": 215.213
+    },
+    {
+      "template": "microservices",
+      "scenario": "spike+failure+recovery",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.958,
+      "p95": 3438.611
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "steady",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "spike",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.769,
+      "p95": 3540
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "fail/recover:n2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "fail/recover:n3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "fail/recover:n4",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "fail/recover:n5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "fail/recover:n6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "fail/recover:n7",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "zone/recover:z1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "cut/recover:e1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "cut/recover:e2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "cut/recover:e3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "cut/recover:e4",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "cut/recover:e5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "cut/recover:e6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 2468.151
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "slow/recover:n6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 2499.528
+    },
+    {
+      "template": "serverless-api",
+      "scenario": "spike+failure+recovery",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.865,
+      "p95": 3540
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "steady",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "spike",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 20
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "fail/recover:n2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "fail/recover:n3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "fail/recover:n4",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "fail/recover:n5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "fail/recover:n6",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "zone/recover:z1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "cut/recover:e1",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.167,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "cut/recover:e2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "cut/recover:e3",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "cut/recover:e4",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "backlog/recover:n2",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "slow/recover:n5",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0,
+      "p95": 10.101
+    },
+    {
+      "template": "event-pipeline",
+      "scenario": "spike+failure+recovery",
+      "status": "finite",
+      "verdict": "breaks",
+      "errorRate": 0.481,
+      "p95": 20
+    }
+  ],
+  "expectations": [
+    {
+      "id": "C01",
+      "persona": "Architect",
+      "expectation": "Self connections and missing endpoints are blocked; duplicate direction does not add another edge.",
+      "status": "met",
+      "actual": "Self/missing blocked, duplicate reused."
+    },
+    {
+      "id": "C02",
+      "persona": "Architect",
+      "expectation": "A call cycle produces an actionable refusal rather than hanging.",
+      "status": "met",
+      "actual": [
+        "These blocks call each other in a circle, so requests never end: \"app\", \"db\". Remove one connection of the circle, or make it a data connection."
+      ]
+    },
+    {
+      "id": "C03",
+      "persona": "Developer",
+      "expectation": "Data links are explicitly excluded from request traffic.",
+      "status": "met",
+      "actual": {
+        "databaseArrival": 0,
+        "served": 100
+      }
+    },
+    {
+      "id": "C04",
+      "persona": "Architect",
+      "expectation": "Simulation warns that a client directly accessing private storage bypasses an application/security boundary.",
+      "status": "met",
+      "actual": [
+        "u reaches db directly inside a private zone. Access is assumed."
+      ]
+    },
+    {
+      "id": "S01",
+      "persona": "Developer",
+      "expectation": "A basic API serves steady traffic and rejects excess above its configured capacity.",
+      "status": "met",
+      "actual": {
+        "served": 50,
+        "errors": 0.5
+      }
+    },
+    {
+      "id": "S02",
+      "persona": "SRE",
+      "expectation": "A balancer routes to a surviving replica after one replica fails.",
+      "status": "met",
+      "actual": {
+        "served": 100,
+        "survivorArrival": 100
+      }
+    },
+    {
+      "id": "S03",
+      "persona": "Developer",
+      "expectation": "A noncritical async telemetry call does not fail the customer request.",
+      "status": "met",
+      "actual": {
+        "served": 100,
+        "trace": [
+          {
+            "kind": "start",
+            "node": "u"
+          },
+          {
+            "kind": "call",
+            "node": "app",
+            "from": "u",
+            "edge": "u_app"
+          },
+          {
+            "kind": "call",
+            "node": "db",
+            "from": "app",
+            "edge": "app_db"
+          },
+          {
+            "kind": "background",
+            "node": "logs",
+            "from": "app",
+            "edge": "app_logs",
+            "served": false
+          },
+          {
+            "kind": "complete",
+            "node": "u",
+            "served": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "S04",
+      "persona": "Developer",
+      "expectation": "Gateway routes separate API endpoints instead of calling every service for every request.",
+      "status": "met",
+      "actual": {
+        "checkout": {
+          "u_g": 100,
+          "g_orders": 100
+        },
+        "search": {
+          "u_g": 100,
+          "g_search": 100
+        }
+      }
+    },
+    {
+      "id": "S05",
+      "persona": "Architect",
+      "expectation": "Connecting a standby database provides failover or warns that failover is unsupported.",
+      "status": "met",
+      "actual": {
+        "primary": {
+          "u_app": 100,
+          "app_db": 100
+        },
+        "standby": {
+          "u_app": 100,
+          "app_replica": 100
+        }
+      }
+    },
+    {
+      "id": "S06",
+      "persona": "Platform engineer",
+      "expectation": "Different-size queue consumers do not silently lose drained work.",
+      "status": "met",
+      "actual": {
+        "consumersAccepted": [
+          10,
+          90
+        ],
+        "remaining": 100,
+        "enqueued": 100,
+        "rejected": 0,
+        "dispatched": 100,
+        "delivered": 100,
+        "failedAfterDelivery": 0,
+        "completed": 100,
+        "retried": 0,
+        "expired": 0,
+        "enqueuedCopies": 100
+      }
+    },
+    {
+      "id": "S07",
+      "persona": "Platform engineer",
+      "expectation": "Every pub/sub subscriber receives its own copy of each message.",
+      "status": "met",
+      "actual": {
+        "a": 100,
+        "b": 100,
+        "work": {
+          "enqueued": 100,
+          "rejected": 0,
+          "dispatched": 200,
+          "delivered": 200,
+          "failedAfterDelivery": 0,
+          "completed": 200,
+          "retried": 0,
+          "expired": 0,
+          "enqueuedCopies": 200
+        }
+      }
+    },
+    {
+      "id": "S08",
+      "persona": "Platform engineer",
+      "expectation": "Consumer dependency failure retains/retries messages or reports failed jobs.",
+      "status": "met",
+      "actual": {
+        "verdict": "breaks",
+        "queueFailures": 3900,
+        "acknowledgedRequests": 4000,
+        "queue": 100
+      }
+    },
+    {
+      "id": "S09",
+      "persona": "Developer",
+      "expectation": "A cache failure falls back to the database and recovers.",
+      "status": "met",
+      "actual": {
+        "failedDbArrival": 100,
+        "recoveredDbArrival": 20
+      }
+    },
+    {
+      "id": "S10",
+      "persona": "Developer",
+      "expectation": "A session cache alongside an orders database is not automatically treated as an orders read cache.",
+      "status": "met",
+      "actual": {
+        "independent": 100,
+        "withBinding": 20
+      }
+    },
+    {
+      "id": "S11",
+      "persona": "SRE",
+      "expectation": "Autoscaling respects warm-up and maximum instances.",
+      "status": "met",
+      "actual": {
+        "before": 1,
+        "after": 3
+      }
+    },
+    {
+      "id": "S12",
+      "persona": "SRE",
+      "expectation": "No-traffic scenarios do not claim a successful capacity test.",
+      "status": "met",
+      "actual": {
+        "offered": 0,
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "id": "S13",
+      "persona": "SRE",
+      "expectation": "Zero tolerated errors allows a run with exactly zero errors.",
+      "status": "met",
+      "actual": {
+        "errorRate": 0,
+        "verdict": "handles"
+      }
+    },
+    {
+      "id": "S14",
+      "persona": "SRE",
+      "expectation": "Unsupported imported events are rejected instead of silently doing nothing.",
+      "status": "met",
+      "actual": [
+        "events.0: slow takes a node or role and a latency or capacity factor"
+      ]
+    },
+    {
+      "id": "S15",
+      "persona": "Developer",
+      "expectation": "Independent source traffic rates are configurable in the scenario model.",
+      "status": "met",
+      "actual": {
+        "offered": 100
+      }
+    },
+    {
+      "id": "S16",
+      "persona": "Developer",
+      "expectation": "The preset traffic value is clearly a total or individually adjustable per source.",
+      "status": "met",
+      "actual": {
+        "load": [
+          {
+            "from": "u",
+            "rps": [
+              [
+                0,
+                80
+              ]
+            ]
+          },
+          {
+            "from": "mobile",
+            "rps": [
+              [
+                0,
+                20
+              ]
+            ]
+          }
+        ],
+        "totalOffered": 100
+      }
+    },
+    {
+      "id": "S17",
+      "persona": "Architect",
+      "expectation": "Product swaps preserve the role model and reproducible runs.",
+      "status": "met",
+      "actual": "Technology metadata does not alter simulated behavior or capacity defaults."
+    },
+    {
+      "id": "S18",
+      "persona": "Presenter",
+      "expectation": "A traced request is reproducible at the same second and seed.",
+      "status": "met",
+      "actual": [
+        {
+          "kind": "start",
+          "node": "u"
+        },
+        {
+          "kind": "call",
+          "node": "app",
+          "from": "u",
+          "edge": "u_app"
+        },
+        {
+          "kind": "call",
+          "node": "db",
+          "from": "app",
+          "edge": "app_db"
+        },
+        {
+          "kind": "complete",
+          "node": "u",
+          "served": true
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "persona": "SRE",
+      "expectation": "A cache cold/overload transition gives consistent aggregate and narrated success.",
+      "status": "met",
+      "actual": {
+        "aggregateSuccessFraction": 0.1,
+        "tracedSuccessFraction": 0.099
+      }
+    },
+    {
+      "id": "S20",
+      "persona": "SRE",
+      "expectation": "A failed downstream dependency is distinguished from a healthy balancer target.",
+      "status": "met",
+      "actual": {
+        "served": 100,
+        "routes": {
+          "u_lb": 100,
+          "lb_b": 100
+        }
+      }
+    },
+    {
+      "id": "S21",
+      "persona": "SRE",
+      "expectation": "A target explicitly assigned zero load-balancer weight receives no traffic.",
+      "status": "met",
+      "actual": {
+        "a": 0,
+        "b": 0,
+        "served": 0
+      }
+    },
+    {
+      "id": "S22",
+      "persona": "Developer",
+      "expectation": "A cache drawn inline before a database reduces database traffic on hits.",
+      "status": "met",
+      "actual": {
+        "databaseArrival": 20
+      }
+    },
+    {
+      "id": "S23",
+      "persona": "Developer",
+      "expectation": "A CDN serves hits even when its origin fails.",
+      "status": "met",
+      "actual": {
+        "served": 80
+      }
+    },
+    {
+      "id": "S24",
+      "persona": "SRE",
+      "expectation": "A function scales from zero and includes a cold-start penalty.",
+      "status": "met",
+      "actual": {
+        "instances": 10,
+        "cold": 900,
+        "warm": 600
+      }
+    },
+    {
+      "id": "S25",
+      "persona": "SRE",
+      "expectation": "Region failure affects nested subnets and recovery restores service.",
+      "status": "met",
+      "actual": {
+        "failed": 0,
+        "recovered": 100
+      }
+    },
+    {
+      "id": "S26",
+      "persona": "SRE",
+      "expectation": "A short run with accumulating unfinished jobs does not claim the backlog is sustainable.",
+      "status": "met",
+      "actual": {
+        "verdict": "breaks",
+        "remaining": 2000,
+        "growingQueues": [
+          "q"
+        ]
+      }
+    },
+    {
+      "id": "S27",
+      "persona": "SRE",
+      "expectation": "A scenario with delayed traffic still discovers single points of failure.",
+      "status": "met",
+      "actual": {
+        "spofAt": 10,
+        "spofs": [
+          {
+            "kind": "node",
+            "id": "app"
+          },
+          {
+            "kind": "node",
+            "id": "db"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S28",
+      "persona": "Developer",
+      "expectation": "Traffic-free isolated blocks do not affect application results.",
+      "status": "met",
+      "actual": {
+        "isolatedArrival": 0
+      }
+    },
+    {
+      "id": "S29",
+      "persona": "SRE",
+      "expectation": "Events outside the run are rejected or reported as never executed.",
+      "status": "met",
+      "actual": [
+        "events.0.at: the event must take effect before the scenario ends"
+      ]
+    },
+    {
+      "id": "S30",
+      "persona": "Architect",
+      "expectation": "Aggregate and narrated success agree for branches sharing one overloaded database.",
+      "status": "met",
+      "actual": {
+        "aggregateSuccessFraction": 0.25,
+        "tracedSuccessFraction": 0.244
+      }
+    },
+    {
+      "id": "S31",
+      "persona": "Developer",
+      "expectation": "CDN misses fail and are explained when the diagram has no origin.",
+      "status": "met",
+      "actual": {
+        "served": 60,
+        "misses": 16,
+        "warnings": [
+          "c has no origin in this run. Cache misses will fail."
+        ]
+      }
+    },
+    {
+      "id": "S32",
+      "persona": "SRE",
+      "expectation": "An explicit route keeps a fully cached target eligible when its origin fails.",
+      "status": "met",
+      "actual": {
+        "cached": {
+          "u_g": 100,
+          "g_c": 100
+        },
+        "partial": {
+          "u_g": 100,
+          "g_b": 100
+        }
+      }
+    },
+    {
+      "id": "S33",
+      "persona": "Developer",
+      "expectation": "Checkout publishes only for successful required writes when a prerequisite is set.",
+      "status": "met",
+      "actual": {
+        "success": 40,
+        "enqueued": 40,
+        "enqueuedWhileDown": 0
+      }
+    },
+    {
+      "id": "S34",
+      "persona": "SRE",
+      "expectation": "A continuous outage target catches a short total outage within the average error budget.",
+      "status": "met",
+      "actual": {
+        "errorRate": 0.005,
+        "longestOutage": {
+          "start": 50,
+          "duration": 1
+        },
+        "verdict": "breaks"
+      }
+    },
+    {
+      "id": "S35",
+      "persona": "SRE",
+      "expectation": "Routers skip zero ready instances and an entirely cold routed pool can still scale.",
+      "status": "met",
+      "actual": {
+        "healthy": {
+          "u_lb": 100,
+          "lb_b": 100
+        },
+        "warming": {
+          "mode": "horizontal",
+          "ready": 0,
+          "size": 1,
+          "warming": 2,
+          "readyAt": 39,
+          "requested": 2,
+          "cancelled": 0
+        },
+        "recovered": 100
+      }
+    },
+    {
+      "id": "S36",
+      "persona": "SRE",
+      "expectation": "Pending capacity is cancelled after a sustained drop in load.",
+      "status": "met",
+      "actual": {
+        "requested": {
+          "mode": "horizontal",
+          "ready": 1,
+          "size": 1,
+          "warming": 3,
+          "readyAt": 119,
+          "requested": 3,
+          "cancelled": 0
+        },
+        "cancelled": {
+          "mode": "horizontal",
+          "ready": 1,
+          "size": 1,
+          "warming": 0,
+          "readyAt": null,
+          "requested": 0,
+          "cancelled": 3
+        },
+        "instancesAfterOriginalWarmup": 1
+      }
+    },
+    {
+      "id": "S37",
+      "persona": "Developer",
+      "expectation": "Every caller of a shared cache is accounted for on the same tick.",
+      "status": "met",
+      "actual": {
+        "cacheArrival": 120,
+        "cacheAccepted": 60,
+        "firstTickServed": 60
+      }
+    },
+    {
+      "id": "S38",
+      "persona": "SRE",
+      "expectation": "Vertical scaling changes capacity at the end of warm-up while preserving replicas.",
+      "status": "met",
+      "actual": {
+        "warming": {
+          "mode": "vertical",
+          "ready": 1,
+          "size": 1,
+          "warming": 2,
+          "readyAt": 39,
+          "requested": 2,
+          "cancelled": 0
+        },
+        "upgraded": {
+          "mode": "vertical",
+          "ready": 1,
+          "size": 3,
+          "warming": 0,
+          "readyAt": null,
+          "requested": 0,
+          "cancelled": 0
+        },
+        "downscaled": {
+          "mode": "vertical",
+          "ready": 1,
+          "size": 1,
+          "warming": 0,
+          "readyAt": null,
+          "requested": 0,
+          "cancelled": 0
+        }
+      }
+    }
+  ],
+  "regressions": [],
+  "totals": {
+    "expectationChecks": 42,
+    "met": 42,
+    "gaps": 0,
+    "errors": 0,
+    "templateRuns": 113
+  }
+}

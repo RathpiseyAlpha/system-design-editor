@@ -14,7 +14,7 @@ below are historical unless the progress ledger says they were rerun.
 **M1/M2 and the M4 simulator are implemented.** Simulator Run, narrated Step, seeded request choices, recovery presets,
 autoscaling settings and file replay are built. Home `/`, sign-in `/signin/`, editor `/app/` and embed `/embed/` are built
 (decisions 42-44). Accounts/online saving work locally with test accounts; app accounts (username and password, linked
-to GitHub/Google, decision 59) are built on branch `app-accounts` and checked locally; real GitHub/Google OAuth and
+to GitHub/Google, decision 59) are on `main` and checked locally; real GitHub/Google OAuth and
 production are still pending. M5 standalone simulation labs and server scoring are built. **All Labsite integration is scheduled last**.
 Mixed technologies are built (decision 45): no global pack tabs; select a block to choose Technology, or search for a product in the palette. Legacy show/product fields remain fallback only.
 See PROGRESS.md for current verification and remaining gates. Source map:

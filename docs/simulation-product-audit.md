@@ -222,7 +222,7 @@ errors. Observed p95 was 3.4 ms in the first run and 22.0 ms in the second. The 
 sampled process RSS, measured p95 as the request holding time, and an assumed 64 KiB of memory per request. At a 70% CPU
 target, the estimated CPU-bound capacity ranged from 264 to 507 req/s. Both model runs accepted the full observed rate.
 These measurements exercise a real Archboard API path at one offered load. Peak capacity, multi-endpoint workloads,
-and professional-user usability remain open. See `artifacts/verification/application-workload-calibration.json`.
+and professional-user usability remain open. See [the second run's calibration report](../artifacts/verification/application-workload-calibration.json).
 
 For the architecture review pilot, ask a participant to open and present a Checkout run with the Search workload still
 active. Have them explain the difference between the selected flow's throughput and shared block load, locate the
