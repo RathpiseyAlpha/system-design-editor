@@ -360,6 +360,16 @@ describe('changing and resetting a password', () => {
     expect((await reset(late)).status).toBe(401);
     expect((await post('/auth/password/reset', { username: 'nobody', code: late, password: 'my new password' })).status).toBe(401);
   });
+
+  it('a username held back by wrong sign-in tries can still use the reset code', async () => {
+    const { store, post, signUp, me } = setup();
+    const id = (await me(await signUp('dara'))).user!.id;
+    for (let i = 0; i < 10; i++) await post('/auth/password/sign-in', { username: 'dara', password: `wrong guess ${i}` });
+    expect((await post('/auth/password/sign-in', { username: 'dara', password: GOOD })).status).toBe(429);
+    const code = newResetCode();
+    store.setReset(id, hashCode(code), 1_800_000_000_000 + 3_600_000);
+    expect((await post('/auth/password/reset', { username: 'dara', code, password: 'my new password' })).status).toBe(200);
+  });
 });
 
 describe('deleting an app account', () => {

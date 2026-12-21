@@ -278,8 +278,10 @@ export function createApp(o: AppOptions) {
     c.header('Retry-After', String(wait));
     return c.json({ error: 'rate-limited', message: `Too many tries. Wait ${wait} s, then try again.` }, 429);
   };
-  /** One try for this address and this username, or the seconds to wait. */
-  const signInWait = (c: Context, username: string) => ipLimit.take(clientIp(c)) || userLimit.take(username);
+  /** One try for this address and this username, or the seconds to wait. A reset counts apart from signing in, so
+   * someone guessing a person's password cannot also hold back the instructor's reset code. */
+  const signInWait = (c: Context, username: string, what: 'in' | 'reset' = 'in') =>
+    ipLimit.take(clientIp(c)) || userLimit.take(what === 'reset' ? `reset:${username}` : username);
   // The hash an unknown username is checked against, so a wrong username takes as long as a wrong password.
   let dummy: Promise<string> | null = null;
   const dummyHash = () => (dummy ??= hashPassword(randomBytes(16).toString('base64url'), cost));
@@ -330,7 +332,7 @@ export function createApp(o: AppOptions) {
       const f = await readForm(c);
       if (!f.ok) return f.res;
       const username = normalUsername(text(f.data.username, 64)), code = text(f.data.code, 64), password = text(f.data.password);
-      const wait = signInWait(c, username);
+      const wait = signInWait(c, username, 'reset');
       if (wait) return tooMany(c, wait);
       const weak = passwordProblem(password, username);
       if (weak) return c.json({ error: 'weak-password', message: weak }, 400);

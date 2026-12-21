@@ -362,6 +362,12 @@ def page_fits(p):
 
 
 # The password fields show only when the service says app accounts are on: here /api/me is changed to say they are off.
+probe = open_page(URL, 1280, 720)
+try:
+    ACCOUNTS_ON = bool(((api(probe, "GET", "/api/me")["body"] or {}).get("accounts") or {}).get("passwords"))
+finally:
+    probe.close()
+check("the service has app accounts on (start it with ARCHBOARD_PASSWORDS=1 to check them)", ACCOUNTS_ON)
 p = open_page("about:blank", 1280, 720)
 try:
     p.call("Page.addScriptToEvaluateOnNewDocument", source="""const f = window.fetch.bind(window);
@@ -376,7 +382,7 @@ try:
 finally:
     p.close()
 
-for w, h in ((1280, 720), (1920, 1080)):
+for w, h in ((1280, 720), (1920, 1080)) if ACCOUNTS_ON else ():
     for theme in ("light", "dark"):
         tag = f"{w}x{h} {theme}"
         user, test_name, solo = f"stu-{w}-{theme}", f"Linked {w} {theme}", f"Solo {w} {theme}"
@@ -434,6 +440,17 @@ for w, h in ((1280, 720), (1920, 1080)):
             if w == 1280:
                 p.shot(str(ARTIFACTS / f"app-accounts-methods-{theme}.png"))
             p.js("document.querySelector('dialog.modal button[aria-label=Close]').click();")
+
+            # Coming back from GitHub or Google after linking (the provider sends the browser to app/?link=...): the
+            # editor says how it went, opens Sign-in methods and cleans the address.
+            for result, words in (("taken", "Not linked: that account already signs in someone else here."), ("ok", "Linked. It now signs you in to this account too.")):
+                p.goto(URL + f"?link={result}", wait=0.5)
+                wait(p, f"return (document.querySelector('.notice')?.textContent || '').includes({json.dumps(words)}) && !!document.querySelector('#modal-title');", 8)
+                back = p.js("""return {notice: document.querySelector('.notice')?.textContent || '', dialog: document.querySelector('#modal-title')?.textContent || '',
+                  search: location.search};""")
+                check(f"{tag}: back from linking ({result}): the editor says so, shows Sign-in methods and cleans the address",
+                      words in back["notice"] and back["dialog"] == "Sign-in methods" and "link" not in back["search"], json.dumps(back))
+                p.js("document.querySelector('dialog.modal button[aria-label=Close]')?.click();")
             check(f"{tag}: sign out", sign_out(p))
 
             a = password_in(p, user, "not my password at all")
@@ -487,11 +504,10 @@ for w, h in ((1280, 720), (1920, 1080)):
                   r is True and after == "Wrong username or password." and fresh.get("username") is None and fresh.get("linked") == ["dev"], f"{r}; {after}; {json.dumps(fresh)[:160]}")
             sign_out(p)
 
-            if w == 1280 and theme == "light":
-                # Ten tries for one username, then a wait; the page says so.
-                codes = [api(p, "POST", "/auth/password/sign-in", {"username": "rate-check", "password": f"guess number {i}"})["status"] for i in range(10)]
-                r = password_in(p, "rate-check", "guess number 11")
-                check("the rate limit: ten tries for one username, then the page asks to wait", codes == [401] * 10 and isinstance(r, str) and r.startswith("Too many tries"), f"{codes}; {r}")
+            # Ten tries for one username, then a wait; the page says so.
+            codes = [api(p, "POST", "/auth/password/sign-in", {"username": f"rate-{w}-{theme}", "password": f"guess number {i}"})["status"] for i in range(10)]
+            r = password_in(p, f"rate-{w}-{theme}", "guess number 11")
+            check(f"{tag}: the rate limit: ten tries for one username, then the page asks to wait", codes == [401] * 10 and isinstance(r, str) and r.startswith("Too many tries"), f"{codes}; {r}")
         finally:
             p.close()
 

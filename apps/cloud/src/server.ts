@@ -45,6 +45,9 @@ const providers = providersFromEnv(process.env, publicUrl);
 const passwords = process.env.ARCHBOARD_PASSWORDS === '1';
 const signupCode = process.env.ARCHBOARD_SIGNUP_CODE?.trim() || undefined;
 if (signupCode && signupCode.length < 6) fail('ARCHBOARD_SIGNUP_CODE must be at least 6 characters.');
+if (passwords && !signupCode && !local) {
+  console.warn(JSON.stringify({ at: new Date().toISOString(), msg: 'warning: app accounts are on with no ARCHBOARD_SIGNUP_CODE, so anyone who finds this address can create an account' }));
+}
 
 function rate(name: string, fallback: RateLimit): RateLimit {
   const v = process.env[name];

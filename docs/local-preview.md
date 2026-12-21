@@ -46,7 +46,9 @@ home, mobile/desktop layout and axe checks in both themes. Screenshots/report: `
 reduced motion, keyboard, four desktop sizes and both themes. `tools/check_cloud.py` covers the full account lifecycle.
 
 Run account/browser tests against a **separate local service and disposable database**, not `data/local-preview.db`:
-use port 4321 with `PUBLIC_URL=http://127.0.0.1:4321/` and an unused database path, then run:
+use port 4321 with `PUBLIC_URL=http://127.0.0.1:4321/`, `ARCHBOARD_DEV_LOGIN=1`, `ARCHBOARD_PASSWORDS=1`,
+`ARCHBOARD_SIGNUP_CODE=check-code-2026` and an unused database path. Give `check_cloud.py` the same
+`ARCHBOARD_SIGNUP_CODE` and `ARCHBOARD_DB` (for the reset-code check). Then run:
 
 ```powershell
 python -u -I tools/check_pages.py http://127.0.0.1:4321/
