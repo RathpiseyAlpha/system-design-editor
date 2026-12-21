@@ -112,6 +112,24 @@ try:
     time.sleep(1.0)
     check("signed-in-later work is in the browser's autosave", "Dara shop" in (p.js("return localStorage.getItem('archboard:autosave');") or ""))
 
+    p.js("document.querySelector('.share-button').click();")
+    check("guest can share", wait(p, "return !!document.querySelector('.share-panel .btn--primary:enabled');"))
+    p.js("document.querySelector('.share-panel .btn--primary').click();")
+    check("created a read-only link", wait(p, "return !!document.querySelector('.share-entry input');"))
+    link = p.js("return document.querySelector('.share-entry input').value;")
+    visitor = open_page(link, 1280, 720)
+    try:
+        check("reader sees the shared version", wait(visitor, "return document.querySelector('.app--shared b')?.textContent === 'Dara shop';"))
+        check("view has no editor or autosave", visitor.js("return !document.querySelector('.topbar') && !localStorage.getItem('archboard:autosave');"))
+        for action in ("Revoke link", "Confirm revocation"):
+            p.js(f"Array.from(document.querySelectorAll('.share-entry button')).find(b => b.textContent === '{action}').click();")
+        check("author revoked the link", wait(p, "return !document.querySelector('.share-entry');"))
+        visitor.goto(link)
+        check("revoked link is unavailable", wait(visitor, "return document.body.innerText.includes('revoked');"))
+    finally:
+        visitor.close()
+    p.js("document.querySelector('dialog.modal button[aria-label=Close]').click();")
+
     ok = sign_in(p, "Dara")
     check("signing in with a test account comes back signed in, with the address cleaned", ok and "signin" not in p.js("return location.search;"), p.js("return location.href;"))
     check("the welcome message says who is signed in", "Signed in as Dara" in (p.js("return document.querySelector('.notice')?.textContent || '';") or ""))

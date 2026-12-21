@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useEditor } from './state/store.ts';
+import { EMBED, useEditor } from './state/store.ts';
 import { Canvas } from './canvas/Canvas.tsx';
 import { Icon, Sprite } from './ui/Icon.tsx';
 import { CloudDialogs } from './cloud/CloudUI.tsx';
@@ -85,6 +85,7 @@ const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isCo
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('dialog[open]')) return;
       const s = useEditor.getState();
       const mod = e.ctrlKey || e.metaKey;
       // Present mode takes the keys: step, jump to the ends, or leave. Nothing else can happen while presenting.
@@ -140,6 +141,7 @@ function useShortcuts() {
 
 export function App() {
   useShortcuts();
+  const sharedTitle = useEditor((s) => EMBED.shareId ? s.diagram.title : null);
   const layout = useEditor((s) => s.layout);
   const side = useEditor((s) => s.side);
   const presenting = useEditor((s) => s.presenting);
@@ -179,6 +181,9 @@ export function App() {
     );
   }
   if (viewOnly) {
+    if (EMBED.shareId && embedNote) {
+      return <main className="app app--view"><p className="embed-note" role="status">{embedNote}</p></main>;
+    }
     const view = (
       <div className="canvas-wrap">
         <Canvas />
@@ -187,8 +192,9 @@ export function App() {
     );
     // Learning mode locked by the host (after a deadline): the brief and the checks stay beside the diagram.
     return (
-      <div className="app app--view">
+      <div className={EMBED.shareId ? 'app app--shared' : 'app app--view'}>
         <Sprite />
+        {EMBED.shareId && <header className="lab-strip"><b>{sharedTitle}</b><span className="chip">Read only</span></header>}
         {learning || labOpen ? <div className="body-learn">{labOpen ? <LabPanel readOnly /> : <LearnPanel />}<div className="learn-main">{view}</div></div> : view}
       </div>
     );

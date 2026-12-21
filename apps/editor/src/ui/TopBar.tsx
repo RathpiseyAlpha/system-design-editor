@@ -6,6 +6,7 @@ import { exportImage } from './exportImage.ts';
 import { useSim } from '../sim/store.ts';
 import { buildScenario } from '../sim/scenario.ts';
 import { Account, openPanel, SaveChip } from '../cloud/CloudUI.tsx';
+import { SharePanel } from '../cloud/SharePanel.tsx';
 import { useCloud } from '../cloud/store.ts';
 import { Mark } from './Brand.tsx';
 import { siteUrl } from '../site.ts';
@@ -67,6 +68,8 @@ export function TopBar() {
   const labInput = useRef<HTMLInputElement>(null);
   const labOpen = useSim((s) => s.lab !== null);
   const online = useCloud((s) => s.status === 'in');
+  const canShare = useCloud((s) => s.status === 'in' || s.status === 'out');
+  const [sharing, setSharing] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [helpDialog, setHelpDialog] = useState<'shortcuts' | 'about' | null>(null);
   const [laying, setLaying] = useState(false);
@@ -220,6 +223,7 @@ export function TopBar() {
             ]
           : []),
         { kind: 'label' as const, id: 'lbl-save', text: 'Save & export' },
+        ...(canShare ? [{ kind: 'item' as const, id: 'share', label: 'Share diagram…', onSelect: () => setSharing(true) }] : []),
         { kind: 'item', id: 'save-json', label: 'Download JSON', shortcut: 'Ctrl+S', onSelect: download },
         { kind: 'item', id: 'export-png', label: 'Export PNG picture', onSelect: () => void exportPicture('png') },
         { kind: 'item', id: 'export-svg', label: 'Export SVG picture', onSelect: () => void exportPicture('svg') },
@@ -406,6 +410,7 @@ export function TopBar() {
         </div>
 
         <div className="menubar-right">
+          {canShare && <button className="btn btn--sm share-button" type="button" aria-label="Share diagram" onClick={() => setSharing(true)}>Share</button>}
           <button
             className="btn btn--icon btn--ghost theme-btn"
             type="button"
@@ -629,6 +634,11 @@ export function TopBar() {
         }}
       />
       {composeOpen && <ComposeImport close={() => setComposeOpen(false)} />}
+      {sharing && canShare && (
+        <InfoModal title="Share diagram" onClose={() => setSharing(false)}>
+          <SharePanel key={String(online)} signedIn={online} />
+        </InfoModal>
+      )}
       {helpDialog === 'shortcuts' && (
         <InfoModal title="Keyboard shortcuts" onClose={() => setHelpDialog(null)}>
           <dl className="shortcut-list">

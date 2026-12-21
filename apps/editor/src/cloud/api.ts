@@ -70,6 +70,11 @@ export const linkDev = (name: string) => call<{ linked: string }>('POST', 'api/m
 export const unlink = (provider: string) => call<void>('DELETE', `api/me/links/${encodeURIComponent(provider)}`);
 export const signOut = () => call<void>('POST', 'api/sign-out');
 export const deleteAccount = () => call<void>('DELETE', 'api/me');
+export interface Share { id: string; title: string; created: number }
+export const shares = () => call<{ shares: Share[] }>('GET', 'api/shares');
+export const publish = (diagram: Diagram) => call<Share>('POST', 'api/shares', { diagram });
+export const shared = (id: string) => call<unknown>('GET', `api/shares/${encodeURIComponent(id)}`);
+export const revoke = (id: string) => call<void>('DELETE', `api/shares/${encodeURIComponent(id)}`);
 export const list = () => call<{ diagrams: Row[]; max: number }>('GET', 'api/diagrams');
 export const get = (id: string) => call<Doc>('GET', `api/diagrams/${encodeURIComponent(id)}`);
 export const create = (diagram: Diagram) => call<{ id: string; title: string; version: number; updated: number }>('POST', 'api/diagrams', { diagram });

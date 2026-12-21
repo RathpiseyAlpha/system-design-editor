@@ -40,6 +40,48 @@ function setup(over: Partial<Parameters<typeof createApp>[0]> = {}) {
   return { store, app, req, signIn, cookieOf, lines, advance: (ms: number) => { t += ms; } };
 }
 
+describe('read-only diagram snapshots', () => {
+  it('keeps guest management separate from the public link, including retries and revocation', async () => {
+    const { req, lines, store } = setup();
+    const init = await req('/api/shares');
+    const cookie = init.headers.get('set-cookie')!.split(';')[0]!;
+    expect(init.headers.get('set-cookie')).toMatch(/HttpOnly/i);
+    const publish = { method: 'POST', cookie, body: JSON.stringify({ diagram: shop }) };
+    const created = await req('/api/shares', publish);
+    expect(created.status).toBe(201);
+    const row = await created.json() as { id: string };
+    expect(row.id).toMatch(/^[\w-]{22}$/);
+    expect(await (await req('/api/shares', publish)).json()).toEqual(row);
+    expect(await (await req('/api/shares', { cookie })).json()).toEqual({ shares: [row] });
+    const path = '/api/shares/' + row.id;
+    const viewer = await req(path);
+    expect(viewer.headers.get('cache-control')).toBe('no-store');
+    expect(await viewer.json()).toEqual(shop);
+    const stranger = (await req('/api/shares')).headers.get('set-cookie')!.split(';')[0]!;
+    expect((await req(path, { method: 'DELETE', cookie: stranger })).status).toBe(404);
+    expect((await req(path, { method: 'PUT', cookie, body: publish.body })).status).toBe(404);
+    expect((await req(path, { method: 'DELETE', cookie, headers: { origin: 'https://example.com' } })).status).toBe(403);
+    expect((await req('/api/shares', { ...publish, body: '{"diagram":{}}' })).status).toBe(400);
+    expect((await req(path, { method: 'DELETE', cookie })).status).toBe(204);
+    expect((await req(path)).status).toBe(404);
+    expect(JSON.stringify(lines)).not.toContain(row.id);
+    store.close();
+  });
+
+  it('isolates account owners and removes snapshots with the account', async () => {
+    const { req, signIn, store } = setup();
+    const cookie = await signIn('Author');
+    const other = await signIn('Reader');
+    const result = await req('/api/shares', { method: 'POST', cookie, body: JSON.stringify({ diagram: shop }) });
+    const { id } = await result.json() as { id: string };
+    expect(await (await req('/api/shares', { cookie: other })).json()).toEqual({ shares: [] });
+    expect((await req('/api/shares/' + id, { method: 'DELETE', cookie: other })).status).toBe(404);
+    expect((await req('/api/me', { method: 'DELETE', cookie })).status).toBe(204);
+    expect((await req('/api/shares/' + id)).status).toBe(404);
+    store.close();
+  });
+});
+
 describe('sessions', () => {
   it('signs in, says who is signed in, and signs out', async () => {
     const { req, signIn } = setup();

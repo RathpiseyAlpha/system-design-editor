@@ -398,6 +398,17 @@ button.pal-item:active { cursor: grabbing; }
 
 /* ---------------- M2: the view-only embed (canvas only; a note while it waits for the host) */
 .app--view { grid-template-rows: minmax(0, 1fr); }
+.app--shared { grid-template-rows: auto minmax(0, 1fr); }
+.app--shared .chip { flex: none; }
+.menubar-right .share-button { min-height: 26px; padding-block: 0; }
+.share-panel { font: var(--t-ui); overflow-wrap: anywhere; }
+.share-panel p { margin: 0; font: var(--t-body); }
+.share-panel .modal-actions { flex-wrap: wrap; }
+.share-panel .share-entry { display: grid; gap: var(--s2); min-width: 0; padding-top: var(--s3); border-top: 1px solid var(--line); }
+.share-entry time { font: var(--t-hint); color: var(--muted); }
+.share-entry .input { min-width: 0; }
+.share-panel .share-status { color: var(--marker-text); font: var(--t-ui); }
+.share-panel .share-status:empty { display: none; }
 .app--lab-design { grid-template-rows: auto auto minmax(0, 1fr) var(--statusbar-h); }
 .lab-strip { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-width: 0;
   padding: var(--s1) var(--s3); background: var(--sheet); border-bottom: var(--bw) solid var(--edge); }

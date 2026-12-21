@@ -89,7 +89,12 @@ app.use('*', async (c, next) => {
 app.get('/app', (c) => c.redirect(`/app/${new URL(c.req.url).search}`, 308));
 app.get('/signin', (c) => c.redirect(`/signin/${new URL(c.req.url).search}`, 308));
 app.get('/embed', (c) => c.redirect(`/embed/${new URL(c.req.url).search}`, 308));
-app.use('*', serveStatic({ root, rewriteRequestPath: (p) => p }));
+app.get('/share/:id', async (c, next) => {
+  c.header('X-Robots-Tag', 'noindex, nofollow');
+  if (!/^[\w-]{22}$/.test(c.req.param('id'))) return c.notFound();
+  await next();
+}, serveStatic({ root, rewriteRequestPath: () => '/embed/index.html' }));
+app.use('*', serveStatic({ root }));
 app.notFound((c) => c.json({ error: 'not-found' }, 404));
 
 const port = Number(process.env.PORT ?? 8788);

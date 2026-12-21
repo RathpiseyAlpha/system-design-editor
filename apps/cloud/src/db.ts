@@ -45,6 +45,12 @@ const SCHEMA = [
      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, hash TEXT NOT NULL, expires INTEGER NOT NULL);
    ALTER TABLE sessions ADD COLUMN via TEXT NOT NULL DEFAULT '';
    ALTER TABLE sessions ADD COLUMN started INTEGER NOT NULL DEFAULT 0;`,
+  // 3: immutable snapshots. Guest ownership is a hash of a private cookie, independent of the viewer URL.
+  `CREATE TABLE shares (
+     id TEXT PRIMARY KEY, owner TEXT NOT NULL, user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+     title TEXT NOT NULL, body TEXT NOT NULL, digest TEXT NOT NULL, created INTEGER NOT NULL,
+     UNIQUE(owner, digest));
+   CREATE INDEX shares_by_owner ON shares(owner, created);`,
 ];
 /** The schema version this code writes (for tests and the reset tool). */
 export const SCHEMA_VERSION = SCHEMA.length;
@@ -77,6 +83,30 @@ export class Store {
   }
 
   close() { this.db.close(); }
+
+  shares(owner: string) {
+    return this.db.prepare('SELECT id, title, created FROM shares WHERE owner = ? ORDER BY created DESC').all(owner);
+  }
+
+  publish(owner: string, userId: string | null, title: string, body: string, digest: string, created: number) {
+    return this.tx(() => {
+      const existing = this.db.prepare('SELECT id, title, created FROM shares WHERE owner = ? AND digest = ?').get(owner, digest);
+      if (existing) return existing;
+      if (this.shares(owner).length >= 100) return null;
+      const id = newId();
+      this.db.prepare('INSERT INTO shares (id, owner, user_id, title, body, digest, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(id, owner, userId, title, body, digest, created);
+      return { id, title, created };
+    });
+  }
+
+  sharedBody(id: string) {
+    return (this.db.prepare('SELECT body FROM shares WHERE id = ?').get(id) as { body: string } | undefined)?.body;
+  }
+
+  revoke(owner: string, id: string) {
+    return this.db.prepare('DELETE FROM shares WHERE owner = ? AND id = ?').run(owner, id).changes > 0;
+  }
 
   private tx<T>(work: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');

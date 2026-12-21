@@ -105,7 +105,8 @@ export function createApp(o: AppOptions) {
     await next();
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'same-origin');
-    log({ at: new Date(t).toISOString(), method: c.req.method, path: c.req.path.replace(/\/diagrams\/[^/]+$/, '/diagrams/:id'), status: c.res.status, ms: Date.now() - t, user: c.get('user')?.id ?? null });
+    const path = c.req.path.replace(/\/(diagrams|shares|share)\/[^/]+$/, '/$1/:id');
+    log({ at: new Date(t).toISOString(), method: c.req.method, path, status: c.res.status, ms: Date.now() - t, user: c.get('user')?.id ?? null });
   });
 
   // Anything that changes data must come from the editor's own page. SameSite=Lax already keeps the cookie off other
@@ -442,6 +443,48 @@ export function createApp(o: AppOptions) {
     if (Buffer.byteLength(body) > LIMITS.bytes) return { ok: false, res: c.json({ error: 'too-large', message: `A diagram can be at most ${LIMITS.bytes / 1024} KB.` }, 413) };
     return { ok: true, title: r.diagram.title, body, base: (data as { base?: unknown }).base };
   }
+
+  // Guest management uses a separate HttpOnly cookie. The public URL only grants read access.
+  const shareLimit = new Limiter({ burst: 120, perMinute: 30 }, now);
+  function shareOwner(c: Context<Env>, initialize = false) {
+    const user = c.get('user');
+    if (user) return 'user:' + user.id;
+    const name = 'archboard_shares';
+    let token = getCookie(c, name, prefix);
+    if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      if (!initialize) return null;
+      token = randomBytes(32).toString('base64url');
+      setCookie(c, name, token, { prefix, path: '/', httpOnly: true, secure, sameSite: 'Strict', maxAge: 365 * DAY / 1000 });
+    }
+    return 'guest:' + hashToken(token);
+  }
+
+  const unavailable = (c: Context) => c.json({ error: 'not-found', message: 'This link was revoked or does not exist.' }, 404);
+  app.get('/api/shares', (c) => c.json({ shares: o.store.shares(shareOwner(c, true)!) }));
+  app.get('/api/shares/:id', (c) => {
+    const body = o.store.sharedBody(c.req.param('id'));
+    return body ? c.body(body, 200, { 'Content-Type': 'application/json' }) : unavailable(c);
+  });
+  app.post('/api/shares', limit, async (c) => {
+    const owner = shareOwner(c);
+    if (!owner) return c.json({ error: 'cookies', message: 'Allow site cookies and reopen Share diagram to manage your links.' }, 403);
+    const wait = shareLimit.take(clientIp(c));
+    if (wait) {
+      c.header('Retry-After', String(wait));
+      return c.json({ error: 'rate-limited', message: `Please try again in ${wait} seconds.` }, 429);
+    }
+    if (!/^application\/json\b/i.test(c.req.header('content-type') ?? '')) return c.json({ error: 'not-json' }, 415);
+    const d = await readDiagram(c);
+    if (!d.ok) return d.res;
+    if (!JSON.parse(d.body).nodes.length) return c.json({ error: 'empty', message: 'Add a block before sharing.' }, 400);
+    const row = o.store.publish(owner, c.get('user')?.id ?? null, d.title, d.body, hashToken(d.body), now());
+    if (!row) return c.json({ error: 'full', message: 'You have 100 active links. Revoke an old link to create another.' }, 409);
+    return c.json(row, 201);
+  });
+  app.delete('/api/shares/:id', (c) => {
+    const owner = shareOwner(c);
+    return owner && o.store.revoke(owner, c.req.param('id')) ? c.body(null, 204) : unavailable(c);
+  });
 
   app.get('/api/diagrams', (c) => c.json({ diagrams: o.store.list(c.get('user')!.id), max: MAX_DIAGRAMS }));
 

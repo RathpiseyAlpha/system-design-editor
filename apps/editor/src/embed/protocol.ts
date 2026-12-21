@@ -12,6 +12,7 @@ const MODES: EmbedMode[] = ['view', 'edit', 'learn', 'lab'];
 export const BRIEF_LIMITS = { label: 40, title: 120, text: 5000 } as const;
 
 export interface EmbedConfig {
+  shareId?: string;
   /** True when the page was opened as an embed (the /embed path, or a mode in the address). */
   embed: boolean;
   mode: EmbedMode | null;
@@ -35,6 +36,8 @@ export function validOrigin(o: string | null): string | null {
 }
 
 export function readEmbed(pathname: string, search: string): EmbedConfig {
+  const share = /^\/share\/([\w-]{22})$/.exec(pathname);
+  if (share) return { embed: true, mode: 'view', origin: null, problem: null, shareId: share[1] };
   const q = new URLSearchParams(search);
   const embed = /\/embed(\/(index\.html)?)?$/.test(pathname) || q.has('mode');
   if (!embed) return { embed: false, mode: null, origin: null, problem: null };

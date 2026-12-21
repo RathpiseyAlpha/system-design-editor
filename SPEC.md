@@ -137,7 +137,7 @@ with conflicts settled by the person. The editor without the service (GitHub Pag
 embed work as before, with no sign-in.
 
 ### Later
-Cost estimate, Terraform export, AI first draft, real-time co-editing, read-only share links.
+Cost estimate, Terraform export, AI first draft, real-time co-editing.
 
 ### Not doing
 Deploying anything. Reading anyone's cloud account. Free drawing not tied to blocks (use a whiteboard for that).
@@ -440,7 +440,7 @@ written against the providers' OAuth endpoints directly (three requests each), n
 `arctic`, is marked deprecated on npm. App-account passwords use Node's own `crypto.scrypt`, no package. Postgres only if it
 outgrows one server.
 
-**Later, only when wanted:** read-only share links in the cloud service (long unguessable ids); real-time co-editing with
+**Later, only when wanted:** real-time co-editing with
 Yjs and a Hocuspocus server in the same service.
 
 **Quality tools:** Vitest (engine, stores, components), Playwright (editor at 1280 × 720, 1366 × 768, 1536 × 864 and
@@ -735,6 +735,11 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   and the diagram to edit next time (the pattern drawing tools use for editable SVGs). Every SVG export carries it, notes
   included, and the notice says so; PNG pictures carry nothing. The picture keeps the look and theme on screen, with its
   own background, so it reads on a light or a dark page. Hosts may read the file from the SVG to show a live view.
+
+- **61 - Read-only diagram links.** Share diagram publishes a snapshot including notes at `/share/<random id>`.
+  Anyone with the URL can explore it without signing in. Later edits stay private until the author creates another
+  link. The author manages and revokes links through their account or, for guest links, the browser that created
+  them. A public view is isolated from autosave, online editing and host messages. Schema 3 stores shares separately.
 
 ## 13. Simulation (v3, M4)
 
