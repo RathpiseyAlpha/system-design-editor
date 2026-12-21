@@ -71,8 +71,10 @@ for width, height, size in [(1280, 800, 'desktop'), (390, 844, 'mobile')]:
             try:
                 p.js(f"localStorage.setItem('archboard:theme','{theme}');")
                 p.goto(BASE + path)
-                metrics = p.js("const d=document.documentElement; return {overflow:d.scrollWidth>d.clientWidth, missing:[...document.querySelectorAll('img')].filter(i=>!i.complete||i.naturalWidth===0).length};")
+                metrics = p.js("const d=document.documentElement; return {overflow:d.scrollWidth>d.clientWidth, vertical:d.scrollHeight>d.clientHeight, scrollH:d.scrollHeight, clientH:d.clientHeight, missing:[...document.querySelectorAll('img')].filter(i=>!i.complete||i.naturalWidth===0).length};")
                 check(f'{name} {size} {theme}: no horizontal overflow or broken images', not metrics['overflow'] and not metrics['missing'], metrics)
+                if name == 'signin' and size == 'desktop':
+                    check(f'{name} {size} {theme}: fits in the viewport without vertical scrolling', not metrics['vertical'], metrics)
                 p.call('Runtime.evaluate', expression=AXE)
                 violations = p.js("const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}}); return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}));")
                 check(f'{name} {size} {theme}: axe accessibility checks', not violations, violations)

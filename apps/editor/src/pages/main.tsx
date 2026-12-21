@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'react';
+import { StrictMode, useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles/fonts.ts';
 import '../styles/app.css';
@@ -830,10 +830,19 @@ function Home() {
 type AuthView = 'in' | 'up' | 'reset';
 
 /** A labelled input of the sign-in forms. */
-function AuthField({ id, label, hint, ...input }: { id: string; label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
+function AuthField({
+  id,
+  label,
+  hint,
+  action,
+  ...input
+}: { id: string; label: string; hint?: string; action?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div className="auth-field">
-      <label htmlFor={id}>{label}</label>
+      <div className="auth-label-row">
+        <label htmlFor={id}>{label}</label>
+        {action}
+      </div>
       <input className="input" id={id} name={id.replace(/^auth-/, '')} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
       {hint && <small id={`${id}-hint`}>{hint}</small>}
     </div>
@@ -878,16 +887,18 @@ function SignIn() {
       <main className="auth-main" id="main">
         <div className="auth-card-wrap">
           <div className="auth-card">
-            <h1>{view === 'up' ? 'Create an account' : view === 'reset' ? 'Reset your password' : 'Sign in'}</h1>
-            <p className="sub">
-              {!passwords
-                ? 'New here? Your first sign-in creates your account. No password to remember.'
-                : view === 'up'
-                  ? 'Choose a username and a password. You can link GitHub or Google to it later.'
-                  : view === 'reset'
-                    ? 'With the one-time code from the person who runs this site.'
-                    : 'With your username, or with an account you linked.'}
-            </p>
+            <div className="auth-head">
+              <h1>{view === 'up' ? 'Create an account' : view === 'reset' ? 'Reset your password' : 'Sign in'}</h1>
+              <p className="sub">
+                {!passwords
+                  ? 'New here? Your first sign-in creates your account. No password to remember.'
+                  : view === 'up'
+                    ? 'Choose a username and password — link GitHub or Google later.'
+                    : view === 'reset'
+                      ? 'Use the one-time code from the person who runs this site.'
+                      : 'Sign in with your username, or an account you linked.'}
+              </p>
+            </div>
             {error && (
               <div className="auth-error" role="alert">
                 <Icon name="alert" />
@@ -910,9 +921,17 @@ function SignIn() {
                     return r.ok ? { ok: true } : r;
                   })}>
                     <AuthField id="auth-username" label="Username" autoComplete="username" required maxLength={32} disabled={busy} />
-                    <AuthField id="auth-password" label="Password" type="password" autoComplete="current-password" required maxLength={200} disabled={busy} />
+                    <AuthField
+                      id="auth-password"
+                      label="Password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      maxLength={200}
+                      disabled={busy}
+                      action={<button className="link-btn" type="button" onClick={() => choose('reset')}>Forgot your password?</button>}
+                    />
                     <button className="btn btn--accent btn--provider" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-                    <button className="link-btn" type="button" onClick={() => choose('reset')}>Forgot your password?</button>
                   </form>
                 )}
                 {passwords && view === 'up' && (
@@ -920,11 +939,16 @@ function SignIn() {
                     const r = await passwordSignUp(field(f, 'username'), field(f, 'password'), needsCode ? field(f, 'code') : undefined);
                     return r.ok ? { ok: true } : r;
                   })}>
-                    <AuthField id="auth-username" label="Username" autoComplete="username" required minLength={3} maxLength={32}
-                      pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" hint="3 to 32 letters, digits, dots, hyphens or underscores." disabled={busy} />
+                    <div className={needsCode ? 'auth-row' : undefined}>
+                      <AuthField id="auth-username" label="Username" autoComplete="username" required minLength={3} maxLength={32}
+                        pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" hint="3–32 letters, digits, . _ -" disabled={busy} />
+                      {needsCode && (
+                        <AuthField id="auth-code" label="Sign-up code" autoComplete="off" required maxLength={200}
+                          hint="Ask the site owner." disabled={busy} />
+                      )}
+                    </div>
                     <AuthField id="auth-password" label="Password" type="password" autoComplete="new-password" required minLength={10} maxLength={200}
-                      hint="At least 10 characters. A few words are easier to remember than symbols." disabled={busy} />
-                    {needsCode && <AuthField id="auth-code" label="Sign-up code" autoComplete="off" required maxLength={200} hint="Ask the person who runs this site." disabled={busy} />}
+                      hint="At least 10 characters. A few words are easier to remember." disabled={busy} />
                     <button className="btn btn--accent btn--provider" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
                   </form>
                 )}
@@ -933,13 +957,17 @@ function SignIn() {
                     const r = await passwordReset(field(f, 'username'), field(f, 'code'), field(f, 'password'));
                     return r.ok ? { ok: true } : r;
                   })}>
-                    <p className="auth-note">Ask the person who runs this site for a one-time reset code. If you linked GitHub or Google, sign in with it instead and set a new password from the account menu.</p>
-                    <AuthField id="auth-username" label="Username" autoComplete="username" required maxLength={32} disabled={busy} />
-                    <AuthField id="auth-code" label="Reset code" autoComplete="one-time-code" required maxLength={64} placeholder="XXXX-XXXX-XXXX" disabled={busy} />
+                    <p className="auth-note">Ask the person who runs this site for a one-time code, or sign in with a linked provider to set a new password from the account menu.</p>
+                    <div className="auth-row">
+                      <AuthField id="auth-username" label="Username" autoComplete="username" required maxLength={32} disabled={busy} />
+                      <AuthField id="auth-code" label="Reset code" autoComplete="one-time-code" required maxLength={64} placeholder="XXXX-XXXX-XXXX" disabled={busy} />
+                    </div>
                     <AuthField id="auth-password" label="New password" type="password" autoComplete="new-password" required minLength={10} maxLength={200}
                       hint="At least 10 characters." disabled={busy} />
-                    <button className="btn btn--accent btn--provider" disabled={busy}>{busy ? 'Saving…' : 'Set new password'}</button>
-                    <button className="link-btn" type="button" onClick={() => choose('in')}>Back to sign in</button>
+                    <div className="auth-form-foot">
+                      <button className="btn btn--accent btn--provider" disabled={busy}>{busy ? 'Saving…' : 'Set new password'}</button>
+                      <button className="link-btn" type="button" onClick={() => choose('in')}>Back to sign in</button>
+                    </div>
                   </form>
                 )}
                 {passwords && view !== 'reset' && (providers.length > 0 || account?.dev) && <p className="auth-or"><span>or</span></p>}
@@ -959,27 +987,32 @@ function SignIn() {
                 )}
                 {account?.dev && view !== 'reset' && (
                   <form
-                    className="local-signin"
+                    className={`local-signin${passwords ? ' local-signin--inline' : ''}`}
                     onSubmit={submit(async (f) => {
                       const r = await devSignIn(field(f, 'name').trim());
                       return r.ok ? { ok: true } : r;
                     })}
                   >
-                    <label htmlFor="test-name">Local test account</label>
-                    <input
-                      className="input"
-                      id="test-name"
-                      name="name"
-                      autoComplete="off"
-                      required
-                      maxLength={60}
-                      placeholder="Your display name"
-                      disabled={busy}
-                    />
-                    <button className="btn btn--provider" disabled={busy}>
-                      {busy ? 'Signing in…' : 'Continue with a test account'}
-                    </button>
-                    <small>For this computer’s local preview. Any name opens a test account.</small>
+                    <div className="auth-label-row">
+                      <label htmlFor="test-name">Local test account</label>
+                      <small>{passwords ? 'Local preview · any name works' : 'Local preview only'}</small>
+                    </div>
+                    <div className="local-signin-row">
+                      <input
+                        className="input"
+                        id="test-name"
+                        name="name"
+                        autoComplete="off"
+                        required
+                        maxLength={60}
+                        placeholder="Your display name"
+                        disabled={busy}
+                      />
+                      <button className={`btn${passwords ? '' : ' btn--provider'}`} disabled={busy}>
+                        {busy ? 'Signing in…' : passwords ? 'Use test account' : 'Continue with a test account'}
+                      </button>
+                    </div>
+                    {!passwords && <small>For this computer’s local preview. Any name opens a test account.</small>}
                   </form>
                 )}
                 {nothing && (
@@ -989,27 +1022,34 @@ function SignIn() {
                 )}
               </>
             )}
-            <p className="carry">
-              <Icon name="check" />
-              <span>The diagram you were working on comes with you: it becomes your first online diagram.</span>
-            </p>
-            <div className="keep">
-              <h2>What we keep</h2>
-              <p>
-                {passwords
-                  ? 'Your username and a one-way hash of your password (never the password itself), the account number of each provider you link, a display name and your diagrams. No email address.'
-                  : 'Your provider’s account number, your display name and your diagrams. No email address or password.'}{' '}
-                Delete your account and its diagrams from the account menu, any time.
-              </p>
-            </div>
             <p className="auth-alt">
               <a href={siteUrl('app/')}>Keep working without an account</a>. Your work stays in this browser.
             </p>
           </div>
         </div>
         <div className="auth-art">
-          <p>Your diagrams, on any computer.</p>
-          <DiagramPreview diagram={authDiagram} traffic={false} />
+          <div className="auth-art-inner">
+            <div className="auth-art-head">
+              <p className="auth-art-title">Your diagrams, on any computer.</p>
+              <p className="auth-art-sub">Keep diagrams synced across your laptop and lab machines, or draw offline in this browser.</p>
+            </div>
+            <DiagramPreview diagram={authDiagram} traffic={false} />
+            <div className="auth-info">
+              <p className="carry">
+                <Icon name="check" />
+                <span>The diagram you were working on comes with you: it becomes your first online diagram.</span>
+              </p>
+              <div className="keep">
+                <h2>What we keep</h2>
+                <p>
+                  {passwords
+                    ? 'Your username and a one-way hash of your password (never the password itself), the account number of each provider you link, a display name and your diagrams. No email address.'
+                    : 'Your provider’s account number, your display name and your diagrams. No email address or password.'}{' '}
+                  Delete your account and its diagrams from the account menu, any time.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </main>
     </div>

@@ -376,7 +376,9 @@ def reset_code(username):
 
 def page_fits(p):
     return p.js("""const de = document.documentElement, card = document.querySelector('.auth-card, dialog.modal')?.getBoundingClientRect();
-      return {sideways: de.scrollWidth > de.clientWidth, inside: !!card && card.left >= 0 && card.right <= de.clientWidth};""")
+      return {sideways: de.scrollWidth > de.clientWidth, vertical: de.scrollHeight > de.clientHeight,
+        inside: !!card && card.left >= 0 && card.right <= de.clientWidth && card.top >= 0 && card.bottom <= de.clientHeight,
+        scrollH: de.scrollHeight, clientH: de.clientHeight};""")
 
 
 # The password fields show only when the service says app accounts are on: here /api/me is changed to say they are off.
@@ -407,12 +409,18 @@ for w, h in ((1280, 720), (1920, 1080)) if ACCOUNTS_ON else ():
         p = open_page(SIGNIN, w, h)
         try:
             p.js(f"localStorage.clear(); localStorage.setItem('archboard:theme', '{theme}');")
+            open_signin(p, "in")
+            mi = page_fits(p)
+            check(f"{tag}: the sign-in page fits without scrolling", mi["inside"] and not mi["sideways"] and not mi["vertical"], json.dumps(mi))
+            if w == 1280:
+                ARTIFACTS.mkdir(parents=True, exist_ok=True)
+                p.shot(str(ARTIFACTS / f"app-accounts-signin-{theme}.png"))
             open_signin(p, "up")
             shown = p.js("return {pw: !!document.querySelector('#auth-password[type=password]'), code: !!document.querySelector('#auth-code'), title: document.querySelector('h1').textContent};")
             check(f"{tag}: app accounts on: Create an account asks for a username and password (and the sign-up code when the service wants one)",
                   shown["pw"] and shown["code"] == bool(SIGNUP_CODE) and shown["title"] == "Create an account", json.dumps(shown))
             m = page_fits(p)
-            check(f"{tag}: the create-account card fits, no sideways scroll", m["inside"] and not m["sideways"], json.dumps(m))
+            check(f"{tag}: the create-account page fits without scrolling", m["inside"] and not m["sideways"] and not m["vertical"], json.dumps(m))
             axe(p, f"{tag} create-account page")
             if w == 1280:
                 ARTIFACTS.mkdir(parents=True, exist_ok=True)
@@ -492,6 +500,8 @@ for w, h in ((1280, 720), (1920, 1080)) if ACCOUNTS_ON else ():
                 sign_out(p)
                 code = reset_code(user)
                 open_signin(p, "reset")
+                mr = page_fits(p)
+                check(f"{tag}: the reset-password page fits without scrolling", mr["inside"] and not mr["sideways"] and not mr["vertical"], json.dumps(mr))
                 axe(p, f"{tag} reset page")
                 fill(p, username=user, code="AAAA-BBBB-CCCC", password="a new river password")
                 bad = submit_auth(p)
