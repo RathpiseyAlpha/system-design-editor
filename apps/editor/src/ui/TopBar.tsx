@@ -131,8 +131,10 @@ export function TopBar() {
     s.select(null);
     await new Promise((r) => setTimeout(r, 60));
     try {
-      await exportImage(svg, kind, fileName(s.diagram.title).replace(/\.archboard\.json$/, ''));
-      s.setNotice({ kind: 'ok', title: `Exported a ${kind.toUpperCase()} picture of ${s.diagram.title}.` });
+      await exportImage(svg, kind, fileName(s.diagram.title).replace(/\.archboard\.json$/, ''), s.diagram);
+      s.setNotice(kind === 'svg'
+        ? { kind: 'ok', title: `Exported an SVG picture of ${s.diagram.title}.`, lines: ['The picture carries the diagram, notes included: open it here again to keep editing.'] }
+        : { kind: 'ok', title: `Exported a PNG picture of ${s.diagram.title}.` });
     } catch (err) {
       s.setNotice({ kind: 'bad', title: 'The picture could not be exported.', lines: [String((err as Error).message ?? err)] });
     } finally {
@@ -201,7 +203,7 @@ export function TopBar() {
               {
                 kind: 'item' as const,
                 id: 'open-json',
-                label: 'Open local JSON…',
+                label: 'Open a file (JSON or SVG)…',
                 shortcut: online ? undefined : 'Ctrl+O',
                 onSelect: () => fileInput.current?.click(),
               },
@@ -585,7 +587,7 @@ export function TopBar() {
         ref={fileInput}
         type="file"
         aria-label="Open diagram file"
-        accept=".json,application/json"
+        accept=".json,.svg,application/json,image/svg+xml"
         hidden
         onChange={async (e) => {
           const f = e.target.files?.[0];

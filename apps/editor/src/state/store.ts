@@ -1,6 +1,6 @@
 // The editor's state. The diagram store holds the file and its history; components subscribe to the smallest slice they need.
 import { create } from 'zustand';
-import { emptyDiagram, evaluateRules, fromTemplate, parseDiagramText, serializeDiagram, type CheckResult, type Technology, type Diagram, type DEdge, type DNode, type DZone, type Ruleset, type ZoneKind } from '@archboard/engine';
+import { emptyDiagram, evaluateRules, fromTemplate, parseDiagramFile, parseDiagramText, serializeDiagram, type CheckResult, type Technology, type Diagram, type DEdge, type DNode, type DZone, type Ruleset, type ZoneKind } from '@archboard/engine';
 import { isPack, type PackId } from '../catalog/packs.ts';
 import { readEmbed, type Brief } from '../embed/protocol.ts';
 import { addEdge, addNode, addZone, deleteEdge, deleteNodes, deleteZone, moveNode, moveZone, resizeZone, updateEdge, updateNode, updateZone } from './ops.ts';
@@ -223,7 +223,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   load: (d) => set((s) => ({ diagram: d, past: [...s.past, s.diagram].slice(-HISTORY), future: [], lastEdit: null, docKey: s.docKey + 1, loads: s.loads + 1, selected: null, drag: null, connectFrom: null, pack: isPack(d.show) ? d.show : 'generic' })),
   reset: (d) => set((s) => ({ diagram: d, past: [], future: [], lastEdit: null, docKey: s.docKey + 1, selected: null, drag: null, connectFrom: null, pack: isPack(d.show) ? d.show : 'generic' })),
   openText: (text, fileName) => {
-    const r = parseDiagramText(text);
+    const r = parseDiagramFile(text);
     if (r.ok) {
       get().load(r.diagram);
       set({ notice: { kind: 'ok', title: `Opened ${fileName}.` } });

@@ -204,6 +204,11 @@ Logos and product names are trademarks of their owners and are used only to name
 - `sim` (optional) on a node holds its capacity settings, and `sim` (optional) on an edge a traffic share or link latency
   (section 13.2). Both are **known v1 fields**, so a v1 reader keeps them; a file without them opens and simulates with the
   role defaults (section 13.3).
+- **An exported SVG carries the file** (decision 59): Export SVG picture writes the diagram's file text, escaped, into
+  `<metadata id="archboard-diagram" data-format="archboard">` right after the root `<svg>` tag, and File, Open accepts
+  such an SVG as well as JSON (`parseDiagramFile` in `packages/engine/src/svgfile.ts`). The picture shows wherever an
+  image shows (a README, a Markdown preview); the file inside goes through the same schema and limits as any file, and
+  the picture is scanned only up to 8 MB. A drawing program that rewrites the text as CDATA keeps it readable.
 - Never store view state (selection, measured sizes). Limits checked on open and on servers: 200 nodes, 400 edges, 40 zones,
   labels ≤ 60 characters, notes ≤ 500, file ≤ 256 KB. Unknown fields are dropped; an unknown role or a dangling edge makes
   the file invalid with a message that names it. Later versions only add fields; v1 files must always open.
@@ -669,6 +674,13 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   `Stress lab`, `Transit map`) remain intact. The editor top bar uses a two-tier desktop menu bar (`File`, `Edit`,
   `View`, `Arrange`, `Labs`, `Help`) plus a focused tool strip with icon-only universal actions (`Theme`, `Undo`,
   `Redo`, `Rotate view`, `Fit to screen`) and promotes `Notes` alongside `Canvas`, `Split` and `Code`.
+
+- **59 - An SVG picture that carries its diagram (asked for by the instructor, 2026-12-21):** people write reports in
+  Markdown, and a Markdown page can show a picture but not run an embed. So Export SVG picture puts the diagram file
+  inside the SVG (section 6), and File, Open reads it back: one file in a repository is both the picture a report shows
+  and the diagram to edit next time (the pattern drawing tools use for editable SVGs). Every SVG export carries it, notes
+  included, and the notice says so; PNG pictures carry nothing. The picture keeps the look and theme on screen, with its
+  own background, so it reads on a light or a dark page. Hosts may read the file from the SVG to show a live view.
 
 ## 13. Simulation (v3, M4)
 

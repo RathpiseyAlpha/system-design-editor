@@ -1,6 +1,7 @@
 // Export the canvas as a self-contained SVG or PNG: what the canvas shows, without the grid, selection or handles.
 // Styles come from the live page (computed, so both themes and every token are right), icons and fonts are embedded,
-// so the file looks the same anywhere.
+// so the file looks the same anywhere. An SVG also carries the diagram file itself (decision 59), so it opens again here.
+import { embedDiagramInSvg, type Diagram } from '@archboard/engine';
 import mono500 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2?url';
 import mono600 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2?url';
 import mono700 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2?url';
@@ -87,11 +88,11 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** Download the diagram as an SVG or a PNG (twice the screen resolution). */
-export async function exportImage(svg: SVGSVGElement, kind: 'svg' | 'png', base: string): Promise<void> {
+/** Download the diagram as an SVG (with the diagram file inside) or a PNG (twice the screen resolution). */
+export async function exportImage(svg: SVGSVGElement, kind: 'svg' | 'png', base: string, diagram: Diagram): Promise<void> {
   const { text, width, height } = await diagramSvg(svg);
+  if (kind === 'svg') return download(new Blob([embedDiagramInSvg(text, diagram)], { type: 'image/svg+xml' }), `${base}.svg`);
   const svgBlob = new Blob([text], { type: 'image/svg+xml' });
-  if (kind === 'svg') return download(svgBlob, `${base}.svg`);
   const url = URL.createObjectURL(svgBlob);
   try {
     const img = new Image();
