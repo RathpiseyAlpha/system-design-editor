@@ -258,6 +258,47 @@ try:
     cards = flat_svg.count('rx="10"')
     check("Export SVG in the flat view draws the diagram from above", iso_svg and flat_svg and cards >= 3 and iso_svg.count('rx="10"') == 0, f"{cards} cards in the flat picture")
 
+    # 13b2. The SVG carries the diagram (decision 60): the same file as the autosave, a picture that draws as a plain
+    # <img> (as a code host shows it in a README) with nothing fetched from outside, and it opens again from File.
+    import re as _re
+    m = _re.search(r'<metadata id="archboard-diagram"[^>]*>([\s\S]*?)</metadata>', iso_svg)
+    inner = m.group(1).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&") if m else ""
+    before = json.dumps(saved(p), sort_keys=True)
+    check("the exported SVG carries the diagram file", bool(m) and json.dumps(json.loads(inner), sort_keys=True) == before, f"{len(iso_svg) // 1024} KB")
+    outside = _re.findall(r'(?:href|src)="(?!data:|#)[^"]+"|url\((?!data:|#)[^)]+\)', iso_svg)
+    check("the exported SVG refers to nothing outside itself", not outside, ", ".join(outside[:3]))
+    drawn = p.js("""const text = %s;
+      const url = URL.createObjectURL(new Blob([text], {type: 'image/svg+xml'}));
+      const img = new Image();
+      await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = url; });
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, c.width, c.height).data, bg = [px[0], px[1], px[2]];
+      let ink = 0, colours = new Set();
+      for (let i = 0; i < px.length; i += 16) {
+        if (Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 40) ink++;
+        colours.add((px[i] >> 4) * 256 + (px[i + 1] >> 4) * 16 + (px[i + 2] >> 4));
+      }
+      URL.revokeObjectURL(url);
+      return {w: img.naturalWidth, h: img.naturalHeight, ink: ink / (px.length / 16), colours: colours.size};""" % json.dumps(iso_svg))
+    check("the exported SVG draws as an <img>", drawn and drawn["w"] > 200 and drawn["ink"] > 0.05 and drawn["colours"] > 20, json.dumps(drawn))
+    svg_file = os.path.join(dl, "reopen-check.svg")
+    with open(svg_file, "w", encoding="utf-8") as fh:
+        fh.write(iso_svg)
+    pick_menu(p, "File", "Microservices")
+    time.sleep(0.4)
+    doc = p.call("DOM.getDocument", depth=-1)
+    inp = p.call("DOM.querySelector", nodeId=doc["root"]["nodeId"], selector='input[aria-label="Open diagram file"]')
+    p.call("DOM.setFileInputFiles", nodeId=inp["nodeId"], files=[svg_file])
+    time.sleep(0.6)
+    check("an exported SVG opens again with File, Open", json.dumps(saved(p), sort_keys=True) == before and "Opened reopen-check.svg" in (p.js("return document.body.textContent;") or ""))
+    plain = os.path.join(dl, "plain.svg")
+    with open(plain, "w", encoding="utf-8") as fh:
+        fh.write('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>')
+    p.call("DOM.setFileInputFiles", nodeId=inp["nodeId"], files=[plain])
+    time.sleep(0.6)
+    check("a picture-only SVG is refused with a reason, and the diagram stays", json.dumps(saved(p), sort_keys=True) == before and "picture only" in (p.js("return document.body.textContent;") or ""))
+
     # 13c. Zones and connections by keyboard: Tab reaches them; arrows move a zone with its contents, Shift and arrows
     # resize it, Delete removes a connection. Undo puts everything back.
     before = json.dumps(saved(p), sort_keys=True)

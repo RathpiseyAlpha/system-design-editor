@@ -94,7 +94,7 @@ try:
                     return {panel: !!document.querySelector('.learn-panel'), title: document.querySelector('.learn-panel h2')?.textContent,
                     brief: document.querySelector('.learn-brief strong')?.textContent, rules: document.querySelectorAll('.learn-panel .rules li').length,
                     palette: !!document.querySelector('.palette, .side--l'), inspector: !!document.querySelector('.side--r, .insp'),
-                    newBtn: items.includes('Blank') || items.includes('Microservices'), open: items.includes('Open local JSON…') || items.includes('My diagrams…')};""")
+                    newBtn: items.includes('Blank') || items.includes('Microservices'), open: items.includes('Open a file (JSON or SVG)…') || items.includes('My diagrams…')};""")
         check("the brief, its checks and the editing tools are shown; New and Open are not", ui["panel"] and ui["title"] == "Keep the shop open when one failure zone fails" and ui["brief"] == "failure zone" and ui["rules"] == 5 and ui["palette"] and not ui["newBtn"] and not ui["open"], json.dumps(ui))
 
         fr("[...document.querySelectorAll('.learn-panel button')].find(b => b.textContent.trim() === 'Check').click();")

@@ -91,6 +91,14 @@ only the checks in the verification table below were rerun for this review.
 Start: SPEC 13 and decisions 42-44; `apps/editor/src/sim/`, `packages/engine/src/sim.ts`, `apps/editor/src/pages/`.
 Local routes and restart commands: [local preview](docs/local-preview.md).
 
+### SVG that carries its diagram (decision 60, 2026-12-21)
+
+- [x] Export SVG picture embeds the diagram file in `<metadata id="archboard-diagram">`; File, Open a file (JSON or SVG)
+  reads it back. Engine: `packages/engine/src/svgfile.ts` (`embedDiagramInSvg`, `diagramTextFromSvg`, `parseDiagramFile`),
+  9 tests with hostile labels, CDATA and size limits. Browser: `tools/check_editor.py` 13b2 (same file as the autosave,
+  draws as a plain `<img>`, no outside references, reopens, picture-only SVG refused). 62/62 at 1280 × 720 on 2026-12-21.
+- [ ] Not built: a PNG that carries the diagram (a PNG text chunk), and choosing the look or theme for an export.
+
 ### Mixed technologies (decision 45)
 
 - [x] Remove the global Generic/AWS/Open source tabs/selects from the editor and landing page.
