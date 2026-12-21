@@ -35,11 +35,13 @@ export function embedDiagramInSvg(svgText: string, diagram: Diagram): string {
 
 /** The diagram file text inside an SVG document, or null when the SVG carries none. */
 export function diagramTextFromSvg(svgText: string): string | null {
-  const m = new RegExp(`<metadata\\b[^>]*\\bid\\s*=\\s*["']${SVG_DIAGRAM_ID}["'][^>]*>([\\s\\S]*?)</metadata>`).exec(svgText);
+  // The body is escaped text (no "<" in it) or CDATA, which may hold "</metadata>" in a label.
+  const m = new RegExp(`<metadata\\b[^>]*\\bid\\s*=\\s*["']${SVG_DIAGRAM_ID}["'][^>]*>(\\s*<!\\[CDATA\\[[\\s\\S]*?\\]\\]>\\s*|[^<]*)</metadata>`).exec(svgText);
   if (!m) return null;
   // A drawing program may rewrite the text as CDATA; both forms hold the same file.
   const cdata = /^\s*<!\[CDATA\[([\s\S]*)\]\]>\s*$/.exec(m[1]!);
-  return cdata ? cdata[1]! : unescapeText(m[1]!);
+  // A writer splits CDATA around a "]]>" in the text: join the sections again.
+  return cdata ? cdata[1]!.split(']]><![CDATA[').join('') : unescapeText(m[1]!);
 }
 
 /** Does this text look like an SVG (or other XML) document rather than a JSON file? */

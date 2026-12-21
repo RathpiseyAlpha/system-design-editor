@@ -41,6 +41,13 @@ describe('an SVG picture that carries its diagram', () => {
     expect(parseDiagramFile(svg).ok).toBe(true);
   });
 
+  it('reads CDATA that a writer split around a "]]>" and that holds "</metadata>" in a label', () => {
+    const text = serializeDiagram(hostile());
+    const split = text.split(']]>').join(']]]]><![CDATA[>');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"><metadata id="archboard-diagram">\n<![CDATA[${split}]]>\n</metadata><rect/></svg>`;
+    expect(diagramTextFromSvg(svg)).toBe(text);
+  });
+
   it('decodes numeric character references', () => {
     const svg = '<svg><metadata id="archboard-diagram">&#123;&#x22;a&#x22;:1&#125;</metadata></svg>';
     expect(diagramTextFromSvg(svg)).toBe('{"a":1}');
