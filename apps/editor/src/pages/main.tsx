@@ -893,10 +893,12 @@ function SignIn() {
                 {!passwords
                   ? 'New here? Your first sign-in creates your account. No password to remember.'
                   : view === 'up'
-                    ? 'Choose a username and password — link GitHub or Google later.'
+                    ? 'Choose a username and password to save diagrams online.'
                     : view === 'reset'
                       ? 'Use the one-time code from the person who runs this site.'
-                      : 'Sign in with your username, or an account you linked.'}
+                      : providers.length
+                        ? 'Sign in with your username or a linked account.'
+                        : 'Enter your Archboard username and password.'}
               </p>
             </div>
             {error && (
@@ -957,7 +959,10 @@ function SignIn() {
                     const r = await passwordReset(field(f, 'username'), field(f, 'code'), field(f, 'password'));
                     return r.ok ? { ok: true } : r;
                   })}>
-                    <p className="auth-note">Ask the person who runs this site for a one-time code, or sign in with a linked provider to set a new password from the account menu.</p>
+                    <p className="auth-note">
+                      Ask the person who runs this site for a one-time code.
+                      {providers.length > 0 && ' You can also sign in with a linked account and change your password in the account menu.'}
+                    </p>
                     <div className="auth-row">
                       <AuthField id="auth-username" label="Username" autoComplete="username" required maxLength={32} disabled={busy} />
                       <AuthField id="auth-code" label="Reset code" autoComplete="one-time-code" required maxLength={64} placeholder="XXXX-XXXX-XXXX" disabled={busy} />
@@ -1023,7 +1028,7 @@ function SignIn() {
               </>
             )}
             <p className="auth-alt">
-              <a href={siteUrl('app/')}>Keep working without an account</a>. Your work stays in this browser.
+              <a href={siteUrl('app/')}>Keep working without an account</a>. You can create, export and share diagrams as a guest.
             </p>
           </div>
         </div>
@@ -1043,7 +1048,8 @@ function SignIn() {
                 <h2>What we keep</h2>
                 <p>
                   {passwords
-                    ? 'Your username and a one-way hash of your password (never the password itself), the account number of each provider you link, a display name and your diagrams. No email address.'
+                    ? 'Your username, a one-way hash of your password, your display name and your diagrams. No email address.'
+                      + (providers.length ? ' We also keep the account number of each provider you link.' : '')
                     : 'Your provider’s account number, your display name and your diagrams. No email address or password.'}{' '}
                   Delete your account and its diagrams from the account menu, any time.
                 </p>

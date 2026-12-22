@@ -3,6 +3,13 @@
 Start here for project status. `SPEC.md` defines scope and decisions; this file records completion, remaining work and
 verification. Read only the relevant spec section and source files when picking up a task.
 
+**Production accounts (2026-12-22, decision 59).** Username and password registration is open. GitHub and Google
+are disabled. Verified sign-up, sign-out, sign-in and test account deletion in Chrome on the public site. Verified
+signed-out SVG export, link creation, viewing in a second browser context, revocation and continued access to the
+existing public example. The sign-in page explains guest sharing and only suggests linked accounts when available.
+`npm run typecheck` and `npm run build` passed. Chrome checked sign-in, registration and reset on the local build
+in both themes at five viewport sizes. OAuth remains unconfigured.
+
 **Read-only sharing (2026-12-22, decision 61).** Share or File → Share diagram creates a snapshot. The public viewer
 supports zoom, projection, rotation and presentation. Guest management uses a private cookie on the creating browser.
 Account links belong to the account. The server stores snapshots separately from private diagrams in schema 3.
@@ -20,7 +27,7 @@ and all 14 headless Chrome browser E2E suites (`check_pages` 24/24, `check_cloud
 Docker daemon was offline on this host during the 2026-12-18 audit (Docker images were last verified 2026-11-22). Real
 provider OAuth, public deployment, release naming, and Labsite integration remain pending.
 
-**App accounts (2026-12-21, decision 59, merged to `main`, production activation pending):** a student can create an
+**App accounts (2026-12-21, decision 59, merged to `main`):** a student can create an
 account with a username and a password (no GitHub or Google needed) and later link GitHub and Google to it from the
 account menu (**Sign-in methods…**); any linked way signs in to the same account. Sign-up can need a code
 (`ARCHBOARD_SIGNUP_CODE`); a forgotten password is reset with the instructor's one-time code (`dist/reset-password.js`)
@@ -44,7 +51,7 @@ records the results. See [the application-team audit](docs/simulation-product-au
 | M4 / v3: simulator | Built: concurrent named flows, request policies, narrated Step, scaling, mixed-provider calibration and resource costs | `packages/engine/src/sim.ts`, `apps/editor/src/sim/`; SPEC section 13 and decisions 47–55 |
 | Architecture reviews | Built locally. Application-team review pending. | Present run, offline HTML review, Compose import. See decision 56. |
 | M5 / v4: simulation labs | Standalone lab and authoritative checker built. Classroom gate deferred. | SPEC section 14, `packages/engine/src/lab.ts`, `challenges/labs/` |
-| Accounts and online saving | Implemented, plus app accounts with linked GitHub/Google (decision 59, on `main`); production activation pending | `apps/cloud/`, `apps/editor/src/cloud/`, `docs/cloud-deploy.md` |
+| Accounts and online saving | Username and password live in production. GitHub and Google disabled. | `apps/cloud/`, `apps/editor/src/cloud/`, `docs/cloud-deploy.md` |
 | Home and sign-in pages | Built | `/`, `/signin/`, `/app/`; `apps/editor/src/pages/` |
 | Looks (decisions 46 and 48) | Built: Drafting, Stress Lab and Transit Map, each with light/dark and switching in the editor | `design/looks/`, `design/design-system.html`, `ui/TopBar.tsx`, `canvas/parts.tsx` |
 | Public release | Pending | Real provider login, hosting, licence and name decisions below |
