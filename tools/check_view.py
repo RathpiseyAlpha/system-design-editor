@@ -177,6 +177,31 @@ try:
         time.sleep(1.5)
         seen = p.js("const d = document.getElementById('f').contentDocument; return [!!d.querySelector('.zoombar'), !!d.querySelector('.zoombar [aria-label=\"Full screen\"]')];")
         check(f"a host's frame {'that allows' if allow else 'without'} full screen {'offers' if allow else 'does not offer'} it", seen == [True, bool(allow)], json.dumps(seen))
+
+    # The theme button of an editable embed goes by what is on screen, not by a theme saved in the editor (which a host's
+    # frame does not use): one click always changes the page. /app/?mode=edit is the same embed from the editor's own page.
+    diagram = json.loads((HERE.parent / "challenges" / "shop-survives-a-zone.solution.json").read_text(encoding="utf-8"))
+    FRAME = "const w = document.getElementById('f').contentWindow, d = w.document; "
+    DARK = FRAME + "return w.getComputedStyle(d.querySelector('.topbar')).backgroundColor.match(/[\\d.]+/g).slice(0, 3).reduce((a, b) => a + +b, 0) < 384;"
+    for page in ("../embed/", "../app/"):
+        for computer, saved in (("dark", "light"), ("light", "dark"), ("dark", None)):
+            p.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": computer}])
+            p.js("localStorage.removeItem('archboard:theme');" if saved is None else f"localStorage.setItem('archboard:theme', '{saved}');")
+            go(p, URL, 0.6)
+            p.js(f"""document.body.innerHTML = '<iframe id="f" style="position:fixed;inset:0;width:100%;height:100%" src="' + new URL('{page}', location.href) + '?mode=edit&origin=' + location.origin + '"></iframe>';""")
+            tag = f"embed {page[2:]}, computer {computer}, {saved or 'nothing'} saved"
+            wait(p, "return !!document.getElementById('f').contentDocument?.querySelector('.canvas-wrap');")
+            time.sleep(0.4)
+            p.js("document.getElementById('f').contentWindow.postMessage({type: 'load', v: 1, diagram: " + json.dumps(diagram) + "}, location.origin);")
+            if not wait(p, "return !!document.getElementById('f').contentDocument.querySelector('.theme-btn');"):
+                check(f"{tag}: the editor opens", False)
+                continue
+            seen = [p.js(DARK)]
+            for _ in range(2):
+                p.js(FRAME + "d.querySelector('.theme-btn').click();")
+                time.sleep(0.3)
+                seen.append(p.js(DARK))
+            check(f"{tag}: each click changes the theme", seen[0] != seen[1] and seen[1] != seen[2], json.dumps(seen))
 finally:
     p.close()
 

@@ -129,13 +129,11 @@ export type Drag =
   | { kind: 'zone'; id: string; dx: number; dy: number }
   | { kind: 'resize'; id: string; x: number; y: number; w: number; h: number };
 
+/** The theme on the page now. The page shells apply the saved one before the first paint, except in a host's frame, where the
+ *  saved one is not used: reading storage here would make the theme button start from a theme that is not on screen. */
 function readTheme(): Theme {
-  try {
-    const t = localStorage.getItem(THEME_KEY);
-    return t === 'light' || t === 'dark' ? t : 'system';
-  } catch {
-    return 'system';
-  }
+  const t = typeof document === 'undefined' ? undefined : document.documentElement.dataset.theme;
+  return t === 'light' || t === 'dark' ? t : 'system';
 }
 
 function readLook(): Look {

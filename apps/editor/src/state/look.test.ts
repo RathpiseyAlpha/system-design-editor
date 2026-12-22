@@ -41,3 +41,20 @@ describe('look (decisions 46 and 62)', () => {
     expect(await visit()).toBe(DEFAULT_LOOK);
   });
 });
+
+describe('theme', () => {
+  afterEach(() => { delete document.documentElement.dataset.theme; });
+  /** The theme a new visit starts from, when the page shell put `shown` on the page. */
+  const start = async (shown?: string) => {
+    vi.resetModules();
+    if (shown) document.documentElement.dataset.theme = shown;
+    return (await import('./store.ts')).useEditor.getState().theme;
+  };
+  it.each(['light', 'dark'])('starts from %s when the page shows it', async (theme) => {
+    expect(await start(theme)).toBe(theme);
+  });
+  it("follows the computer in a host's frame, whatever the editor saved", async () => {
+    localStorage.setItem('archboard:theme', 'light');
+    expect(await start()).toBe('system');
+  });
+});
