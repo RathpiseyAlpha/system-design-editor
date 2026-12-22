@@ -180,7 +180,7 @@ Browser check: `python -B -u -I tools/check_sim_policies.py http://127.0.0.1:432
 
 ## Walk through an application review
 
-1. Run a scenario. In **Named flow results**, pick the flow to trace, then select **Present run** in the results.
+1. Run a scenario. In **Named flow results**, pick the flow to trace, then select **Present** in the top bar.
    The review opens at second zero. Use **Flow** to focus another named path or **View** to inspect a zone.
    Scrub the time slider to step through a spike, outage or recovery. Flow metrics follow the selected path.
    Block and connection loads include all concurrent workloads.

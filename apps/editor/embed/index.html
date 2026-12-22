@@ -8,6 +8,14 @@
     <meta name="archboard-root" content="../" />
     <link rel="icon" type="image/png" sizes="96x96" href="/src/ui/icon.png" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="/src/ui/icon.svg" />
+    <script>
+      // A shared diagram (/share/<id>) uses this page too: apply the reader's saved theme before the first paint. In a host's
+      // frame the host chooses the theme (setTheme), so nothing is applied there.
+      try {
+        var t = localStorage.getItem('archboard:theme');
+        if (location.pathname.indexOf('/share/') === 0 && (t === 'light' || t === 'dark')) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <!-- The view-only embed (SPEC section 8.1): /embed/?mode=view&origin=<host origin>. Same app as the editor. -->

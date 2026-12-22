@@ -199,6 +199,7 @@ svg.iso:active { cursor: grabbing; }
 .zoom-val { padding: 0 8px; min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 .zoombar button { border: 0; background: none; color: var(--ink); width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; }
 .zoombar button svg { width: 15px; height: 15px; }
+.zoombar button.fit { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 30px; padding: 0 7px; font: inherit; }
 
 /* ---------------- responsive: the editor answers its own size (SPEC section 9) */
 @container app (max-width: 1599px) {
@@ -386,7 +387,6 @@ button.pal-item:active { cursor: grabbing; }
 .review-readout p, .review-readout ul { margin: 0; }
 .review-readout ul { padding-inline-start: var(--s4); }
 .review-readout small { color: var(--muted); font: inherit; }
-.sim-present-trigger { align-self: flex-start; }
 .review-export { margin-block-start: var(--s2); font: var(--t-hint); }
 .compose-import .modal-form > p, .compose-import section > p, .compose-import h3 { margin: 0; }
 .compose-import h3 { font: var(--t-ui); font-weight: 700; }
@@ -403,6 +403,7 @@ button.pal-item:active { cursor: grabbing; }
 .app--view { grid-template-rows: minmax(0, 1fr); }
 .app--shared { grid-template-rows: auto minmax(0, 1fr); }
 .app--shared .chip { flex: none; }
+.shared-tools { display: flex; align-items: center; gap: var(--s2); flex: none; }
 .menubar-right .share-button { min-height: 26px; padding-block: 0; }
 .share-panel { font: var(--t-ui); overflow-wrap: anywhere; }
 .share-panel p { margin: 0; font: var(--t-body); }
@@ -473,6 +474,7 @@ button.pal-item:active { cursor: grabbing; }
   .sim-workspace { grid-template-rows: auto minmax(0, 1fr); }
   .sim-mobile-nav { display: flex; gap: var(--s1); padding: var(--s1) var(--s2); background: var(--sheet); border-bottom: var(--bw) solid var(--edge); }
   .sim-mobile-nav button { flex: 1; justify-content: center; min-height: 44px; }
+  .shared-tools .theme-btn { min-width: 44px; min-height: 44px; }
   .sim-mobile-nav button[aria-pressed="true"] { background: var(--marker); color: var(--marker-ink); }
   .sim-workspace .simgrid { grid-template-columns: minmax(0, 1fr); }
   .sim-workspace:not([data-panel="scenario"]) .simgrid > :first-child,
@@ -537,6 +539,8 @@ button.pal-item:active { cursor: grabbing; }
   .runbar .clock { margin-left: auto; }
   .zoombar.top { bottom: 112px; }
 }
+/* On a phone the Run bar wraps to three rows (112 px). */
+@container app (max-width: 800px) { .zoombar.top { bottom: 136px; } }
 .results { padding: var(--s3); display: grid; gap: var(--s3); align-content: start; min-height: 0; }
 .sim-h { margin: 0; font: 700 13px/18px var(--font-mono); }
 .sim-empty { margin: 0; font: var(--t-small); color: var(--muted); }

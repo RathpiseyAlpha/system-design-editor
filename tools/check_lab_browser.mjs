@@ -70,7 +70,7 @@ async function desktop(engine, browserName) {
     await page.screenshot({ path: fileURLToPath(new URL(`lab-${browserName}-desktop.png`, artifacts)) });
     pass(`${browserName} scores the solution 6/6, flags stale scores, and passes the lab accessibility scan`);
 
-    await page.getByRole('button', { name: 'Present run' }).click();
+    await page.getByRole('button', { name: 'Present', exact: true }).click();
     await page.getByRole('region', { name: 'Recorded outcome' }).waitFor();
     await page.getByRole('button', { name: 'Next second' }).click();
     assert.equal(await page.locator('[data-review-second]').getAttribute('data-review-second'), '1');
@@ -141,7 +141,7 @@ try {
   await page.getByRole('button', { name: 'Run', exact: true }).tap();
   await wait(page, () => Boolean(document.querySelector('.sim-results')?.dataset.summary));
   await nav.getByRole('button', { name: 'Results', exact: true }).tap();
-  await page.getByRole('button', { name: 'Present run' }).tap();
+  await page.getByRole('button', { name: 'Present', exact: true }).tap();
   await page.getByRole('region', { name: 'Recorded outcome' }).waitFor();
   await page.getByRole('button', { name: 'Next second' }).tap();
   assert.match(await page.getByRole('region', { name: 'Recorded outcome' }).textContent(), /req\/s served/);

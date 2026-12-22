@@ -11,6 +11,7 @@ import { projectionOf, clearFlatLabels, bounds, paintOrder, route, snap, f, rot,
 import { Icon } from '../ui/Icon.tsx';
 import { presentSteps } from '../present/steps.ts';
 import { startPresenting } from '../present/PresentBar.tsx';
+import { FullscreenButton } from '../ui/fullscreen.tsx';
 import { isRunCurrent, useSim } from '../sim/store.ts';
 import { stateAt } from '../sim/scenario.ts';
 import { isPack, technologyChoices } from '../catalog/packs.ts';
@@ -228,6 +229,8 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
   const viewOnly = useEditor((s) => s.viewOnly);
   const sim = useEditor((s) => s.mode === 'simulate');
   const anim = useRef(0);
+  /** The view the last fit gave: while it is still on screen, a change to or from full screen fits again. */
+  const fitted = useRef<ZoomTransform | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const layerRef = useRef<SVGGElement>(null);
   const zoomLabel = useRef<HTMLSpanElement>(null);
@@ -443,6 +446,7 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
     const b = bounds(rotateDiagram(part ?? diagramRef.current, st.turn as Turn), projectionOf(st.flat)), W = svg.clientWidth, H = svg.clientHeight, pad = 48;
     const s = Math.max(ZOOM_MIN, Math.min(most, (W - 2 * pad) / b.w, (H - below - 2 * pad) / b.h));
     const to = zoomIdentity.translate((W - b.w * s) / 2 - b.x0 * s, (H - below - b.h * s) / 2 - b.y0 * s).scale(s);
+    fitted.current = to;
     cancelAnimationFrame(anim.current);
     if (!glide || reducedMotion()) { select(svg).call(z.transform, to); return; }
     const from = zoomTransform(svg), t0 = performance.now(), D = 420;
@@ -487,6 +491,22 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
     observer.observe(svg);
     return () => observer.disconnect();
   }, [review, sim, step, fit]);
+
+  // Full screen gives the canvas more room: use it, unless the person has moved or zoomed the view themselves.
+  // The window can reach its new size before the event or in steps after it, so sizes are followed for a second.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (presenting || !svg) return;
+    let until = 0;
+    const refit = () => {
+      if (performance.now() < until && zoomTransform(svg).toString() === fitted.current?.toString()) fit();
+    };
+    const onChange = () => { until = performance.now() + 1000; refit(); };
+    const observer = new ResizeObserver(refit);
+    observer.observe(svg);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => { observer.disconnect(); document.removeEventListener('fullscreenchange', onChange); };
+  }, [presenting, fit]);
 
   const zoomBy = useCallback((factor: number) => {
     const svg = svgRef.current, z = zoomRef.current;
@@ -577,7 +597,8 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
         <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}><Icon name="minus" /></button>
         <span ref={zoomLabel} className="zoom-val">100%</span>
         <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.25)}><Icon name="plus" /></button>
-        <button type="button" aria-label="Fit to screen" onClick={() => fit()}><Icon name="fit" /></button>
+        <button className="fit" type="button" aria-label="Fit diagram" title="Fit the whole diagram in the window (0)" onClick={() => fit()}><Icon name="fit" /><span className="lbl">Fit</span></button>
+        <FullscreenButton />
       </div>}
     </div>
   );

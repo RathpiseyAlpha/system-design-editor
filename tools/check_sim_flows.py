@@ -124,7 +124,7 @@ try:
                     check(f"{look} {theme} passes the accessibility scan" + (f" ({violations})" if violations else ""), not violations)
                 if theme == "light" and w == 1366:
                     p.js("""document.querySelector('.notice button')?.click();
-                      document.querySelector('[aria-label="Fit to screen"]').click(); await document.fonts.ready;""")
+                      document.querySelector('[aria-label="Fit diagram"]').click(); await document.fonts.ready;""")
                     p.js("document.querySelector('.sim-results').scrollTop = 0;")
                     p.shot(str(ARTIFACTS / f"{ENGINE}-{look}.png"))
         p.js("""document.querySelector('[aria-label="Flat view"]').click();""")

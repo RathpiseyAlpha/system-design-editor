@@ -7,9 +7,24 @@ import { Icon, Sprite } from '../ui/Icon.tsx';
 import { startPresenting, stopPresenting } from './PresentBar.tsx';
 import { presentSteps } from './steps.ts';
 
-export function presentRun() {
+/** Present what is on screen: the run in Simulate mode, the diagram everywhere else. */
+export function present() {
+  const { mode, viewOnly } = useEditor.getState();
+  if (mode === 'simulate' && !viewOnly) void presentRun();
+  else startPresenting();
+}
+
+/** Replay the run. With no run of this diagram and scenario yet, run it first; if that fails, the scenario panel says why. */
+async function presentRun() {
+  const ready = () => {
+    const s = useSim.getState();
+    return !s.running && !s.labChecking && !!s.result?.ticks.length && isRunCurrent(s, useEditor.getState().diagram);
+  };
+  const before = useSim.getState();
+  if (before.running || before.labChecking) return;
+  if (!ready()) await before.run(useEditor.getState().diagram);
   const state = useSim.getState();
-  if (state.running || !state.ran || !state.result?.ticks.length || !isRunCurrent(state, useEditor.getState().diagram)) return;
+  if (!ready() || !state.ran || !state.result || useEditor.getState().mode !== 'simulate') return;
   const { diagram, scenario } = state.ran;
   const initialFlow = state.traceFlow ?? reviewFlows(scenario)[0]?.id ?? '';
   state.play(false);

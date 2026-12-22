@@ -8,7 +8,6 @@ import { isRunCurrent, useSim, type Speed } from './store.ts';
 import { clock, describeEvent, parseClock, targets, type ScenarioConfig } from './scenario.ts';
 import { describeTrace } from './trace.ts';
 import { TechnologyPicker } from '../ui/TechnologyPicker.tsx';
-import { presentRun } from '../present/ReviewPresent.tsx';
 import { FlowControls } from './FlowControls.tsx';
 import { ExperimentComparison } from './Experiment.tsx';
 import { ResourceControls, ResourceCosts, UsageCostControls } from './ResourceControls.tsx';
@@ -277,7 +276,6 @@ export function ResultsPanel() {
     const remaining = s.queues.reduce((sum, queue) => sum + queue.remaining, 0);
     return (
       <>
-        <button className="btn btn--sm sim-present-trigger" type="button" disabled={stale || state.running} onClick={presentRun}><Icon name="play" />Present run</button>
         {look === 'transit-map' && <div className="line-status"><b>Line status</b><span>{Object.values(t.nodes).filter((n) => n.failed).length} blocks off · {Object.values(t.edges).filter((rate) => rate > 0).length} active connections</span></div>}
         <div className={`verdict${handles ? ' ok' : inconclusive ? ' neutral' : ''}`}>
           <span className="row" style={{ gap: 8 }}>

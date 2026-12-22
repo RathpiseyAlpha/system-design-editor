@@ -4,10 +4,12 @@ import { Canvas } from './canvas/Canvas.tsx';
 import { Icon, Sprite } from './ui/Icon.tsx';
 import { CloudDialogs } from './cloud/CloudUI.tsx';
 import { TopBar } from './ui/TopBar.tsx';
+import { ThemeButton } from './ui/ThemeButton.tsx';
 import { Palette, findService } from './ui/Palette.tsx';
 import { Inspector } from './ui/Inspector.tsx';
-import { PresentBar, startPresenting, stopPresenting, stepBy } from './present/PresentBar.tsx';
-import { ReviewPresent } from './present/ReviewPresent.tsx';
+import { PresentBar, stopPresenting, stepBy } from './present/PresentBar.tsx';
+import { present, ReviewPresent } from './present/ReviewPresent.tsx';
+import { toggleFullscreen } from './ui/fullscreen.tsx';
 import { PanelBoundary } from './ui/PanelBoundary.tsx';
 import { LearnPanel } from './learn/LearnPanel.tsx';
 import { ResultsPanel, RunBar, ScenarioPanel } from './sim/SimPanels.tsx';
@@ -81,6 +83,18 @@ function SimulationWorkspace({ lab }: { lab: boolean }) {
 
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
+/** The keys that only change how the diagram is seen: the same in Design, in Simulate and in a read-only view. */
+function viewKey(e: KeyboardEvent): boolean {
+  const k = e.key.toLowerCase();
+  if (k === 'r') useEditor.getState().rotate();
+  else if (k === '0') window.dispatchEvent(new CustomEvent('archboard:zoom', { detail: 'fit' }));
+  else if (k === 'f') toggleFullscreen();
+  else if (k === 'p') present();
+  else return false;
+  e.preventDefault();
+  return true;
+}
+
 /** Shortcuts for the whole editor. Keys typed into a field stay in the field. */
 function useShortcuts() {
   useEffect(() => {
@@ -104,8 +118,7 @@ function useShortcuts() {
       // The view-only embed: the look can change (Rotate view, Present), the diagram cannot.
       if (s.viewOnly) {
         if (typing(e.target) || mod || e.altKey) return;
-        if (e.key.toLowerCase() === 'r') { e.preventDefault(); s.rotate(); }
-        else if (e.key.toLowerCase() === 'p') { e.preventDefault(); startPresenting(); }
+        viewKey(e);
         return;
       }
       // Simulate mode: Space runs, pauses or plays; nothing on the canvas is edited (capacity settings can be undone).
@@ -118,7 +131,7 @@ function useShortcuts() {
           if (!sim.result || !isRunCurrent(sim, s.diagram)) void sim.run(s.diagram);
           else sim.play(!sim.playing);
         } else if (e.key === 'Escape') s.select(null);
-        else if (e.key.toLowerCase() === 'r') { e.preventDefault(); s.rotate(); }
+        else viewKey(e);
         return;
       }
       if (e.key === 'Escape' && s.connectFrom) { s.setConnectFrom(null); return; }
@@ -130,9 +143,7 @@ function useShortcuts() {
       if (e.key === 'Escape') { if (s.connectFrom) s.setConnectFrom(null); else s.select(null); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && s.selected) { e.preventDefault(); s.remove([s.selected]); }
       else if (e.key.toLowerCase() === 'a') { e.preventDefault(); findService(); }
-      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); s.rotate(); }
-      else if (e.key === '0') { e.preventDefault(); window.dispatchEvent(new CustomEvent('archboard:zoom', { detail: 'fit' })); }
-      else if (e.key.toLowerCase() === 'p') { e.preventDefault(); startPresenting(); }
+      else viewKey(e);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -194,7 +205,7 @@ export function App() {
     return (
       <div className={EMBED.shareId ? 'app app--shared' : 'app app--view'}>
         <Sprite />
-        {EMBED.shareId && <header className="lab-strip"><b>{sharedTitle}</b><span className="chip">Read only</span></header>}
+        {EMBED.shareId && <header className="lab-strip"><b>{sharedTitle}</b><span className="shared-tools"><span className="chip">Read only</span><ThemeButton /></span></header>}
         {learning || labOpen ? <div className="body-learn">{labOpen ? <LabPanel readOnly /> : <LearnPanel />}<div className="learn-main">{view}</div></div> : view}
       </div>
     );

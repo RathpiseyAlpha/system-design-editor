@@ -25,12 +25,12 @@ export function stopPresenting() {
 }
 
 if (typeof document !== 'undefined') {
-  // Esc in full screen is taken by the browser, which leaves full screen: leave Present with it.
+  // Esc in full screen is taken by the browser, which leaves full screen: leave Present with it, whoever asked for the
+  // full screen (Present, or the Full screen button before it).
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && ourFullscreen) {
-      ourFullscreen = false;
-      if (useEditor.getState().presenting) stopPresenting();
-    }
+    if (document.fullscreenElement) return;
+    ourFullscreen = false;
+    if (useEditor.getState().presenting) stopPresenting();
   });
 }
 

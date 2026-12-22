@@ -752,6 +752,8 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   Anyone with the URL can explore it without signing in. Later edits stay private until the author creates another
   link. The author manages and revokes links through their account or, for guest links, the browser that created
   them. A public view is isolated from autosave, online editing and host messages. Schema 3 stores shares separately.
+  Light or dark is the reader's: the computer's setting until they choose, on the shared page's own theme button or in the
+  editor, and the choice is kept in that browser. A host's frame (`/embed/`) stays with the host's `setTheme`.
 
 - **62 - Stress lab is the default look** (the instructor, 2026-12-22; amends 46). A browser with no saved choice opens
   every page in Stress lab: home, sign-in, editor, embeds and share links. Light or dark is unchanged (it follows the
@@ -772,6 +774,15 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   and product directory added on 2026-12-22, under the names AWS uses then (AWS Quick, AWS Ops Agent, AWS Transform MGN, AWS Continuum);
   former names are search words and retired services are left out. Four early services and two newer than the package
   (AWS Context, Kiro) have no official icon yet and show a line icon.
+- **64 - Fit, Full screen and Present are three different things** (the instructor, 2026-12-22: the Fit icon looked like full
+  screen, there was no full screen, and Simulate seemed to have no Present). **Fit** (`0`) shows the whole diagram; its icon is
+  a frame with arrows inside, with the word Fit beside it. **Full screen** (`F`, the corner brackets) hides the browser's own
+  bars and changes nothing else: every panel stays and the diagram can be edited. It fits the diagram again only while the
+  fitted view is still on screen. It is in the zoom bar and the View menu, in Design, Simulate, shared pages and embeds, and is
+  not offered where the browser or the host's frame does not allow it. **Present** (`P`) is in the same place in Design and
+  Simulate. In Simulate it replays the run (decision 56) and runs the scenario first when there is no current run; it replaces
+  the Present run button that was only in the results. Esc, which the browser takes in full screen, leaves Present too.
+  The keys `R`, `0`, `F` and `P` now work in Design, Simulate and read-only views alike.
 
 ## 13. Simulation (v3, M4)
 

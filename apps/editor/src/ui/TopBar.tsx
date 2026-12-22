@@ -13,9 +13,11 @@ import { siteUrl } from '../site.ts';
 import { ComposeImport } from '../compose/ComposeImport.tsx';
 import { openReferenceLab, openLabText } from '../lab/load.ts';
 import { runLayout } from '../layout/runLayout.ts';
-import { startPresenting } from '../present/PresentBar.tsx';
+import { present } from '../present/ReviewPresent.tsx';
+import { canFullscreen, toggleFullscreen, useFullscreen } from './fullscreen.tsx';
 import { findService } from './Palette.tsx';
 import { MenuBar, type MenuGroup } from './MenuBar.tsx';
+import { ThemeButton } from './ThemeButton.tsx';
 
 const SOURCE = 'https://github.com/RathpiseyAlpha/system-design-editor';
 const GUIDE = `${SOURCE}/blob/main/docs/labsite-host.md`;
@@ -67,6 +69,8 @@ export function TopBar() {
   const scenarioInput = useRef<HTMLInputElement>(null);
   const labInput = useRef<HTMLInputElement>(null);
   const labOpen = useSim((s) => s.lab !== null);
+  const simBusy = useSim((s) => s.running || s.labChecking);
+  const fullscreen = useFullscreen();
   const online = useCloud((s) => s.status === 'in');
   const canShare = useCloud((s) => s.status === 'in' || s.status === 'out');
   const [sharing, setSharing] = useState(false);
@@ -181,13 +185,6 @@ export function TopBar() {
     if (layout === 'canvas') setLayout('split');
   };
 
-  const isDarkEffective =
-    theme === 'dark' || (theme === 'system' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
-
-  const toggleThemeQuick = () => {
-    setTheme(isDarkEffective ? 'light' : 'dark');
-  };
-
   const isCanvasActive = mode === 'design' && layout === 'canvas';
   const isSplitActive = mode === 'design' && layout === 'split' && side === 'text';
   const isCodeActive = mode === 'design' && layout === 'code' && side === 'text';
@@ -289,7 +286,7 @@ export function TopBar() {
         { kind: 'item', id: 'rotate-view', label: 'Rotate view 90°', shortcut: 'R', onSelect: rotate },
         { kind: 'item', id: 'zoom-in', label: 'Zoom in', shortcut: '+', onSelect: () => zoomCmd('in') },
         { kind: 'item', id: 'zoom-out', label: 'Zoom out', shortcut: '−', onSelect: () => zoomCmd('out') },
-        { kind: 'item', id: 'zoom-fit', label: 'Fit to screen', shortcut: '0', onSelect: () => zoomCmd('fit') },
+        { kind: 'item', id: 'zoom-fit', label: 'Fit diagram', shortcut: '0', onSelect: () => zoomCmd('fit') },
         { kind: 'sep', id: 'sep-look' },
         { kind: 'label', id: 'lbl-look', text: 'Look' },
         ...LOOKS.map((l) => ({
@@ -315,7 +312,8 @@ export function TopBar() {
           onSelect: () => setTheme(t.id),
         })),
         { kind: 'sep', id: 'sep-present' },
-        { kind: 'item', id: 'present-view', label: 'Present', shortcut: 'P', disabled: mode === 'simulate', onSelect: () => startPresenting() },
+        ...(canFullscreen() ? [{ kind: 'item' as const, id: 'fullscreen', label: 'Full screen', shortcut: 'F', checked: fullscreen, onSelect: toggleFullscreen }] : []),
+        { kind: 'item', id: 'present-view', label: 'Present', shortcut: 'P', disabled: mode === 'simulate' && simBusy, onSelect: present },
       ],
     },
     {
@@ -411,15 +409,7 @@ export function TopBar() {
 
         <div className="menubar-right">
           {canShare && <button className="btn btn--sm share-button" type="button" aria-label="Share diagram" onClick={() => setSharing(true)}>Share</button>}
-          <button
-            className="btn btn--icon btn--ghost theme-btn"
-            type="button"
-            aria-label={`Theme: ${theme}. Switch to ${isDarkEffective ? 'light' : 'dark'} theme`}
-            title={`Theme: ${theme} (click to switch to ${isDarkEffective ? 'light' : 'dark'})`}
-            onClick={toggleThemeQuick}
-          >
-            <Icon name={isDarkEffective ? 'sun' : 'moon'} />
-          </button>
+          <ThemeButton />
           {!EMBED.embed && <Account />}
         </div>
       </div>
@@ -572,18 +562,17 @@ export function TopBar() {
           >
             <Icon name="rotate" />
           </button>
-          {mode === 'design' && (
-            <button
-              className="btn btn--sm"
-              type="button"
-              title="Present: the whole diagram, then each zone (P)"
-              aria-label="Present"
-              onClick={() => startPresenting()}
-            >
-              <Icon name="play" />
-              <span className="lbl">Present</span>
-            </button>
-          )}
+          <button
+            className="btn btn--sm"
+            type="button"
+            title={mode === 'simulate' ? 'Present the run, second by second (P)' : 'Present: the whole diagram, then each zone (P)'}
+            aria-label="Present"
+            disabled={mode === 'simulate' && simBusy}
+            onClick={present}
+          >
+            <Icon name="play" />
+            <span className="lbl">Present</span>
+          </button>
         </div>
       </div>
 
@@ -644,8 +633,9 @@ export function TopBar() {
           <dl className="shortcut-list">
             <div><dt><kbd>A</kbd></dt><dd>Focus service palette search</dd></div>
             <div><dt><kbd>R</kbd></dt><dd>Rotate isometric view 90°</dd></div>
-            <div><dt><kbd>0</kbd></dt><dd>Fit diagram to screen</dd></div>
-            <div><dt><kbd>P</kbd></dt><dd>Start Present mode (Esc to exit)</dd></div>
+            <div><dt><kbd>0</kbd></dt><dd>Fit the whole diagram in the window</dd></div>
+            {canFullscreen() && <div><dt><kbd>F</kbd></dt><dd>Full screen on or off</dd></div>}
+            <div><dt><kbd>P</kbd></dt><dd>Present the diagram, or the run in Simulate mode (Esc to exit)</dd></div>
             <div><dt><kbd>Space</kbd></dt><dd>Run or pause in Simulate mode</dd></div>
             <div><dt><kbd>Arrow keys</kbd></dt><dd>Move selected block or zone one cell</dd></div>
             <div><dt><kbd>Del</kbd></dt><dd>Delete selected block, zone or wire</dd></div>

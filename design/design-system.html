@@ -151,6 +151,7 @@ svg.iso text, svg.solo text, svg.zones-demo text { font-family: var(--font-mono)
 .zoombar span { padding: 0 8px; min-width: 48px; text-align: center; }
 .zoombar button { border: 0; background: none; color: var(--ink); width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; }
 .zoombar button svg { width: 15px; height: 15px; }
+.zoombar button.fit { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 30px; padding: 0 7px; font: inherit; }
 .minimap { position: absolute; right: 12px; bottom: 12px; width: 168px; height: 108px; background: var(--sheet); border: var(--bw) solid var(--edge);
   border-radius: var(--r-control); box-shadow: var(--pop-sm); overflow: hidden; z-index: 2; }
 .minimap .vp { position: absolute; inset: 10px 10px 12px 8px; border: 2px solid var(--marker-strong); border-radius: 4px; background: color-mix(in srgb, var(--marker) 25%, transparent); }
@@ -522,7 +523,9 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
     <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></symbol>
-    <symbol id="i-fit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="17" rx="2"/><path d="M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></symbol>
+    <symbol id="i-fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-fullscreen-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
@@ -744,7 +747,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           </aside>
           <div class="canvas" id="canvasA">
             <div class="canvas-tools"><div class="seg" role="group" aria-label="Look"><button type="button" aria-pressed="true" aria-label="3D view"><svg><use href="#i-cube"/></svg><span class="lbl">3D</span></button><button type="button" aria-pressed="false" aria-label="Flat view"><svg><use href="#i-flat"/></svg><span class="lbl">Flat</span></button></div><button class="btn btn--sm" type="button" aria-label="Auto-layout"><svg><use href="#i-layout"/></svg><span class="lbl">Auto-layout</span></button><button class="btn btn--sm" type="button" aria-label="Rotate view"><svg><use href="#i-rotate"/></svg><span class="lbl">Rotate view</span></button><button class="btn btn--sm" type="button" aria-label="Present"><svg><use href="#i-play"/></svg><span class="lbl">Present</span></button></div>
-            <div class="zoombar"><button type="button" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><span class="zoom-val">100%</span><button type="button" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button type="button" aria-label="Fit to screen"><svg><use href="#i-fit"/></svg></button></div>
+            <div class="zoombar"><button type="button" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><span class="zoom-val">100%</span><button type="button" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button class="fit" type="button" aria-label="Fit diagram"><svg><use href="#i-fit"/></svg><span class="lbl">Fit</span></button><button type="button" aria-label="Full screen"><svg><use href="#i-fullscreen"/></svg></button></div>
             <div class="minimap" aria-hidden="true"><div class="vp"></div></div>
           </div>
           <aside class="side side--r"><div class="insp" id="inspA"></div></aside>
@@ -798,7 +801,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           </div>
           <div class="canvas" id="canvasB">
             <div class="canvas-tools"><div class="seg" role="group" aria-label="Look"><button type="button" aria-pressed="true" aria-label="3D view"><svg><use href="#i-cube"/></svg><span class="lbl">3D</span></button><button type="button" aria-pressed="false" aria-label="Flat view"><svg><use href="#i-flat"/></svg><span class="lbl">Flat</span></button></div></div>
-            <div class="zoombar"><button type="button" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><span class="zoom-val">100%</span><button type="button" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button type="button" aria-label="Fit to screen"><svg><use href="#i-fit"/></svg></button></div>
+            <div class="zoombar"><button type="button" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><span class="zoom-val">100%</span><button type="button" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button class="fit" type="button" aria-label="Fit diagram"><svg><use href="#i-fit"/></svg><span class="lbl">Fit</span></button><button type="button" aria-label="Full screen"><svg><use href="#i-fullscreen"/></svg></button></div>
           </div>
         </div>
         <div class="statusbar"><span>Moving a block rewrites the text; a new name in the text lands at the first free spot in its zone (Auto-layout only when pressed).</span></div>
@@ -829,7 +832,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
                 </ul>
               </div>
               <div class="canvas" id="canvasC">
-                <div class="zoombar"><button type="button" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><span class="zoom-val">100%</span><button type="button" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button type="button" aria-label="Fit to screen"><svg><use href="#i-fit"/></svg></button></div>
+                <div class="zoombar"><button type="button" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><span class="zoom-val">100%</span><button type="button" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button class="fit" type="button" aria-label="Fit diagram"><svg><use href="#i-fit"/></svg><span class="lbl">Fit</span></button><button type="button" aria-label="Full screen"><svg><use href="#i-fullscreen"/></svg></button></div>
               </div>
             </div>
           </div>
@@ -910,7 +913,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           </aside>
           <div class="canvas" id="canvasE">
             <div class="narration" id="narration"></div>
-            <div class="zoombar top"><button type="button" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><span class="zoom-val">100%</span><button type="button" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button type="button" aria-label="Fit to screen"><svg><use href="#i-fit"/></svg></button></div>
+            <div class="zoombar top"><button type="button" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><span class="zoom-val">100%</span><button type="button" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button class="fit" type="button" aria-label="Fit diagram"><svg><use href="#i-fit"/></svg><span class="lbl">Fit</span></button><button type="button" aria-label="Full screen"><svg><use href="#i-fullscreen"/></svg></button></div>
             <div class="runbar">
               <button class="btn btn--primary" type="button"><svg><use href="#i-play"/></svg>Run</button>
               <button class="btn" type="button"><svg><use href="#i-step"/></svg>Step</button>

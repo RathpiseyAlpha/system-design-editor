@@ -159,6 +159,10 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
 - Simulate mode (`python -I tools/check_sim.py`, preview on 4319): presets, Run in the worker, the canvas at chosen
   seconds, Save and Open scenario, capacity settings, Space, and the same numbers from Node (`tools/sim_node.mjs` runs the
   engine source through esbuild), plus layout, axe, contrast and Tab at four sizes in both themes.
+- Fit, Full screen and Present (`python -I tools/check_view.py`, preview on 4319, about 30 s): in Design, Simulate and a host's
+  frame, with the browser's real full screen (headless Chrome grants it only after `Page.bringToFront`).
+- Shared diagram page (`python -I tools/check_share.py`, about 15 s): the cloud service on 4320 with a new database. It checks
+  the theme (saved choice, the computer's setting, the button), axe, contrast and fit at four sizes in both themes.
 - Accounts and online saving (`python -I tools/check_cloud.py`): build the editor and `apps/cloud` (`node build.mjs`), start
   the service with test accounts, app accounts and an empty database: `PUBLIC_URL=http://localhost:4320/ PORT=4320 ARCHBOARD_DEV_LOGIN=1
   ARCHBOARD_PASSWORDS=1 ARCHBOARD_SIGNUP_CODE=check-code-2026 ARCHBOARD_DB=<new file> ARCHBOARD_STATIC=apps/editor/dist node

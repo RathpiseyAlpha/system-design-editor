@@ -3,6 +3,16 @@
 Start here for project status. `SPEC.md` defines scope and decisions; this file records completion, remaining work and
 verification. Read only the relevant spec section and source files when picking up a task.
 
+**Fit, Full screen and Present (2026-12-22, decision 64; not deployed).** Fit has a new icon and its name, the corner brackets now
+mean Full screen (new, `ui/fullscreen.tsx`), and Present is in the top bar in Simulate too, where it replays the run and runs
+the scenario first if needed. Also fixed: on a phone the zoom bar overlapped the Run bar by 12 px. `tools/check_view.py`.
+
+**Shared diagrams were stuck in dark mode (fixed 2026-12-22; not deployed).** `/share/<id>` is served from the embed's page
+shell, which never applied the saved theme, and the shared page had no theme control, so a computer set to dark always
+showed it dark, even after choosing Light in the editor. The shell now applies the saved theme before the first paint (for
+`/share/` only), and the shared bar has the editor's own theme button (`ui/ThemeButton.tsx`, used by both).
+`tools/check_share.py` covers it; it fails on the build before the fix.
+
 **Every AWS service (2026-12-22, decision 63; on `main`, not deployed).** The palette and the
 Technology setting now find all 307 AWS services and 187 parts of services by name, abbreviation or purpose, each with its
 official icon (six services have none in AWS's package), and Enter adds the best match. The list is `tools/aws_catalog.txt`; one role,
@@ -298,6 +308,7 @@ This review found no Archboard integration in labsite's routes, web, templates o
 
 | Date | Check | Result / limitation |
 |---|---|---|
+| 2026-12-22 | Shared page theme; Fit, Full screen and Present (decision 64) | PASS on the final build: `tsc` exit 0; 376/376 Vitest tests; editor build; new `check_view` 41/41 in each of the three looks; `check_editor` 66/66, `check_layout` 104/104, `check_quality` 54/54 (first paint 936 ms), `check_pages` 44/44, `check_embed` 10/10, `check_learn` 53/53, `check_technologies` 58/58, `check_sim` 69/69, `check_sim_flows` 48/48, `check_sim_policies` 16/16, `check_resources` 29/29, `check_scaling` 17/17, `check_review` 36/36, `check_cloud` 194/194; new `check_share` 43/43 (the other two looks on the build before decision 64; 25/41 on the build before the fix). Not run: `check_lab_browser.mjs` (Firefox and WebKit; Playwright is not installed here), its button name was updated. Not checked: Firefox, Safari, a real phone, Docker images |
 | 2026-12-22 | Every AWS service (decision 63) | PASS on the final code: `tsc` exit 0; 376/376 Vitest tests; editor build; `check_technologies` 58/58 (search and Enter, all 462 logo files load, reload, text view, SVG export, axe with both searches open), `check_editor` 66/66. PASS on builds before the last small catalog and search edits: `check_layout` 104/104, `check_quality` 54/54 (first paint 724 ms, offline), `check_pages` 44/44, `check_embed` 10/10, `check_learn` 53/53, `check_sim` 69/69, `check_sim_flows` 48/48, `check_sim_policies` 16/16, `check_resources` 29/29, `check_scaling` 17/17, `check_review` 36/36, `check_cloud` 194/194; a browser holding the old offline copy gets the new version on its first visit; simulator audit 3,888 block pairs. Every logo looked at on a contact sheet. Not checked: Firefox, Safari, Docker images |
 | 2026-12-22 | The logo as the browser tab icon on every page (`ui/icon.svg`, `ui/icon.png`), branch `tab-icon` | PASS: `tsc` exit 0; 299/299 Vitest tests; editor build; on a local cloud service `check_pages` 44/44 (each page's icons load as pictures), `check_quality` 47/47 UI, `check_embed` 10/10; a share link names the same icons. |
 | 2026-12-22 | Picture labels on the home and sign-in pages, branch `default-stress-lab` | PASS: `tsc` exit 0; 295/295 Vitest tests; editor build; `check_pages` 43/43 (its 12 new contrast checks: 6 of 12 before the fix, all dark ones failing), `check_quality` 47/47 UI, `check_sim` 69/69, `check_learn` 53/53 run alone (51/53 beside five other suites: the hand-in score had not arrived in time). |

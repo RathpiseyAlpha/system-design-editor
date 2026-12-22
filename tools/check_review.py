@@ -66,7 +66,7 @@ def run(page, scenario):
         raise RuntimeError(read(page, "document.querySelector('.scn-errors')?.textContent") or "Scenario rejected")
     wait(lambda: read(page, "document.querySelector('.runbar .btn--primary')?.textContent.trim()==='Run'"))
     click(page, ".runbar .btn--primary")
-    if not wait(lambda: read(page, "document.querySelector('.sim-present-trigger')?.disabled===false")):
+    if not wait(lambda: read(page, "!!document.querySelector('.verdict') && document.querySelector('button[aria-label=Present]')?.disabled===false")):
         raise RuntimeError(read(page, "document.querySelector('.scn-errors')?.textContent") or "Run did not complete")
 
 
@@ -155,7 +155,7 @@ with tempfile.TemporaryDirectory(prefix="archboard-review-") as temp:
         minute, second = map(int, warm_marker.split(' ', 1)[0].split(':')) if warm_marker else (0, 0)
         field(page, '.timeline input', 24, "input")
         snap = read(page, "document.querySelector('.sim-flow-results li span').textContent")
-        click(page, ".sim-present-trigger")
+        click(page, "button[aria-label=Present]")
         check("Present opens with Checkout focused and Search available", ready(page, ".app--review") and read(page, """document
           .querySelector('.review-select select').value==='checkout' &&
           document.querySelector('[data-edge=e2]').classList.contains('trace-edge') &&
@@ -247,7 +247,7 @@ with tempfile.TemporaryDirectory(prefix="archboard-review-") as temp:
             for theme in ("light", "dark"):
                 pick_menu(page, "View", THEME_LABELS[theme])
                 page.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
-                click(page, ".sim-present-trigger")
+                click(page, "button[aria-label=Present]")
                 ready(page, ".app--review")
                 before = read(page, "document.querySelector('svg.iso > g').getAttribute('transform')")
                 field(page, ".review-select:nth-of-type(2) select", 1)
