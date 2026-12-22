@@ -3,7 +3,7 @@
 Start here for project status. `SPEC.md` defines scope and decisions; this file records completion, remaining work and
 verification. Read only the relevant spec section and source files when picking up a task.
 
-**Stress lab is the default look (2026-12-22, decision 62, branch `default-stress-lab`; not merged or deployed).** New
+**Stress lab is the default look (2026-12-22, decision 62, merged to `main`; not deployed).** New
 visitors, embeds, share links and downloaded review files open in Stress lab; Drafting and Transit map stay in the Look
 menu, and Drafting is now saved when chosen. Exported pictures embed the fonts of the look on screen. Also fixed, an older
 bug in all three looks: the text in the home and sign-in pictures was black in dark mode, because the colour was set for
