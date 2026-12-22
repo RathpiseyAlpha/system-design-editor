@@ -9,6 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
+from a11y_js import CANVAS_CONTRAST
 from qa_look import LOOK, open_page
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4321/').rstrip('/') + '/'
@@ -90,6 +91,20 @@ if not LOOK:
                     check(f'{name} chosen on the home page stays on every page', set(seen.values()) == {look}, seen)
         finally:
             p.close()
+
+# The text in the two pictures (axe cannot judge text inside an SVG): readable in every look, light and dark.
+p = open_page(BASE, 1280, 800)
+try:
+    for look in ([LOOK] if LOOK else ['drafting', 'stress-lab', 'transit-map']):
+        for theme in ['light', 'dark']:
+            p.js(f"localStorage.setItem('archboard:look','{look}');localStorage.setItem('archboard:theme','{theme}');")
+            for path, name, least in [('', 'home', 15), ('signin/', 'signin', 4)]:
+                p.goto(BASE + path)
+                # The picture is inert, and an inert shape cannot be found by position, which is how its colour is read.
+                m = p.js("document.querySelectorAll('[inert]').forEach(e => e.removeAttribute('inert')); document.querySelector('.demo-art').scrollIntoView({block:'center'}); await document.fonts.ready;" + CANVAS_CONTRAST)
+                check(f'{name} picture in {look} {theme}: every text reaches AA contrast', m['n'] >= least and not m['bad'], m)
+finally:
+    p.close()
 
 for width, height, size in [(1280, 800, 'desktop'), (390, 844, 'mobile')]:
     for theme in ['light', 'dark']:

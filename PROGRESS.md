@@ -5,9 +5,9 @@ verification. Read only the relevant spec section and source files when picking 
 
 **Stress lab is the default look (2026-12-22, decision 62, branch `default-stress-lab`; not merged or deployed).** New
 visitors, embeds, share links and downloaded review files open in Stress lab; Drafting and Transit map stay in the Look
-menu, and Drafting is now saved when chosen. Exported pictures embed the fonts of the look on screen. Known and older than
-this change, in all three looks: on the home and sign-in pages the text in the pictures is black, unreadable in dark
-mode (`svg.iso text` sets the colour, and those pictures are not `svg.iso`).
+menu, and Drafting is now saved when chosen. Exported pictures embed the fonts of the look on screen. Also fixed, an older
+bug in all three looks: the text in the home and sign-in pictures was black in dark mode, because the colour was set for
+the editor's canvas only. `check_pages` now measures that text in every look and theme (axe cannot judge text in an SVG).
 
 **Production accounts (2026-12-22, decision 59).** Username and password registration is open. GitHub and Google
 are disabled. Verified sign-up, sign-out, sign-in and test account deletion in Chrome on the public site. Verified
@@ -291,6 +291,7 @@ This review found no Archboard integration in labsite's routes, web, templates o
 
 | Date | Check | Result / limitation |
 |---|---|---|
+| 2026-12-22 | Picture labels on the home and sign-in pages, branch `default-stress-lab` | PASS: `tsc` exit 0; 295/295 Vitest tests; editor build; `check_pages` 43/43 (its 12 new contrast checks: 6 of 12 before the fix, all dark ones failing), `check_quality` 47/47 UI, `check_sim` 69/69, `check_learn` 53/53 run alone (51/53 beside five other suites: the hand-in score had not arrived in time). |
 | 2026-12-22 | Stress lab as the default look, branch `default-stress-lab` | PASS: `tsc` exit 0; 295/295 Vitest tests (30 files); editor, cloud and checker builds; in headless Chrome on local services: `check_pages` 31/31, `check_cloud` 194/194, `check_editor` 66/66, `check_layout` 104/104, `check_quality` 47/47 UI and 7/7 timing (150 blocks: pan 16.7 ms, zoom 16.8 ms at 95%), `check_embed` 10/10, `check_learn` 53/53, `check_technologies` 41/41, `check_sim_flows` 48/48, `check_sim_policies` 16/16, `check_resources` 29/29, `check_scaling` 17/17, `check_review` 36/36. `check_sim` 68/69 beside six other browsers (a run took 6.09 s against its speed limit); that part alone passed 29/29 (0.26 s). With Drafting chosen: `check_pages` 26/26 and `check_layout` 104/104. Not checked: the Docker image. |
 | 2026-12-22 | No-scroll sign-in and sign-up layout, branch `signin-no-scroll` | PASS: `tsc` exit 0; 283/283 Vitest tests (29 files); editor Vite build; on a fresh local cloud service (port 4335, `ARCHBOARD_PASSWORDS=1`, `ARCHBOARD_SIGNUP_CODE=check-code-2026`): `check_pages.py` 26/26 (adds desktop vertical-fit checks), `check_cloud.py` 194/194 (adds vertical-fit checks on Sign in, Create account and Reset password at 1280×720 and 1920×1080 in both themes), and a 3-look × 2-theme matrix 58/58 (Drafting, Stress Lab and Transit Map at 1280×720 for Sign in, Create account, Reset password and error states; OAuth GitHub+Google across 1280×720, 1366×768, 1536×864 and 1920×1080; mobile 390×844 with WCAG 2.2 AA axe checks). Real OAuth login remains pending. |
 | 2026-12-22 | Read-only sharing | TypeScript and both builds passed. Vitest passed 283/283. Chrome verified guest creation, copying, reload, viewing in another profile, zoom, rotation, 3D/flat, owner-only revocation and the unavailable state. Checked modal width at 390, 1280, 1366, 1536 and 1920 px. |

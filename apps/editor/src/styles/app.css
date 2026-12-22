@@ -141,7 +141,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .canvas { position: relative; overflow: hidden; background: var(--paper); min-height: 0; min-width: 0; }
 svg.iso { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 svg.iso:active { cursor: grabbing; }
-svg.iso text { font-family: var(--font-mono); fill: var(--ink); }
+/* Also the pictures on the home and sign-in pages (pages/DiagramPreview.tsx), drawn with the same parts */
+:is(svg.iso, .demo-art svg) text { font-family: var(--font-mono); fill: var(--ink); }
 .gridline { fill: none; stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .blk { cursor: pointer; outline: none; }
 .blk .left { fill: var(--c); }

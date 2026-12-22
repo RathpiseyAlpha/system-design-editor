@@ -13,16 +13,20 @@ CANVAS_CONTRAST = r"""
   };
   const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const paper = parse(getComputedStyle(document.querySelector('.canvas')).backgroundColor) || [243, 236, 225, 1];
+  // The editor's canvas, or the pictures on the home and sign-in pages (pages/DiagramPreview.tsx).
+  const SCENE = ':is(svg.iso, .demo-art svg)';
+  let paper = null;
+  for (let e = document.querySelector(SCENE); e && !paper; e = e.parentElement) { const b = parse(getComputedStyle(e).backgroundColor); if (b && b[3] === 1) paper = b; }
+  paper ??= [243, 236, 225, 1];
   const bad = []; let n = 0;
   // A text's own letters, and each tspan (a zone tab's kind, "public subnet", is a tspan in its own colour).
-  for (const t of document.querySelectorAll('svg.iso text, svg.iso tspan')) {
+  for (const t of document.querySelectorAll(`${SCENE} :is(text, tspan)`)) {
     if (![...t.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) || !t.getClientRects().length) continue;
     const s = getComputedStyle(t), fg = parse(s.fill);
     if (!fg || parseFloat(s.opacity) === 0) continue;
     const r = t.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     // Shapes under the text, top first; text itself and things that let the pointer through are skipped by the browser.
-    const layers = document.elementsFromPoint(x, y).filter((e) => e !== t && !t.contains(e) && e.closest('svg.iso') && ['rect', 'path', 'polygon', 'circle', 'ellipse'].includes(e.tagName));
+    const layers = document.elementsFromPoint(x, y).filter((e) => e !== t && !t.contains(e) && e.closest(SCENE) && ['rect', 'path', 'polygon', 'circle', 'ellipse'].includes(e.tagName));
     let col = null, keep = 1, acc = [0, 0, 0];
     for (const e of layers) {
       const es = getComputedStyle(e), f = parse(es.fill);
