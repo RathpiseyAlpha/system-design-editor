@@ -59,6 +59,13 @@
   --zone-private: #F2EAF5;
   --zone-region: #F7F1E7;
 
+  /* Connections (decision 65): a colour nothing else on the canvas uses, a thin edge in the paper's colour on both sides,
+     and the line's shadow on the floor in the 3D view. --wire-ink is the arrow inside a round arrow. */
+  --wire: #2456C4; --wire-ink: #FFFFFF; --wire-case: #FAF6EF; --wire-cast: #3A2C1C1A;
+
+  /* A zone's nameplate and, mixed with paper, its border. --tag-ink is the text on it (4.5:1 or more on each) */
+  --tag-ink: #FFFFFF; --tag-vpc: #7B3FE4; --tag-region: #A3386F; --tag-zone: #5B6B76; --tag-public: #4F7A0C; --tag-private: #007C80;
+
   --top-mix: 52%;          /* how much of --light goes into a top face */
   --side-mix: 18%;         /* how much of --shade goes into a right face */
   color-scheme: light;
@@ -73,6 +80,8 @@
     --cat-client: #4A443B; --cat-network: #7A4E2E; --cat-compute: #34507A; --cat-storage: #3F5C2E; --cat-database: #4D4078;
     --cat-messaging: #713A4A; --cat-observe: #6B5D27; --cat-security: #2E5E55; --server: #3A5182; --server-ink: #F3EEE6;
     --zone-vpc: #1F2631; --zone-public: #232B1D; --zone-private: #2B2331; --zone-region: #24211C;
+    --wire: #86B4FF; --wire-ink: #08131C; --wire-case: #1B1916; --wire-cast: #0000008C; --tag-ink: #0E1316;
+    --tag-vpc: #B08CFF; --tag-region: #F08FC0; --tag-zone: #93A3AE; --tag-public: #A3CC5A; --tag-private: #4CCFCF;
     --top-mix: 22%; --side-mix: 30%;
     color-scheme: dark;
   }
@@ -85,6 +94,8 @@
   --cat-client: #4A443B; --cat-network: #7A4E2E; --cat-compute: #34507A; --cat-storage: #3F5C2E; --cat-database: #4D4078;
   --cat-messaging: #713A4A; --cat-observe: #6B5D27; --cat-security: #2E5E55; --server: #3A5182; --server-ink: #F3EEE6;
   --zone-vpc: #1F2631; --zone-public: #232B1D; --zone-private: #2B2331; --zone-region: #24211C;
+  --wire: #86B4FF; --wire-ink: #08131C; --wire-case: #1B1916; --wire-cast: #0000008C; --tag-ink: #0E1316;
+  --tag-vpc: #B08CFF; --tag-region: #F08FC0; --tag-zone: #93A3AE; --tag-public: #A3CC5A; --tag-private: #4CCFCF;
   --top-mix: 22%; --side-mix: 30%;
   color-scheme: dark;
 }

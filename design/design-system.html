@@ -132,14 +132,28 @@ svg.iso text, svg.solo text, svg.zones-demo text { font-family: var(--font-mono)
 .port { fill: var(--port); stroke: var(--edge); stroke-width: 1.5; }
 .flag circle { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.75; }
 .flag use { color: var(--warn); }
-.wire { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
-.wire[data-kind="async"] { stroke-dasharray: 8 6; }
-.wire[data-kind="data"] { stroke-dasharray: 1.5 6; stroke-linecap: round; stroke-width: 2.6; }
+/* Connections in midair (decision 65): the app's canvas is in apps/editor/src/canvas/lines.ts */
+.wire-cast { fill: none; stroke: var(--wire-cast); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+.wire-case { fill: none; stroke: var(--wire-case); stroke-width: 8.5; stroke-linejoin: round; }
+polygon.wire-case { fill: var(--wire-case); stroke-width: 5; }
+.wire { fill: none; stroke: var(--wire); stroke-width: 3.5; stroke-linejoin: round; }
+.wire[data-kind="async"] { stroke-dasharray: 11 5; }
+.wire[data-kind="data"] { stroke-dasharray: .1 7; stroke-linecap: round; stroke-width: 4; }
+.wire-head { fill: var(--wire); }
+.wire-head.dead { fill: var(--bad); }
+.chip-face { fill: var(--wire); }
+.chip-arrow { fill: none; stroke: var(--wire-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .arrowhead { fill: var(--edge); }
 .zone .z-top { fill: var(--z); }
 .zone .z-side { fill: color-mix(in srgb, var(--z), var(--shade) 20%); }
-.zone .z-ol { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
-.zone .z-ol.dash { stroke-dasharray: 9 7; stroke-width: 1.75; }
+.zone .z-ol { fill: none; stroke: color-mix(in srgb, var(--tag) 72%, var(--paper)); stroke-width: 1.5; stroke-linejoin: round; }
+.zone .z-ol.dash { stroke-dasharray: 7 5; }
+.zone .z-ol.dash.fine { stroke-dasharray: 2 4; }
+.plate rect.face { fill: var(--tag); stroke: var(--wire-case); stroke-width: 1.5; }
+.plate.bad rect.face { fill: var(--bad); }
+.plate text { font: 600 12px/1 var(--font-mono); dominant-baseline: central; fill: var(--tag-ink) !important; }
+.plate .k { font-weight: 500; }
+.plate-icon { fill: var(--sticker); }
 .pill .shadow { fill: var(--drop); }
 .pill rect.face { fill: var(--sheet); stroke: var(--edge); stroke-width: 1.5; }
 .pill text { font: 600 12px/1 var(--font-mono); dominant-baseline: central; text-anchor: middle; }
@@ -316,7 +330,7 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
 .blk.off .ol { stroke-dasharray: 5 4; }
 .zone.off .z-top { fill: var(--sunken); }
 .zone.off .z-ol { stroke: var(--bad); }
-.wire.dead { stroke: var(--bad); stroke-dasharray: 3 6; opacity: .75; }
+.wire.dead { stroke: var(--bad); stroke-dasharray: 3 6; }
 .dot { fill: var(--port); stroke: var(--edge); stroke-width: 1.25; }
 .trace-ring { fill: none; stroke: var(--marker-strong); stroke-width: 3; }
 .trace-dot { fill: var(--marker); stroke: var(--edge); stroke-width: 2; }
@@ -598,6 +612,12 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
           <div class="swatch"><i style="background:var(--grid)"></i><span><b>--grid</b>canvas grid</span></div>
           <div class="swatch"><i style="background:var(--sticker)"></i><span><b>--sticker</b>icon label, both themes</span></div>
           <div class="swatch"><i style="background:var(--server)"></i><span><b>--server</b>rack server body</span></div>
+          <div class="swatch"><i style="background:var(--wire)"></i><span><b>--wire</b>connections</span></div>
+          <div class="swatch"><i style="background:var(--tag-vpc)"></i><span><b>--tag-vpc</b>network nameplate</span></div>
+          <div class="swatch"><i style="background:var(--tag-region)"></i><span><b>--tag-region</b>region nameplate</span></div>
+          <div class="swatch"><i style="background:var(--tag-zone)"></i><span><b>--tag-zone</b>failure zone, group</span></div>
+          <div class="swatch"><i style="background:var(--tag-public)"></i><span><b>--tag-public</b>public subnet</span></div>
+          <div class="swatch"><i style="background:var(--tag-private)"></i><span><b>--tag-private</b>private subnet</span></div>
           <div class="swatch"><i style="background:var(--marker)"></i><span><b>--marker</b>active, primary</span></div>
           <div class="swatch"><i style="background:var(--marker-strong)"></i><span><b>--marker-strong</b>selection, focus</span></div>
           <div class="swatch"><i style="background:var(--port)"></i><span><b>--port</b>connection ports</span></div>
@@ -697,16 +717,17 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
     <div class="panel">
       <h3>Zones</h3>
       <svg class="zones-demo" id="zoneDemo" role="img" aria-label="A network plate with a public and a private subnet"></svg>
-      <p class="note" style="margin:0">Zone kinds are generic (region, network, failure zone, subnet, group). Packs name them: the AWS pack says VPC and Availability Zone and shows its official group icon in the tab.</p>
+      <p class="note" style="margin:0">Zone kinds are generic (region, network, failure zone, subnet, group). Packs name them: the AWS pack says VPC and Availability Zone and shows its official group icon. The name is a plate on the zone's own front edge, in the colour of its border; it is also the handle that moves the zone.</p>
     </div>
     <div class="panel">
       <h3>Connections</h3>
       <div class="legend">
-        <div><svg viewBox="0 0 110 16"><path class="wire" d="M2 8H100" marker-end="url(#head)"/></svg><span><b>Request</b>: waits for an answer</span></div>
-        <div><svg viewBox="0 0 110 16"><path class="wire" data-kind="async" d="M2 8H100" marker-end="url(#head)"/></svg><span><b>Async message</b>: through a queue or topic</span></div>
-        <div><svg viewBox="0 0 110 16"><path class="wire" data-kind="data" d="M2 8H100" marker-end="url(#head)"/></svg><span><b>Data</b>: replication, backup, sync</span></div>
+        <div><svg viewBox="0 0 110 16"><path class="wire" d="M4 8H94"/><polygon class="wire-head" points="106,8 92,1.5 95,8 92,14.5"/></svg><span><b>Request</b>: waits for an answer</span></div>
+        <div><svg viewBox="0 0 110 16"><path class="wire" data-kind="async" d="M4 8H94"/><polygon class="wire-head" points="106,8 92,1.5 95,8 92,14.5"/></svg><span><b>Async message</b>: through a queue or topic</span></div>
+        <div><svg viewBox="0 0 110 16"><path class="wire" data-kind="data" d="M4 8H94"/><polygon class="wire-head" points="106,8 92,1.5 95,8 92,14.5"/></svg><span><b>Data</b>: replication, backup, sync</span></div>
+        <div><svg viewBox="0 0 110 26"><circle class="chip-face" cx="55" cy="13" r="9.5"/><path class="chip-arrow" transform="translate(55 13)" d="M-5 0H3M-0.5 -4L3.8 0L-0.5 4"/></svg><span><b>Round arrow</b>: no room for a line, or its arrowhead is hidden</span></div>
       </div>
-      <p class="note">Lines run along the two grid axes at half block height and turn at right angles. Labels are pills on the longest straight part.</p>
+      <p class="note">Lines have a colour nothing else on the canvas uses. They run in midair along the two grid axes, at half block height, with a shadow on the floor, and stop beside the block's name or at its outline. Labels are pills on the longest straight part, clear of every arrow and of other lines.</p>
     </div>
   </section>
 
@@ -1106,7 +1127,7 @@ const DIAGRAM = {
 };
 
 // ---------------- Isometric renderer (ground cells -> screen). This geometry is what M1 ports.
-const IX = 34.64, IY = 20, LIFT = 22, RB = 5, STK = 30;
+const IX = 34.64, IY = 20, LIFT = 28, RB = 5, STK = 30;
 const P = (gx, gy) => [(gx - gy) * IX, (gx + gy) * IY];
 const SHAPES = { box: { s: 0.9, h: 56 }, server: { s: 0.9, h: 60 }, low: { s: 0.95, h: 42 }, plate: { s: 1.2, h: 14 }, cyl: { r: 1.05, h: 46 } };
 // A rack server's front on the two visible faces: grooves between three units; per unit a status light and a drive bay
@@ -1235,7 +1256,8 @@ function zoneSVG(z, o) {
   const plate = z.kind === 'network' || z.kind === 'region';
   const v = z.kind === 'network' ? '--zone-vpc' : z.kind === 'region' || z.kind === 'zone' ? '--zone-region' : z.access === 'public' ? '--zone-public' : '--zone-private';
   const down = (o.zoneOff || []).includes(z.id);
-  let g = `<g class="zone${down ? ' off' : ''}" style="--z:var(${v})">`, tab = '';
+  const tag = `var(--tag-${z.kind === 'network' ? 'vpc' : z.kind === 'region' ? 'region' : z.kind === 'subnet' ? z.access : 'zone'})`;
+  let g = `<g class="zone${down ? ' off' : ''}" style="--z:var(${v});--tag:${tag}">`, tab = '';
   if (plate) {
     const t = 10, d = (p) => [p[0], p[1] + t];
     g += `<polygon class="z-side" points="${pts([c[3], c[2], d(c[2]), d(c[3])])}"/>`;
@@ -1243,7 +1265,7 @@ function zoneSVG(z, o) {
     g += `<polygon class="z-top" points="${pts(c)}"/>`;
     g += `<polygon class="z-ol" points="${pts([c[0], c[1], d(c[1]), d(c[2]), d(c[3]), c[3]])}"/><polyline class="z-ol" points="${pts([c[3], c[2], c[1]])}"/>`;
   } else {
-    g += `<polygon class="z-top" points="${pts(c)}"/><polygon class="z-ol dash" points="${pts(c)}"/>`;
+    g += `<polygon class="z-top" points="${pts(c)}"/><polygon class="z-ol dash${z.kind === 'subnet' ? ' fine' : ''}" points="${pts(c)}"/>`;
   }
   g += '</g>';
   if (!o.mini) {
@@ -1252,14 +1274,14 @@ function zoneSVG(z, o) {
     const kindName = z.kind === 'subnet' ? `${z.access} subnet` : (names[z.kind] || z.kind);
     const gk = z.kind === 'subnet' ? `subnet-${z.access}` : z.kind;
     const gi = aws && CAT.packs.aws.groups && CAT.packs.aws.groups[gk] ? 'icons/' + CAT.packs.aws.groups[gk].icon : null;
-    let [mx, my] = plate ? P(z.x + Math.min(z.w * 0.3, 3), z.y) : P(z.x, z.y + Math.min(z.h * 0.5, 3.2));
-    let dx = plate ? 34 : -8, dy = -16;
-    if (o.tabAt === 'corners') {   // busy diagrams: plates label their left corner, zones their right corner
-      [mx, my] = plate ? P(z.x, z.y + z.h) : P(z.x + z.w, z.y);
-      [dx, dy] = plate ? [40, 44] : [-6, -16];
-    }
-    tab = down ? pill(mx + dx, my + dy, z.label, { sub: 'down', kind: 'bad', sym: 'power' })
-      : pill(mx + dx, my + dy, z.label, { sub: kindName, icon: gi });
+    // The nameplate lies along the zone's front-left edge; its icon stands upright.
+    const [px, py] = c[3], words = down ? 'down' : kindName, ic = gi ? 21 : 8, id = `pi${++UID}`;
+    let w = (z.label.length + words.length) * 7.25 + ic + 16, sub = words;
+    if (!down && w * 0.866 > z.w * IX - 20) { w = z.label.length * 7.25 + ic + 8; sub = ''; }
+    const x = px + 5, y = py + 5 * 0.57735, ix = x + 9, iy = y + 5.2 + 8.5;
+    tab = `<g class="plate${down ? ' bad' : ''}" style="--tag:${tag}"><g transform="matrix(.866 .5 0 1 ${f(x)} ${f(y)})"><rect class="face" width="${f(w)}" height="17" rx="2"/>` +
+      `<text x="${ic}" y="9">${esc(z.label)}${sub ? `<tspan class="k" dx="7">${esc(sub)}</tspan>` : ''}</text></g>` +
+      (gi ? `<rect class="plate-icon" x="${f(ix - 7.5)}" y="${f(iy - 7.5)}" width="15" height="15" rx="3"/><clipPath id="${id}"><rect x="${f(ix - 6.5)}" y="${f(iy - 6.5)}" width="13" height="13" rx="2"/></clipPath><image href="${gi}" clip-path="url(#${id})" x="${f(ix - 6.5)}" y="${f(iy - 6.5)}" width="13" height="13"/>` : '') + '</g>';
   }
   return { g, tab };
 }
@@ -1270,10 +1292,39 @@ function route(e, A, B) {
   else if (e.bend === 'y') p = [[A.x, A.y], [A.x, e.viaY], [B.x, e.viaY], [B.x, B.y]];
   else p = [[A.x, A.y], [B.x, A.y], [B.x, B.y]];
   p = p.filter((q, i) => i === 0 || Math.abs(q[0] - p[i - 1][0]) + Math.abs(q[1] - p[i - 1][1]) > 1e-6);
-  const cut = (q, to, d) => [q[0] + Math.sign(to[0] - q[0]) * d, q[1] + Math.sign(to[1] - q[1]) * d];
-  p[0] = cut(p[0], p[1], radiusOf(A.role) + 0.05);
-  p[p.length - 1] = cut(p[p.length - 1], p[p.length - 2], radiusOf(B.role) + 0.28);
   return p;
+}
+
+// What can be seen of a line at half block height: from beside one block's name (or its outline, from behind) to the other's,
+// without the parts behind a nearer block. Walks the path in small steps; the app cuts it exactly.
+function visibleLine(p, A, B, nodes) {
+  const lift = ([gx, gy]) => { const [x, y] = P(gx, gy); return [x, y - LIFT]; }, tall = (n) => SHAPES[role(n.role).shape].h >= LIFT;
+  const over = (n, g, grow) => { // is this point of the line on the block's outline?
+    const [cx, cy] = P(n.x, n.y), [x, y] = lift(g), sh = SHAPES[role(n.role).shape], a = (sh.r ? Math.SQRT2 * sh.r : 2 * sh.s) * IX + grow, k = Math.abs(x - cx) / a;
+    return k < 1 && y < cy + a * 0.57735 * (sh.r ? Math.sqrt(1 - k * k) : 1 - k) && y > cy - sh.h - a * 0.57735 * (sh.r ? Math.sqrt(1 - k * k) : 1 - k);
+  };
+  const inside = (n, g) => {
+    const dx = g[0] - n.x, dy = g[1] - n.y, r = radiusOf(n.role), far = Math.max(Math.abs(dx), Math.abs(dy));
+    if (!tall(n)) return far < r + 0.75;
+    const front = Math.abs(dx) >= Math.abs(dy) ? dx > 0 : dy > 0;
+    return front ? far < Math.max(r + 0.02, Math.min(1.7, (Math.min(n.label.length, 13) * 4.6 + 6) / IX)) : over(n, g, 1);
+  };
+  const steps = [];
+  for (let i = 1; i < p.length; i++) { const l = Math.abs(p[i][0] - p[i - 1][0]) + Math.abs(p[i][1] - p[i - 1][1]), m = Math.ceil(l * 24); for (let k = i > 1 ? 1 : 0; k <= m; k++) steps.push([p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k / m, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k / m]); }
+  let from = 0, to = steps.length - 1;
+  while (from < to && inside(A, steps[from])) from++;
+  while (to > from && inside(B, steps[to])) to--;
+  const runs = []; let run = null;
+  for (let i = from; i <= to; i++) {
+    const g = steps[i], hidden = nodes.some((n) => n !== A && n !== B && tall(n) && g[0] < n.x + radiusOf(n.role) && g[1] < n.y + radiusOf(n.role) && over(n, g, 1.5));
+    if (hidden) { run = null; continue; }
+    if (!run) runs.push(run = []);
+    run.push(lift(g));
+  }
+  const low = (n, g) => { const dx = g[0] - n.x, dy = g[1] - n.y, k = (radiusOf(n.role) - 0.38) / Math.max(Math.abs(dx), Math.abs(dy), 0.01), [x, y] = P(n.x + dx * k, n.y + dy * k); return [x, y - SHAPES[role(n.role).shape].h - 1]; };
+  if (runs.length && !tall(A)) runs[0].unshift(low(A, steps[from]));
+  if (run && !tall(B)) run.push(low(B, steps[to]));
+  return { runs: runs.filter((r) => r.length > 1), ends: !!run, mid: lift(steps[Math.round((from + to) / 2)]), dir: [lift(steps[from]), lift(steps[Math.max(from, to)])] };
 }
 
 function diagramSVG(d, o = {}) {
@@ -1287,17 +1338,40 @@ function diagramSVG(d, o = {}) {
   }
   // o.sim (simulator state): { util: {node: 0..n}, off: [node], zoneOff: [zone], cut: [edge], rates: {edge: req/s}, trace: {edge, t} }
   const sim = o.sim || null, off = new Set(sim ? sim.off : []);
-  let tabs = '', labels = '', dots = '', trace = '';
+  let tabs = '', labels = '', dots = '', trace = '', cases = '', wires = '', chips = '';
   for (const z of d.zones) { const { g, tab } = zoneSVG(z, { ...o, zoneOff: sim ? sim.zoneOff : [] }); s += g; tabs += tab; }
   for (const e of d.edges) {
-    const scr = route(e, byId[e.from], byId[e.to]).map(([gx, gy]) => { const [x, y] = P(gx, gy); return [x, y - LIFT]; });
+    const A = byId[e.from], B = byId[e.to], path = route(e, A, B), { runs, ends, mid, dir } = visibleLine(path, A, B, d.nodes), scr = runs.flat();
     const dead = sim && (off.has(e.from) || off.has(e.to) || (sim.cut || []).includes(e.id));
-    s += `<polyline class="wire${dead ? ' dead' : ''}" data-kind="${e.kind}" points="${pts(scr)}" marker-end="url(#head)"/>`;
+    s += `<polyline class="wire-cast" points="${pts(path.map(([gx, gy]) => P(gx, gy)))}"/>`;
+    const len = scr.slice(1).reduce((t, q, i) => t + Math.hypot(q[0] - scr[i][0], q[1] - scr[i][1]), 0), dd = dead ? ' dead' : '';
+    if (len < 22 || !ends) {
+      const a = Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]) * 180 / Math.PI;
+      chips += `<g transform="translate(${f(mid[0])} ${f(mid[1])})"><circle style="fill:var(--wire-case)" r="12"/><circle class="chip-face" r="9.5"/><path class="chip-arrow" transform="rotate(${f(a)})" d="M-5 0H3M-0.5 -4L3.8 0L-0.5 4"/></g>`;
+    }
+    if (len >= 22) {
+      let head = '';
+      if (ends) { // the arrowhead: 14 long, 13 wide, 3 px short of the block
+        const last = runs[runs.length - 1], z = last[last.length - 1]; let k = last.length - 1;
+        while (k > 0 && Math.hypot(last[k][0] - z[0], last[k][1] - z[1]) < 17) k--;
+        const l = Math.hypot(z[0] - last[k][0], z[1] - last[k][1]) || 1, u = [(z[0] - last[k][0]) / l, (z[1] - last[k][1]) / l], t = [z[0] - u[0] * 3, z[1] - u[1] * 3], b = [t[0] - u[0] * 14, t[1] - u[1] * 14];
+        last.splice(k + 1, last.length, [b[0] + u[0] * 4, b[1] + u[1] * 4]);
+        head = pts([t, [b[0] - u[1] * 6.5, b[1] + u[0] * 6.5], [b[0] + u[0] * 3, b[1] + u[1] * 3], [b[0] + u[1] * 6.5, b[1] - u[0] * 6.5]]);
+      }
+      for (const r of runs) cases += `<polyline class="wire-case" points="${pts(r)}"/>`;
+      for (const r of runs) wires += `<polyline class="wire${dd}" data-kind="${e.kind}" points="${pts(r)}"/>`;
+      if (head) { cases += `<polygon class="wire-case" points="${head}"/>`; wires += `<polygon class="wire-head${dd}" points="${head}"/>`; }
+    }
     const rate = sim && !dead ? sim.rates[e.id] : null;
     const text = sim ? (rate ? `${rate.toLocaleString('en-US')} req/s` : null) : e.label;
     if (text && !o.mini) {
-      let best = 0, at = [0, 0];
-      for (let i = 1; i < scr.length; i++) { const L = Math.hypot(scr[i][0] - scr[i - 1][0], scr[i][1] - scr[i - 1][1]); if (L > best) { best = L; at = [(scr[i][0] + scr[i - 1][0]) / 2, (scr[i][1] + scr[i - 1][1]) / 2]; } }
+      let best = 0, at = mid; // the middle of the longest straight part, if it can be seen
+      for (let i = 1; i < path.length; i++) { const [a, b] = [P(...path[i - 1]), P(...path[i])], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > best) { best = L; at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - LIFT]; } }
+      at = scr.reduce((q, r) => (Math.hypot(r[0] - at[0], r[1] - at[1]) < Math.hypot(q[0] - at[0], q[1] - at[1]) ? r : q), scr[0] || mid);
+      if (len < 110) { // a short line: the label stands beside it, not on it
+        const side = (dir[1][0] - dir[0][0]) * (dir[1][1] - dir[0][1]) >= 0 ? 1 : -1;
+        at = [at[0] + side * ((text.length * 7.25 + 18) / 2 + 12), at[1] - 14];
+      }
       labels += pill(at[0], at[1], text);
     }
     if (rate && !o.mini) dots += dotsSVG(scr, rate);
@@ -1306,14 +1380,13 @@ function diagramSVG(d, o = {}) {
       trace = `<circle class="trace-ring" cx="${f(tx)}" cy="${f(ty)}" r="13"/><circle class="trace-dot" cx="${f(tx)}" cy="${f(ty)}" r="6.5"/>`;
     }
   }
-  s += dots;
   BADGES = [];
   for (const n of [...d.nodes].sort((a, b) => a.x + a.y - (b.x + b.y))) {
     s += blockSVG(n, { pack: o.pack, selected: o.selected === n.id, warn: (o.warn || []).includes(n.id), badge: (o.badges || {})[n.id], mini: o.mini,
       util: sim ? sim.util[n.id] : undefined, off: off.has(n.id) });
   }
   const badges = BADGES.join(''); BADGES = null;
-  return s + tabs + labels + badges + trace;
+  return s + cases + wires + chips + dots + tabs + labels + badges + trace;
 }
 let BADGES = null;
 
@@ -1671,7 +1744,7 @@ function renderHomes() {
   requestAnimationFrame(() => {
     for (const id of ['vpF', 'vpF2']) {
       const vp = document.getElementById(id), c = vp.querySelector('.hero-canvas');
-      drawCanvas(c, SIM_DIAGRAM, { pack: heroPack, tabAt: 'corners', pad: [20, 20, 20, 20], sim: { util: {}, off: [], zoneOff: [], cut: [], rates: HERO_RATES } });
+      drawCanvas(c, SIM_DIAGRAM, { pack: heroPack, pad: [20, 20, 20, 20], sim: { util: {}, off: [], zoneOff: [], cut: [], rates: HERO_RATES } });
       fitAuto(vp);
     }
   });
@@ -1696,7 +1769,7 @@ function renderAll() {
   renderAuths();
   ['vpB', 'vpC', 'vpE'].forEach((id) => fit(document.getElementById(id)));
   requestAnimationFrame(() => {
-    drawCanvas(document.getElementById('canvasE'), SIM_DIAGRAM, { pack: 'aws', sim: SIM, tabAt: 'corners', pad: [128, 24, 70, 24] });
+    drawCanvas(document.getElementById('canvasE'), SIM_DIAGRAM, { pack: 'aws', sim: SIM, pad: [128, 24, 70, 24] });
     drawCanvas(document.getElementById('canvasB'), DIAGRAM, { pack: 'oss', pad: [40, 40, 52, 40] });
     drawCanvas(document.getElementById('canvasC'), DIAGRAM, { pack: 'aws', warn: ['n4'], badges: { n4: { text: 'only 1 zone', kind: 'warn' } }, pad: [64, 40, 52, 40] });
     drawCanvas(document.getElementById('canvasD'), DIAGRAM, { selected: 'n5', pack: 'generic', zoom: 0.9, offset: [-50, -10] });

@@ -180,20 +180,41 @@ svg.iso:active { cursor: grabbing; }
 .stk-ring { fill: none; stroke: var(--sticker-edge); stroke-width: 1.5; }
 .stk-line { color: var(--sticker-ink); }
 .port { fill: var(--port); stroke: var(--edge); stroke-width: 1.5; }
-.wire { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
-.wire[data-kind="async"] { stroke-dasharray: 8 6; }
-.wire[data-kind="data"] { stroke-dasharray: 1.5 6; stroke-linecap: round; stroke-width: 2.6; }
+/* Connections (decision 65): a line in midair in its own colour (--w: the state's colour when it has one), an edge in the
+   paper's colour under it that cuts whatever it crosses, and its shadow on the floor. Only .wire-hit takes the pointer. */
+.wire-cast { fill: none; stroke: var(--wire-cast); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.wire-case { fill: none; stroke: var(--wire-case); stroke-width: 8.5; stroke-linejoin: round; pointer-events: none; }
+.wire-case polygon { fill: var(--wire-case); stroke-width: 5; }
+.edge, .edge-top { --w: var(--wire); }
+.edge-top { pointer-events: none; }
+.wire { fill: none; stroke: var(--w); stroke-width: 3.5; stroke-linejoin: round; pointer-events: none; }
+.wire[data-kind="async"] { stroke-dasharray: 11 5; }
+.wire[data-kind="data"] { stroke-dasharray: .1 7; stroke-linecap: round; stroke-width: 4; }
+.wire-head { fill: var(--w); pointer-events: none; }
+.chip-case { fill: var(--wire-case); }
+.chip-face { fill: var(--w); }
+.chip-arrow { fill: none; stroke: var(--wire-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.edge .chip { cursor: pointer; }
+.line-label .pill rect.face { stroke: var(--wire); }
+[data-look="transit-map"] .line-label .pill rect.face { stroke: var(--edge); }
 .arrowhead { fill: var(--edge); }
 .zone .z-top { fill: var(--z); }
 .zone .z-side { fill: color-mix(in srgb, var(--z), var(--shade) 20%); }
 .zone .z-side-r { fill: color-mix(in srgb, var(--z), var(--shade) 34%); }
-.zone .z-ol { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
-.zone .z-ol.dash { stroke-dasharray: 9 7; stroke-width: 1.75; }
+.zone .z-ol { fill: none; stroke: color-mix(in srgb, var(--tag) 72%, var(--paper)); stroke-width: 1.5; stroke-linejoin: round; }
+.zone .z-ol.dash { stroke-dasharray: 7 5; }
+.zone .z-ol.dash.fine { stroke-dasharray: 2 4; }
 .pill { pointer-events: none; }
 .pill .shadow { fill: var(--drop-fill); }
 .pill rect.face { fill: var(--sheet); stroke: var(--edge); stroke-width: 1.5; }
 .pill text { font: 600 12px/1 var(--font-mono); dominant-baseline: central; text-anchor: middle; }
 .pill .k { fill: var(--muted); font-weight: 500; }
+/* A zone's nameplate: its name on the zone's own front edge, in the colour of its border */
+.plate .pill rect.face { fill: var(--tag); stroke: var(--wire-case); stroke-width: 1.5; }
+.plate .pill.bad rect.face { fill: var(--bad); }
+.plate .pill text, .plate .pill.bad text, .plate .pill .k { fill: var(--tag-ink); }
+.plate .pill text { text-anchor: start; }
+.plate-icon { fill: var(--sticker); }
 .zoombar { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; background: var(--sheet); z-index: 2;
   border: var(--bw) solid var(--edge); border-radius: var(--r-control); box-shadow: var(--pop-sm); font: 600 12px/16px var(--font-mono); }
 .zoom-val { padding: 0 8px; min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -282,15 +303,18 @@ button.pal-item:active { cursor: grabbing; }
 .zone.selected .z-ol { stroke: var(--marker-strong); stroke-width: 3.5; }
 .tab-handle { cursor: move; }
 .tab-handle .pill { pointer-events: all; }
-.tab-handle:hover .pill rect.face { stroke-width: 2.25; }
+.tab-handle:hover .pill rect.face { stroke: var(--ink); }
 .resize-handle { cursor: nwse-resize; }
 .resize-handle polygon, .resize-handle rect { fill: var(--marker); stroke: var(--edge); stroke-width: 2; }
 .edge .wire-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
-.edge.selected .wire { stroke: var(--marker-strong); stroke-width: 3.5; }
+:is(.edge, .edge-top).selected { --w: var(--marker-strong); }
+:is(.edge, .edge-top).selected .wire { stroke-width: 5; }
 /* Zone tabs and connections take focus from the keyboard: the ring is drawn on the shape itself, like a block's. */
 .tab-handle:focus, .edge:focus { outline: none; }
 .tab-handle:focus-visible .pill rect.face { stroke: var(--marker-strong); stroke-width: 3.5; }
-.edge:focus-visible .wire { stroke: var(--marker-strong); stroke-width: 4; }
+.edge:focus-visible { --w: var(--marker-strong); }
+.edge:focus-visible .wire { stroke-width: 5.5; }
+.edge:focus-visible .chip-case { stroke: var(--marker-strong); stroke-width: 3; }
 .port { cursor: crosshair; }
 .port:hover { fill: var(--marker); }
 .rubber { stroke: var(--marker-strong); stroke-width: 3; stroke-dasharray: 6 5; pointer-events: none; }
@@ -531,8 +555,8 @@ button.pal-item:active { cursor: grabbing; }
 .trace-panel li button { border: 0; background: transparent; text-align: left; padding: var(--s1); cursor: pointer; font: var(--t-hint); }
 .trace-panel li button[aria-current] { text-decoration: underline; font-weight: 700; }
 .trace-node.blk .ol { stroke: var(--marker-strong); stroke-width: 4px; }
-.trace-edge .wire { stroke: var(--marker-strong); stroke-width: 4px; }
-.trace-edge .wire.dead { stroke: var(--bad); }
+.trace-edge { --w: var(--marker-strong); }
+.trace-edge .wire { stroke-width: 5px; }
 @container app (max-width: 1599px) {
   .runbar { flex-wrap: wrap; gap: var(--s2); }
   .runbar .timeline { flex-basis: 100%; order: 2; }
@@ -562,7 +586,7 @@ button.pal-item:active { cursor: grabbing; }
 .experiment dl { display: grid; gap: 4px 8px; grid-template-columns: 1fr 1fr; }
 .experiment dd { margin: 0; }
 .experiment-actions { gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.stress-gauge, .station-sign path, .track-bed, .train, .sim-strip { pointer-events: none; }
+.stress-gauge, .station-sign path, .train, .sim-strip { pointer-events: none; }
 .stress-gauge { --gauge: var(--ok); }
 .stress-gauge.warn { --gauge: var(--warn); }
 .stress-gauge.bad { --gauge: var(--bad); }
@@ -592,9 +616,7 @@ button.pal-item:active { cursor: grabbing; }
   .scale-body, .pool-replica { transition: none; }
 }
 [data-look="transit-map"] .blk:has(> .station-sign) :is(.name, .sub) { fill: var(--ink); stroke: var(--sheet); }
-.track-bed { fill: none; stroke: var(--marker-soft); stroke-width: 7px; stroke-linejoin: bevel; }
-.track-bed.async { stroke: var(--warn-soft); }
-.edge.excluded:not(:focus-visible) { opacity: .33; }
+.edge.excluded:not(:focus-visible), .wire-case.excluded { opacity: .33; }
 [data-look="transit-map"] .wire:not(.dead) { stroke-linejoin: bevel; }
 .train { stroke: var(--edge); stroke-width: 1px; }
 .line-status { display: flex; justify-content: space-between; gap: 6px; padding: 7px; border-block: 1px solid var(--line); }
@@ -653,7 +675,8 @@ button.pal-item:active { cursor: grabbing; }
 .blk.off .ol { stroke-dasharray: 5 4; }
 .zone.off .z-top { fill: var(--sunken); }
 .zone.off .z-ol { stroke: var(--bad); }
-.wire.dead { stroke: var(--bad); stroke-dasharray: 3 6; opacity: .8; }
+:is(.edge, .edge-top).is-dead:not(:focus-visible) { --w: var(--bad); }
+.wire.dead { stroke-dasharray: 3 6; }
 .dot { fill: var(--port); stroke: var(--edge); stroke-width: 1.25; pointer-events: none; }
 .pill.bad rect.face { fill: var(--bad-soft); stroke: var(--bad); } .pill.bad .shadow { fill: var(--bad); fill-opacity: var(--pop-k); } .pill.bad text { fill: var(--bad); }
 .pill.warn rect.face { fill: var(--warn-soft); stroke: var(--warn); } .pill.warn .shadow { fill: var(--warn); fill-opacity: var(--pop-k); } .pill.warn text { fill: var(--warn); }

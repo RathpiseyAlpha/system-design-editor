@@ -33,8 +33,8 @@ See PROGRESS.md for current verification and remaining gates. Source map:
 - `tools/fetch_icons.py`: fetches, cleans and catalogs the icons into `design/icons/` (`manifest.json`, `catalog.js`, `oss/`,
   `aws/`). `design/icons/SOURCES.md` records sources, pins and terms.
 
-The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vite). Pure logic lives in `canvas/geometry.ts` and
-`state/ops.ts`; the store (`state/store.ts`) adds history and autosave; the SVG parts are in `canvas/parts.tsx`.
+The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vite). Pure logic lives in `canvas/geometry.ts`,
+`canvas/lines.ts` (connections, arrows and nameplates, decision 65) and `state/ops.ts`; the store (`state/store.ts`) adds history and autosave; the SVG parts are in `canvas/parts.tsx`.
 
 ## Decided by the instructor (2026-11-20; do not reopen without them)
 
@@ -161,6 +161,10 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
   engine source through esbuild), plus layout, axe, contrast and Tab at four sizes in both themes.
 - Fit, Full screen and Present (`python -I tools/check_view.py`, preview on 4319, about 30 s): in Design, Simulate and a host's
   frame, with the browser's real full screen (headless Chrome grants it only after `Page.bringToFront`).
+- Connections and nameplates (`python -I tools/check_lines.py`, preview on 4319, about 25 s): in the three looks, light and
+  dark, 3D and flat, all four turns, no label, nameplate or traffic dot covers an arrow and the words fit their plates;
+  blocks under a line can be pressed and dragged. Lines are painted over blocks, so only `.wire-hit` takes the pointer. A
+  new canvas font needs its letter widths in `FACE` (`canvas/lines.ts`).
 - Shared diagram page (`python -I tools/check_share.py`, about 15 s): the cloud service on 4320 with a new database. It checks
   the theme (saved choice, the computer's setting, the button), axe, contrast and fit at four sizes in both themes.
 - Accounts and online saving (`python -I tools/check_cloud.py`): build the editor and `apps/cloud` (`node build.mjs`), start

@@ -76,7 +76,7 @@ knowing a vendor's name? do they read zones as containers? do they find and use 
 - **3D canvas** (isometric) with pan, zoom, fit, minimap. Blocks snap to grid cells; arrow keys move one cell along a grid
   axis; **Rotate view** turns the camera in 90° steps (the file does not change). The flat view (the file from above) comes in M2.
 - Blocks drawn back to front; outer edges rounded (5 px); connections along the grid axes with right-angle turns at half
-  block height; labels as pills on the longest straight part.
+  block height, in midair and in a colour of their own (decision 65); labels as pills on the longest straight part.
 - **Palette** by category; search reads every pack ("postgres", "rds", "sql" all find Relational database). Drag onto the
   canvas, or select and press Enter to add at the centre. A **custom block** takes any name and a line icon.
 - **Zones**: region, network, failure zone, subnet (public or private), group. Drop a block inside to put it there; zones nest.
@@ -515,13 +515,13 @@ Each can be reversed; the reason is given so a later change knows what it trades
 | 20 | **The flat view moves to M2**; M1 is the 3D view only. | M1 is already the largest milestone. |
 | 21 | **Zone membership follows position**: after any change, a zone's parent is the smallest zone holding its whole rectangle and a block's zone the innermost zone it stands in. Moving a zone (by its name tab) moves everything inside it. | One rule, so the file never disagrees with the canvas, whatever was dragged where. |
 | 22 | **Positions and zone corners snap to half cells** as they are dropped (as seen in the current view). | Tidy diagrams and stable text in the code view. |
-| 23 | **Labels are placed automatically**: zone tabs first, then connection labels, each at the first candidate place that covers no block and no other label. | Readable diagrams without hand-placing labels; no extra fields in the file. |
+| 23 | **Labels are placed automatically**: zone tabs first, then connection labels, each at the first candidate place that covers no block and no other label. Decision 65 replaces the tabs with nameplates. | Readable diagrams without hand-placing labels; no extra fields in the file. |
 | 24 | **Exported pictures** are standalone (embedded fonts and icons), without the grid, selection or handles; PNG at twice the screen resolution. | They look the same in slides, documents and chats. |
 | 25 | **The text format** (`packages/engine/src/text.ts`): names are unquoted when they are letters, digits, `-`, `_` and `.`, otherwise "quoted" (keywords too); two blocks with the same name get `[id: n3]` and are reached with `@n3`; attributes are `product` (the open-source product), `icon` (custom blocks) and `id`; `//` starts a comment. Zone names are not unique and are not referenced. | Readable text that round-trips every diagram, including duplicate names. |
 | 26 | **Text merges into the file by name.** Blocks the text still names keep their id, position, notes, capacity settings and other packs' products; new names are new blocks; missing names are removed. A rename in the text is a rename: when a name disappears and a new one appears with the same role in the same zone (for zones: same kind, same parent), it is the same block or zone, keeping its id, place, notes and connections. Within one such group the k-th old item pairs with the k-th new one, and only when the counts are equal; otherwise (a rename and a removal in the same place, or a rename that also changes the role) it stays a removal plus an addition, which Undo reverses. A connection still using the old name offers the new one as a fix. Connections match by their two ends. The text decides what is inside what: blocks and zones are moved into the zone the text puts them in, and zones grow to hold their contents, so the canvas and the nesting agree. | The text never loses what it cannot say, and the canvas never contradicts the text. |
 | 27 | **The canvas rewrites the text**, so comments in the text are lost when something is changed on the canvas. Notes and capacity settings live only in the file and the panels, not in the text. | Two-way sync with a simple printer; comments are rare in short diagrams. |
 | 28 | **New blocks from text are placed by a fixed rule** (inside their zone at the first free spot, else next to a block they connect to), not by ELK; ELK runs only when Auto-layout is pressed. | Typing must not rearrange the user's diagram; the rule is instant and deterministic. |
-| 29 | **The flat view is a look, not a layout**: a 3D / Flat switch on the canvas (it works in Split too), view-only like Rotate view. Seen from above a cell is 44 px; blocks are cards the size of their footprint with a hard shadow (discs for stores, dark servers with three status lights), names under the card; zones are rounded areas with their tab on the border. A connection that enters or leaves a card vertically stops below the name. The top bar's "3D" became "Canvas". | One file, two looks; Split keeps whichever look was chosen. |
+| 29 | **The flat view is a look, not a layout**: a 3D / Flat switch on the canvas (it works in Split too), view-only like Rotate view. Seen from above a cell is 44 px; blocks are cards the size of their footprint with a hard shadow (discs for stores, dark servers with three status lights), names under the card; zones are rounded areas with their nameplate on the border (decision 65). A connection that enters or leaves a card vertically stops below the name. The top bar's "3D" became "Canvas". | One file, two looks; Split keeps whichever look was chosen. |
 | 30 | **Notes sit beside the text**: the side panel in Split and Code has two tabs, Text and Notes. Notes are Markdown (headings, lists, quotes, fenced code, inline code, bold, italic, https links only), drawn from a parsed tree as React elements; nothing in a note is ever read as HTML. Typing is one undo step. | A wide place to write; files from anyone are safe to open. |
 | 31 | **Present mode** shows only the canvas (full screen when the browser allows): the whole diagram first, then each zone in reading order (outer zones first). Arrows, Space, Page Up/Down, Home, End step; Esc exits. The view glides 0.42 s (instantly with reduced motion), zooms to at most 160 % and keeps room for the bar. Nothing can be changed while presenting. | Teaching from the diagram without the editor's chrome; zones are the natural chapters. |
 | 32 | **The embed's first version is view-only** (`/embed/?mode=view&origin=…`). It listens only to its parent window at the declared origin and posts only there, never reads or writes the editor's autosave, does not save the host's theme, and answers `loaded` and `error` (added to section 8.1). Edit and learning modes come with M3. Hosting it (for example on GitHub Pages) is left to the instructor. | Hosts can show diagrams now; nothing a host sends can change the user's own work. |
@@ -783,6 +783,24 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   Simulate. In Simulate it replays the run (decision 56) and runs the scenario first when there is no current run; it replaces
   the Present run button that was only in the results. Esc, which the browser takes in full screen, leaves Present too.
   The keys `R`, `0`, `F` and `P` now work in Design, Simulate and read-only views alike.
+- **65 - Connections in midair and nameplates on zones** (the instructor, 2026-12-22, who chose this from a drawn proposal;
+  amends 23, 29 and 36). Lines looked like block outlines and zone borders, arrowheads were hidden behind blocks and names,
+  and in 3D it was hard to tell which zone a name belonged to. Now:
+  - **A line has its own colour** (`--wire`, one per look: blue in Stress lab and Drafting, orange in Transit map, whose
+    selection is blue), a thin edge in the paper's colour on both sides, and a solid arrowhead. Zone borders are thinner and
+    tinted with their zone's colour.
+  - **In 3D it runs in midair**, at half the height of a block, aimed at the block's centre, with its shadow on the floor. It
+    stops beside the block's name on a front face, or at the block's outline when it arrives from behind. At a low block
+    (users, devices) it slopes down to the top. A block that stands in front still covers the line.
+  - **The arrow can always be seen.** When there is no room for a line, or the arrowhead is behind another block, a round
+    arrow shows the direction. Connection labels, nameplates and traffic dots keep clear of arrowheads.
+  - **Shared paths:** lines from one block leave as one and part where they turn; lines from different blocks run side by side.
+  - **A zone's name is a plate on its own front edge** (in the flat view on its top or bottom edge, or just outside it), in the colour of its kind: VPC purple,
+    region plum, failure zone and group grey, public subnet green, private subnet teal. It moves along its own edges to stay
+    clear of blocks and lines, never to another zone's edge. On a short edge it leaves out the kind; a longer name is cut, and
+    the full name is in its tooltip. It is still the zone's handle for the mouse and the keyboard.
+  - The file does not change. Shared pages, embeds, exported pictures and Simulate use the same drawing; the downloaded
+    review file keeps its own simple plan.
 
 ## 13. Simulation (v3, M4)
 

@@ -6,15 +6,16 @@ import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransfor
 import type { DEdge, Diagram, DZone, Scenario, SimResult, ZoneKind } from '@archboard/engine';
 import { useEditor, type Drag } from '../state/store.ts';
 import { moveZone, resizeZone } from '../state/ops.ts';
-import { Block, Pill, PoolReplica, Wire, ZoneResize, ZoneShape, ZoneTab, zoneTabWidth } from './parts.tsx';
-import { projectionOf, clearFlatLabels, bounds, paintOrder, route, snap, f, rot, unrot, rotRect, unrotRect, rotateDiagram, placeLabels, blockBox, tabCandidates, edgeLabelCandidates, pillWidth, replicaBox, replicaSlots, type Pt, type Turn } from './geometry.ts';
+import { Block, BlockSigns, bySource, LineGroup, Pill, PoolReplica, Ports, ZonePlate, stillDots, ZoneResize, ZoneShape } from './parts.tsx';
+import { projectionOf, bounds, paintOrder, snap, f, rot, unrot, rotRect, unrotRect, rotateDiagram, placeLabels, blockBox, edgeLabelCandidates, pillWidth, replicaBox, replicaSlots, type Pt, type Turn } from './geometry.ts';
+import { arrowBoxes, castPath, lineShapes, ownRuns, plateBoxes, platesFor } from './lines.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { presentSteps } from '../present/steps.ts';
 import { startPresenting } from '../present/PresentBar.tsx';
 import { FullscreenButton } from '../ui/fullscreen.tsx';
 import { isRunCurrent, useSim } from '../sim/store.ts';
 import { stateAt } from '../sim/scenario.ts';
-import { isPack, technologyChoices } from '../catalog/packs.ts';
+import { isPack, showNode, technologyChoices, zoneLabel } from '../catalog/packs.ts';
 
 /** A rate for a connection label: 1,250/s, 3.4k/s above 10,000. */
 const fmtRate = (r: number) => (r >= 10_000 ? `${(r / 1000).toFixed(1)}k/s` : `${Math.round(r).toLocaleString('en-US')}/s`);
@@ -23,7 +24,7 @@ const fmtRate = (r: number) => (r >= 10_000 ? `${(r / 1000).toFixed(1)}k/s` : `$
 export const ROLE_MIME = 'application/x-archboard-role';
 const ZOOM_MIN = 0.25, ZOOM_MAX = 2.5;
 const ARROWS: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
-const NO_PAN = '[data-block], [data-zone-tab], [data-handle]';
+const NO_PAN = '[data-block], [data-zone-tab], [data-handle], [data-port]';
 /** Present mode and the view-only embed: the canvas can be panned and zoomed, nothing else. */
 const readOnly = () => { const s = useEditor.getState(); return s.presenting || s.viewOnly || s.mode === 'simulate'; };
 /** Simulate mode freezes the layout while blocks and connections can be picked for settings. */
@@ -98,51 +99,18 @@ const Scene = memo(function Scene({ d: doc, h, replay }: { d: Diagram; h: Handle
   const proj = projectionOf(flat);
   // The scene draws the file as the turned view sees it (Rotate view); handlers turn edits back into file coordinates.
   const d = useMemo(() => rotateDiagram(withDrag(doc, drag), turn), [doc, drag, turn]);
-  const byId = useMemo(() => new Map(d.nodes.map((n) => [n.id, n])), [d.nodes]);
-  const wires = useMemo(
-    () =>
-      d.edges.flatMap((e) => {
-        const a = byId.get(e.from), b = byId.get(e.to);
-        if (!a || !b) return [];
-        const screen = route(a, b, d.nodes).map(([gx, gy]): Pt => { const [x, y] = proj.P(gx, gy); return [x, y - proj.lift]; });
-        return [{ e, screen: proj.flat ? clearFlatLabels(screen) : screen }];
-      }),
-    [d.edges, d.nodes, byId, proj],
+  const lines = useMemo(
+    () => lineShapes({ nodes: d.nodes, edges: d.edges }, proj, { look, product: (n) => showNode(n, pack).short }),
+    [d.nodes, d.edges, proj, look, pack],
   );
+  const groups = useMemo(() => bySource(lines), [lines]);
+  const cast = useMemo(() => castPath(lines, proj), [lines, proj]);
   const zones = useMemo(() => zoneDepthOrder(d.zones), [d.zones]);
   const nodes = useMemo(() => [...d.nodes].sort(paintOrder), [d.nodes]);
   const slots = useMemo(() => simOn ? replicaSlots(d, proj) : null, [simOn, d, proj]);
   const scaleLayout = simOn && nodes.some((n) => n.sim?.autoscale);
-  // Zone tabs first, then connection labels: each takes the first candidate place that covers no block and no other label.
-  const labelAt = useMemo(
-    () =>
-      placeLabels(
-        [
-          ...zones.map((z) => { const width = zoneTabWidth(z, pack); return { id: z.id, width, at: tabCandidates(z, proj, width) }; }),
-          // In Simulate every connection shows its rate: places are made for the widest rate, so labels stay put while it plays.
-          ...wires.filter(({ e }) => e.label || (simOn && e.kind !== 'data')).map(({ e, screen }) => {
-            const candidates = edgeLabelCandidates(screen);
-            const nearby: Pt[] = scaleLayout ? [
-              [0, -28], [0, 28], [-42, 0], [42, 0], [0, -56], [0, 56],
-              [-42, -28], [42, -28], [-42, 28], [42, 28], [0, -84], [0, 84],
-              [-90, -56], [90, -56], [-90, 56], [90, 56],
-            ] : [];
-            return {
-              id: e.id, width: pillWidth(simOn && e.kind !== 'data' ? `${e.label ? `${e.label} ` : ''}99,999/s` : e.label!),
-              at: [...candidates, ...nearby.flatMap(([x, y]) => candidates.map(([cx, cy]): Pt => [cx + x, cy + y]))],
-            };
-          }),
-        ],
-        [...d.nodes.flatMap((n) => {
-          const box = blockBox(n, proj);
-          if (!simOn || !n.sim?.autoscale) return [box];
-          const [x] = proj.P(n.x, n.y);
-          return [box, { x0: x - 101, x1: x + 101, y1: box.y0 + 2, y0: box.y0 - (n.sim.autoscale.mode === 'vertical' ? 100 : 57) }];
-        }), ...[...(slots?.values() ?? [])].flatMap((points) => points.map((point) => replicaBox(point, proj)))],
-      ),
-    [zones, wires, d.nodes, pack, proj, simOn, scaleLayout, slots],
-  );
   const selZone = d.zones.find((z) => z.id === selected);
+  const selNode = d.nodes.find((n) => n.id === selected);
   // Simulate mode: the run's numbers at the current second, and what is down or cut by then (SPEC section 13.1).
   const live = simMode && !replay;
   const liveTick = useSim((s) => (live && s.result && isRunCurrent(s, doc) ? s.result.ticks[s.at] ?? null : null));
@@ -159,15 +127,49 @@ const Scene = memo(function Scene({ d: doc, h, replay }: { d: Diagram; h: Handle
     for (let p: DZone | undefined = z, i = 0; p && i < 40; p = d.zones.find((o) => o.id === p!.parent), i++) if (down?.zones.has(p.id)) return true;
     return false;
   };
+  // Nameplates first, then connection labels: each takes a place where it covers no block, arrow or other label, or the one
+  // where it covers least.
+  const replicaBoxes = useMemo(() => [...(slots?.values() ?? [])].flatMap((points) => points.map((point) => replicaBox(point, proj))), [slots, proj]);
+  const downZones = zones.filter(offZone).map((z) => z.id).join(' ');
+  const plates = useMemo(() => {
+    const off = new Set(downZones.split(' '));
+    const asks = zones.map((z) => { const { kind, icon } = zoneLabel(z.kind, z.access, pack, z.technology); return { z, kind, icon: !!icon, down: off.has(z.id) }; });
+    return new Map(platesFor(asks, d.nodes, lines, proj, look, replicaBoxes).map((p) => [p.id, p]));
+  }, [zones, d.nodes, lines, proj, look, pack, replicaBoxes, downZones]);
+  const labelAt = useMemo(
+    () => {
+      const runs = lines.flatMap((l) => l.runs.flatMap((run) => run.slice(1).map((b, i) => ({ id: l.id, a: run[i]!, b }))));
+      return placeLabels(
+        // In Simulate every connection shows its rate: places are made for the widest rate, so labels stay put while it plays.
+        lines.filter(({ edge: e }) => e.label || (simOn && e.kind !== 'data')).map((l) => {
+          const e = l.edge, width = pillWidth(simOn && e.kind !== 'data' ? `${e.label ? `${e.label} ` : ''}99,999/s` : e.label!);
+          const candidates = edgeLabelCandidates(ownRuns(l, lines), width);
+          const nearby: Pt[] = scaleLayout ? [
+            [0, -28], [0, 28], [-42, 0], [42, 0], [0, -56], [0, 56],
+            [-42, -28], [42, -28], [-42, 28], [42, 28], [0, -84], [0, 84],
+            [-90, -56], [90, -56], [-90, 56], [90, 56],
+          ] : [];
+          return { id: e.id, width, lines: runs, at: [...candidates, ...nearby.flatMap(([x, y]) => candidates.map(([cx, cy]): Pt => [cx + x, cy + y]))] };
+        }),
+        [...d.nodes.flatMap((n) => {
+          const box = blockBox(n, proj);
+          if (!simOn) return [box];
+          const [x] = proj.P(n.x, n.y);
+          // Room above each block for what Simulate may say there: Over capacity, Busy, Off.
+          if (!n.sim?.autoscale) return [box, { x0: x - 66, x1: x + 66, y0: box.y0 - 28, y1: box.y0 + 2, weight: 3 }];
+          return [box, { x0: x - 101, x1: x + 101, y1: box.y0 + 2, y0: box.y0 - (n.sim.autoscale.mode === 'vertical' ? 100 : 57) }];
+        }), ...replicaBoxes, ...arrowBoxes(lines), ...plateBoxes([...plates.values()])],
+      );
+    },
+    [lines, plates, d.nodes, proj, simOn, scaleLayout, replicaBoxes],
+  );
+  const still = stillDots();
   const rateText = (e: DEdge) => `${e.label ? `${e.label} ` : ''}${fmtRate(tick?.edges[e.id] ?? 0)}`;
 
   return (
     <>
       {zones.map((z) => <ZoneShape key={z.id} z={z} selected={z.id === selected} flat={flat} off={offZone(z)} />)}
-      {wires.map(({ e, screen }) => (
-        <Wire key={e.id} id={e.id} points={screen} kind={e.kind} selected={e.id === selected} traced={replay?.path?.edges.has(e.id) || traceStep?.edge === e.id} name={`${byId.get(e.from)?.label ?? e.from} to ${byId.get(e.to)?.label ?? e.to}`} onKeyDown={h.onEdgeKeyDown} transit={look === 'transit-map'} excluded={!!included && !included.has(e.id)}
-          traffic={tick && (!included || included.has(e.id)) ? { rate: tick.edges[e.id] ?? 0, dead: !!down?.cut.has(e.id) || !!tick.nodes[e.to]?.failed } : undefined} />
-      ))}
+      {cast && <path className="wire-cast" d={cast} aria-hidden="true" />}
       {tick && nodes.flatMap((node) => {
         const scaling = tick.nodes[node.id]?.scaling;
         if (scaling?.mode !== 'horizontal') return [];
@@ -180,8 +182,17 @@ const Scene = memo(function Scene({ d: doc, h, replay }: { d: Diagram; h: Handle
       {nodes.map((n) => (
         <Block key={n.id} node={n} pack={pack} selected={selected === n.id} traced={replay?.path?.nodes.has(n.id) || traceStep?.node === n.id} flat={flat} onPointerDown={h.onBlockPointerDown} onKeyDown={h.onBlockKeyDown} load={tick?.nodes[n.id]} look={look} />
       ))}
-      {zones.map((z) => <ZoneTab key={z.id} z={z} pack={pack} at={labelAt.get(z.id)!} onPointerDown={h.onZonePointerDown} onKeyDown={h.onZoneKeyDown} down={offZone(z)} />)}
-      {wires.filter(({ e }) => (!included || included.has(e.id)) && (e.label || (tick && e.kind !== 'data'))).map(({ e }) => { const at = labelAt.get(e.id)!; return <Pill key={e.id} x={at[0]} y={at[1]} text={tick && e.kind !== 'data' ? rateText(e) : e.label!} />; })}
+      {groups.map((group) => (
+        <LineGroup key={group[0]!.edge.from} lines={group} transit={look === 'transit-map'} still={still} onKeyDown={h.onEdgeKeyDown}
+          stateOf={({ edge: e }) => ({
+            selected: e.id === selected, traced: !!replay?.path?.edges.has(e.id) || traceStep?.edge === e.id, excluded: !!included && !included.has(e.id),
+            traffic: tick && (!included || included.has(e.id)) ? { rate: tick.edges[e.id] ?? 0, dead: !!down?.cut.has(e.id) || !!tick.nodes[e.to]?.failed } : undefined,
+          })} />
+      ))}
+      {tick && nodes.map((n) => tick.nodes[n.id] && <BlockSigns key={n.id} node={n} flat={flat} load={tick.nodes[n.id]!} />)}
+      {zones.map((z) => <ZonePlate key={z.id} z={z} plate={plates.get(z.id)!} pack={pack} onPointerDown={h.onZonePointerDown} onKeyDown={h.onZoneKeyDown} down={offZone(z)} />)}
+      {lines.filter(({ edge: e }) => (!included || included.has(e.id)) && (e.label || (tick && e.kind !== 'data'))).map(({ edge: e }) => { const at = labelAt.get(e.id)!; return <g key={e.id} className="line-label"><Pill x={at[0]} y={at[1]} text={tick && e.kind !== 'data' ? rateText(e) : e.label!} /></g>; })}
+      {selNode && <Ports node={selNode} flat={flat} onPointerDown={h.onBlockPointerDown} />}
       {selZone && <ZoneResize z={selZone} flat={flat} onPointerDown={h.onResizePointerDown} />}
     </>
   );
@@ -310,7 +321,8 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       setRubber(null);
-      const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-block]')?.getAttribute('data-block');
+      // A line, a nameplate or a label may lie over the block: take the topmost block under the pointer.
+      const target = document.elementsFromPoint(ev.clientX, ev.clientY).map((el) => el.closest('[data-block]')?.getAttribute('data-block')).find(Boolean);
       if (target && target !== from) useEditor.getState().connect(from, target);
     };
     window.addEventListener('pointermove', onMove);
@@ -363,7 +375,7 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
         e.preventDefault();
         e.stopPropagation();
       },
-      // Keyboard on a focused zone tab: Enter or Space selects, arrows move the zone (with everything inside) one cell,
+      // Keyboard on a focused nameplate: Enter or Space selects, arrows move the zone (with everything inside) one cell,
       // Shift and arrows change its size by one cell, Delete removes it.
       onZoneKeyDown: (e, id) => {
         if (readOnly()) return;
@@ -532,7 +544,7 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
       return;
     }
     if (readOnly()) return;
-    if (t.closest('[data-block], [data-zone-tab], [data-handle]')) return;
+    if (t.closest(NO_PAN)) return;
     const s = useEditor.getState();
     if (s.connectFrom) { s.setConnectFrom(null); return; }
     const edge = t.closest('[data-edge]')?.getAttribute('data-edge');

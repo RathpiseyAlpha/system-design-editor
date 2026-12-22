@@ -41,7 +41,7 @@ export async function diagramSvg(svg: SVGSVGElement): Promise<{ text: string; wi
   out.setAttribute('width', String(width));
   out.setAttribute('height', String(height));
 
-  // Fonts (embedded: the faces this look writes its text in) and the icon symbols and arrowhead the scene refers to.
+  // Fonts (embedded: the faces this look writes its text in) and the icon symbols the scene refers to.
   const faces = facesFor([...scene.querySelectorAll('text, tspan')].map((t) => {
     const cs = getComputedStyle(t);
     return { family: cs.fontFamily, weight: Number(cs.fontWeight) };
@@ -52,15 +52,10 @@ export async function diagramSvg(svg: SVGSVGElement): Promise<{ text: string; wi
   out.appendChild(style);
   const defs = document.createElementNS(SVG_NS, 'defs');
   const used = new Set([...scene.querySelectorAll('use')].map((u) => u.getAttribute('href')?.slice(1)).filter(Boolean) as string[]);
-  // Icon symbols keep their currentColor (the <use> carries the colour); the arrowhead takes the theme's ink.
+  // Icon symbols keep their currentColor: the <use> carries the colour.
   for (const id of used) {
     const src = document.getElementById(id);
     if (src) defs.appendChild(src.cloneNode(true));
-  }
-  const head = document.getElementById('head')?.cloneNode(true) as Element | undefined;
-  if (head) {
-    head.querySelectorAll('path').forEach((p) => { p.removeAttribute('class'); p.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--edge').trim()); });
-    defs.appendChild(head);
   }
   out.appendChild(defs);
 

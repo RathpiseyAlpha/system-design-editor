@@ -406,7 +406,7 @@ function Home() {
 
             <figure className="hero-plate">
               <div className="hero-canvas">
-                <DiagramPreview />
+                <DiagramPreview look={activeLook} />
               </div>
               <figcaption className="plate-stamp">
                 <span>PLATE 01 · MIXED STACK</span>
@@ -1034,7 +1034,7 @@ function SignIn() {
               <p className="auth-art-title">Your diagrams, on any computer.</p>
               <p className="auth-art-sub">Keep diagrams synced across your laptop and lab machines, or draw offline in this browser.</p>
             </div>
-            <DiagramPreview diagram={authDiagram} traffic={false} />
+            <DiagramPreview look={readInitialLook()} diagram={authDiagram} traffic={false} />
             <div className="auth-info">
               <p className="carry">
                 <Icon name="check" />

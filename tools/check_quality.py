@@ -3,7 +3,7 @@
 Start a preview of the editor first (port 4319), then:  python -I tools/check_quality.py [editor-url] [--perf-only | --ui-only]
 
 - First paint under 1.5 s on a classroom laptop: Chrome with its CPU slowed 4x and a 20 Mbit/s, 20 ms network, cache empty.
-- 150 blocks pan and zoom smoothly at 1280 x 720: real mouse drags and wheel turns, CPU slowed 2x; frames are timed in the
+- 150 blocks pan, zoom and drag smoothly at 1280 x 720: real mouse drags and wheel turns, CPU slowed 2x; frames are timed in the
   page. Smooth means the median frame is at most 20 ms and 95 % of frames at most 34 ms (30 frames a second).
 - WCAG 2.2 AA in both themes and every screen (axe-core 4.10.3), every control reachable with Tab, focus visible on each.
 - prefers-reduced-motion: no transitions and no glide in Present.
@@ -156,16 +156,21 @@ def check_performance():
         check("the 150-block diagram opens", n == 150, f"{n} blocks")
         p.call("Emulation.setCPUThrottlingRate", rate=2)
         pt = empty_point(p)
-        for kind in ("pan", "zoom"):
+        where = "return JSON.stringify(JSON.parse(localStorage.getItem('archboard:autosave')).nodes.find(n => n.id === 'n63'));"
+        before = p.js(where)
+        drags = []
+        for kind in ("pan", "zoom", "drag a block", "drag a block", "drag a block"):
             frames(p)
             t0 = time.time()
-            if kind == "pan":
-                x, y = pt
+            if kind != "zoom":
+                # A block in the middle of its subnet: every line, nameplate and label is placed again on each move.
+                x, y = pt if kind == "pan" else p.js("const r = document.querySelector('[data-block=\"n63\"] .top').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2];")
                 p.call("Input.dispatchMouseEvent", type="mousePressed", x=x, y=y, button="left", clickCount=1)
                 for i in range(60):
                     p.call("Input.dispatchMouseEvent", type="mouseMoved", x=x + (i % 30) * 6 - (90 if i >= 30 else 0), y=y + (i % 30) * 3, button="left", buttons=1)
                     time.sleep(1 / 60)
-                p.call("Input.dispatchMouseEvent", type="mouseReleased", x=x, y=y, button="left", clickCount=1)
+                end = (x, y) if kind == "pan" else (x + 84, y + 87)
+                p.call("Input.dispatchMouseEvent", type="mouseReleased", x=end[0], y=end[1], button="left", clickCount=1)
             else:
                 cx, cy = 640, 380
                 for i in range(40):
@@ -175,7 +180,17 @@ def check_performance():
             med, p95, count, span = stop_frames(p)
             # One loop only: no more frames than the display can show (60 a second), so the timing is real.
             honest = med > 8 and count <= span * 62 + 2
+            if kind == "drag a block":
+                # The first drag after opening is slower while the browser compiles the code: the middle of three counts.
+                drags.append((p95, med, honest, count, span))
+                time.sleep(0.4)
+                if len(drags) < 3:
+                    continue
+                honest = all(d[2] for d in drags)
+                p95, med, _, count, span = sorted(drags)[1]
             check(f"150 blocks: {kind} is smooth (CPU 2x slower)", honest and med <= 20 and p95 <= 34, f"{count} frames in {span:.1f} s, median {med:.1f} ms, 95% {p95:.1f} ms")
+        time.sleep(1.2)  # autosave
+        check("the drag moved the block", p.js(where) != before)
         moved = p.js("return document.querySelector('svg.iso g[transform]')?.getAttribute('transform') || '';")
         check("the drags and wheel turns moved the view", "translate" in moved or "matrix" in moved, moved[:60])
         p.call("Emulation.setCPUThrottlingRate", rate=1)

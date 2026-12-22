@@ -27,7 +27,7 @@ function Summary({ d }: { d: Diagram }) {
       <div><b className="insp-title">{d.title}</b><small className="muted">{d.nodes.length} blocks, {d.edges.length} connections, {d.zones.length} zones</small></div>
       <p className="empty">
         Add blocks and zones from the list on the left, by click or by dragging them onto the canvas. Select a block to rename it or connect it;
-        drag a zone by its name tab to move it with everything inside.
+        drag a zone by its nameplate to move it with everything inside.
       </p>
       <div className="field">
         <span className="lbl">Notes</span>
@@ -131,7 +131,7 @@ function ZoneDetails({ d, z, pack }: { d: Diagram; z: DZone; pack: PackId }) {
       <div className="field">
         <span className="lbl">Holds</span>
         <span className="value">{blocks} blocks{inner ? `, ${inner} zones` : ''}{parent ? `, inside ${parent.label}` : ''}</span>
-        <small className="muted">Drag the name tab to move it with everything inside; drag the corner handle to resize.</small>
+        <small className="muted">Drag the nameplate to move it with everything inside; drag the corner handle to resize.</small>
       </div>
       <button className="btn btn--danger" type="button" onClick={() => remove([z.id])}>Delete zone {z.label}</button>
       <small className="muted">Its blocks stay where they are.</small>

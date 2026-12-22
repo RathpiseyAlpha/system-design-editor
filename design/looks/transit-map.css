@@ -12,6 +12,8 @@
   --cat-client: #E7E3DC; --cat-network: #FBD9C2; --cat-compute: #D3E1FA; --cat-storage: #D5ECCB; --cat-database: #E1D8F7; --cat-messaging: #F7D3DF;
   --cat-observe: #F2E5AE; --cat-security: #CCEBE3; --server: #1E2A44; --server-ink: #F2F5F9; --zone-vpc: #E9EEF6; --zone-public: #E6F1E4;
   --zone-private: #F1ECF8; --zone-region: #F0F2F5; --top-mix: 45%; --side-mix: 16%;
+  --wire: #B25A00; --wire-ink: #FFFFFF; --wire-case: #FFFFFF; --wire-cast: #1420331A; --tag-ink: #FFFFFF;
+  --tag-vpc: #7B3FE4; --tag-region: #A3386F; --tag-zone: #5B6B76; --tag-public: #4F7A0C; --tag-private: #007C80;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -23,6 +25,8 @@
     --cat-client: #3A3631; --cat-network: #5A3A24; --cat-compute: #223A63; --cat-storage: #29432A; --cat-database: #3A2F5E; --cat-messaging: #55283A;
     --cat-observe: #4D4320; --cat-security: #1F4740; --server: #2A3A5E; --server-ink: #F2F5F9; --zone-vpc: #131B27; --zone-public: #132016;
     --zone-private: #1B1626; --zone-region: #12161C; --top-mix: 20%; --side-mix: 30%;
+    --wire: #FFA84A; --wire-ink: #08131C; --wire-case: #0D1117; --wire-cast: #0000008C; --tag-ink: #0E1316;
+    --tag-vpc: #B08CFF; --tag-region: #F08FC0; --tag-zone: #93A3AE; --tag-public: #A3CC5A; --tag-private: #4CCFCF;
     color-scheme: dark;
   }
 }
@@ -34,6 +38,8 @@
   --cat-client: #3A3631; --cat-network: #5A3A24; --cat-compute: #223A63; --cat-storage: #29432A; --cat-database: #3A2F5E; --cat-messaging: #55283A;
   --cat-observe: #4D4320; --cat-security: #1F4740; --server: #2A3A5E; --server-ink: #F2F5F9; --zone-vpc: #131B27; --zone-public: #132016;
   --zone-private: #1B1626; --zone-region: #12161C; --top-mix: 20%; --side-mix: 30%;
+  --wire: #FFA84A; --wire-ink: #08131C; --wire-case: #0D1117; --wire-cast: #0000008C; --tag-ink: #0E1316;
+  --tag-vpc: #B08CFF; --tag-region: #F08FC0; --tag-zone: #93A3AE; --tag-public: #A3CC5A; --tag-private: #4CCFCF;
   color-scheme: dark;
 }
 

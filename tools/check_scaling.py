@@ -46,7 +46,7 @@ def seek(t):
 
 
 def frame():
-    return p.js("""const block = document.querySelector('[data-block=n3]'), scale = block.querySelector('[data-scaling]');
+    return p.js("""const block = document.querySelector('[data-block=n3]'), scale = document.querySelector('[data-signs=n3] [data-scaling]');
       return {
         text: scale?.textContent, size: Number(block.querySelector('[data-capacity-size]')?.dataset.capacitySize ?? 1),
         height: (block.querySelector('.scale-body > .ol') ?? block.querySelector('.ol')).getBoundingClientRect().height,

@@ -160,7 +160,7 @@ try:
     subnet = next((z for z in d["zones"] if z.get("access") == "public" and z["id"] not in ("z2",)), None)
     check("the palette adds a public subnet", subnet is not None)
 
-    # 10. Move the network (z1) two cells along x by its name tab: everything inside moves with it.
+    # 10. Move the network (z1) two cells along x by its nameplate: everything inside moves with it.
     before_db = node(saved(p), "n5")["x"]
     x, y = center(p, '[data-zone-tab="z1"]')
     dx, dy = iso_px(2, 0)
