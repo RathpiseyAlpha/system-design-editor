@@ -65,6 +65,20 @@ try:
 finally:
     p.close()
 
+# The logo in the browser tab: every page names an icon that this site serves as a picture.
+p = open_page(BASE, 1280, 720)
+try:
+    found = {}
+    for path in ('', 'signin/', 'app/', 'embed/?mode=view&origin=http://localhost:9'):
+        p.goto(BASE + path)
+        found['/' + path.split('?')[0]] = p.js('''return Promise.all([...document.querySelectorAll('link[rel=icon]')].map(async l => {
+          const r = await fetch(l.href), i = new Image(); i.src = l.href; await i.decode().catch(() => {});
+          return {type: r.headers.get('content-type'), ok: r.ok && new URL(l.href).origin === location.origin && i.naturalWidth > 0};
+        }));''')
+    check('every page shows the logo in the browser tab', all([i['ok'] and i['type'].split(';')[0] for i in icons] == ['image/png', 'image/svg+xml'] for icons in found.values()), found)
+finally:
+    p.close()
+
 # The default look (decision 62): a new visitor sees Stress lab on every page, also when the browser blocks storage, and
 # any look they choose, Drafting included, is still there on the next page.
 if not LOOK:

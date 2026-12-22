@@ -31,4 +31,8 @@ describe('page shells', () => {
   it.each(['index.html', 'app/index.html', 'signin/index.html', 'embed/index.html'])('%s names the default look before any script runs', (page) => {
     expect(read(`../apps/editor/${page}`)).toContain(`<html lang="en" data-look="${DEFAULT_LOOK}">`);
   });
+  it.each(['index.html', 'app/index.html', 'signin/index.html', 'embed/index.html'])('%s shows the logo in the browser tab', (page) => {
+    const icons = [...read(`../apps/editor/${page}`).matchAll(/<link rel="icon"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+    expect(icons).toEqual(['/src/ui/icon.png', '/src/ui/icon.svg']);
+  });
 });

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-39 -39 78 78">
+  <!-- The browser tab icon: the logo of Brand.tsx in the light Stress lab colours, with a thicker outline to stay clear at 16 px. icon.png is this picture for browsers that cannot show an SVG here. -->
+  <path fill="#A6C1E6" d="M-31-18 0 0V36L-31 18Z"/>
+  <path fill="#8AA2C2" d="M0 0 31-18V18L0 36Z"/>
+  <path fill="#D4E1F3" d="M0-36 31-18 0 0-31-18Z"/>
+  <path fill="none" stroke="#2B343A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" d="M0-36 31-18V18L0 36-31 18V-18ZM-31-18 0 0 31-18M0 0V36"/>
+</svg>

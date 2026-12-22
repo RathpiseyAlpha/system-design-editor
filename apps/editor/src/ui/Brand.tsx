@@ -1,4 +1,4 @@
-/** The same compute-block mark in the editor, home and sign-in pages. */
+/** The same compute-block mark in the editor, home and sign-in pages. The browser tab shows it too: icon.svg and icon.png. */
 export function Mark() {
   return <svg className="brand-mark" viewBox="-36 -40 72 80" aria-hidden="true">
     <g className="blk" style={{ ['--c' as string]: 'var(--cat-compute)' }}>
