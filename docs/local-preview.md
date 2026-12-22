@@ -82,7 +82,7 @@ request narration and four desktop sizes in both themes.
    async call can be marked **Background** if the main request should continue when that call fails.
 3. **Run** and **Step**. Save the scenario to keep the flow and its test conditions. Pin the baseline under **Compare
    and export**, change the design or conditions, run again, and export both results in one JSON file.
-4. The **Look** menu switches between Drafting, Stress Lab and Transit Map. Use the separate **Theme** control for
+4. The **Look** menu switches between Stress Lab (the default), Drafting and Transit Map. Use the separate **Theme** control for
    Light, Dark or System. Both preferences persist. The same active run is available in 3D and Flat.
 
 Run `node tools/audit_simulation.mjs` for the simulator matrix and `python -B -u -I tools/check_sim_flows.py

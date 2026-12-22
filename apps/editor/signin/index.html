@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="stress-lab">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,11 +7,13 @@
     <meta name="archboard-root" content="../" />
     <script>
       // Apply the saved theme and look (decision 46) before the first paint, so nobody sees a flash of the wrong one.
+      // <html> already names the default look (decision 62); no data-look at all is Drafting.
       try {
         var t = localStorage.getItem('archboard:theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
         var l = localStorage.getItem('archboard:look');
-        if (l === 'stress-lab' || l === 'transit-map') document.documentElement.dataset.look = l;
+        if (l === 'transit-map') document.documentElement.dataset.look = l;
+        else if (l === 'drafting') delete document.documentElement.dataset.look;
       } catch (e) {}
     </script>
   </head>

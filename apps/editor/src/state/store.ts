@@ -6,13 +6,15 @@ import { readEmbed, type Brief } from '../embed/protocol.ts';
 import { addEdge, addNode, addZone, deleteEdge, deleteNodes, deleteZone, moveNode, moveZone, resizeZone, updateEdge, updateNode, updateZone } from './ops.ts';
 
 export type Theme = 'light' | 'dark' | 'system';
-/** The look (decision 46): which design system the tokens come from. Drafting is v1 and the default. */
+/** The look (decision 46): which design system the tokens come from. */
 export type Look = 'drafting' | 'stress-lab' | 'transit-map';
 export const LOOKS: { id: Look; name: string }[] = [
   { id: 'drafting', name: 'Drafting' },
   { id: 'stress-lab', name: 'Stress lab' },
   { id: 'transit-map', name: 'Transit map' },
 ];
+/** What a browser with no saved choice shows (decision 62). The page shells (index.html, app/, signin/, embed/) name it too. */
+export const DEFAULT_LOOK: Look = 'stress-lab';
 export type SaveState = 'saved' | 'blocked';
 export interface Notice { kind: 'bad' | 'ok'; title: string; lines?: string[] }
 
@@ -139,9 +141,18 @@ function readTheme(): Theme {
 function readLook(): Look {
   try {
     const l = localStorage.getItem(LOOK_KEY);
-    return l === 'stress-lab' || l === 'transit-map' ? l : 'drafting';
+    return LOOKS.find((k) => k.id === l)?.id ?? DEFAULT_LOOK;
   } catch {
-    return 'drafting';
+    return DEFAULT_LOOK;
+  }
+}
+
+/** Keep the choice, Drafting included: a missing key means "never chose", which shows the default. */
+export function saveLook(look: Look): void {
+  try {
+    localStorage.setItem(LOOK_KEY, look);
+  } catch {
+    /* private window or blocked storage: the choice lasts for this visit only */
   }
 }
 
@@ -249,12 +260,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
     set({ theme });
   },
   setLook: (look) => {
-    try {
-      if (look === 'drafting') localStorage.removeItem(LOOK_KEY);
-      else localStorage.setItem(LOOK_KEY, look);
-    } catch {
-      /* private window or blocked storage: the choice lasts for this visit only */
-    }
+    saveLook(look);
     applyLook(look);
     set({ look });
   },
@@ -355,5 +361,5 @@ useEditor.subscribe((s, prev) => {
   timer = setTimeout(flushAutosave, 500);
 });
 if (typeof window !== 'undefined' && !EMBED.embed) window.addEventListener('pagehide', flushAutosave);
-// The pages apply the saved look before the first paint; the embed page has no such script, so the store does it here.
+// The pages apply the saved look before the first paint; the embed page only names the default, so the store does it here.
 applyLook(useEditor.getState().look);

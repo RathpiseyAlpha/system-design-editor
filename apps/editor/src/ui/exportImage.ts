@@ -2,9 +2,7 @@
 // Styles come from the live page (computed, so both themes and every token are right), icons and fonts are embedded,
 // so the file looks the same anywhere. An SVG also carries the diagram file itself (decision 60), so it opens again here.
 import { embedDiagramInSvg, type Diagram } from '@archboard/engine';
-import mono500 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2?url';
-import mono600 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2?url';
-import mono700 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2?url';
+import { facesFor } from './exportFonts.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STYLE_PROPS = [
@@ -43,10 +41,14 @@ export async function diagramSvg(svg: SVGSVGElement): Promise<{ text: string; wi
   out.setAttribute('width', String(width));
   out.setAttribute('height', String(height));
 
-  // Fonts (embedded) and the icon symbols and arrowhead the scene refers to.
-  const [w5, w6, w7] = await Promise.all([fetchDataUrl(mono500), fetchDataUrl(mono600), fetchDataUrl(mono700)]);
+  // Fonts (embedded: the faces this look writes its text in) and the icon symbols and arrowhead the scene refers to.
+  const faces = facesFor([...scene.querySelectorAll('text, tspan')].map((t) => {
+    const cs = getComputedStyle(t);
+    return { family: cs.fontFamily, weight: Number(cs.fontWeight) };
+  }));
   const style = document.createElementNS(SVG_NS, 'style');
-  style.textContent = [[500, w5], [600, w6], [700, w7]].map(([w, url]) => `@font-face{font-family:"JetBrains Mono";font-weight:${w};src:url(${url}) format("woff2")}`).join('');
+  style.textContent = (await Promise.all(faces.map(async (face) =>
+    `@font-face{font-family:"${face.family}";font-weight:${face.weight};src:url(${await fetchDataUrl(face.url)}) format("woff2")}`))).join('');
   out.appendChild(style);
   const defs = document.createElementNS(SVG_NS, 'defs');
   const used = new Set([...scene.querySelectorAll('use')].map((u) => u.getAttribute('href')?.slice(1)).filter(Boolean) as string[]);

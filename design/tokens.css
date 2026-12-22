@@ -5,9 +5,10 @@
    "active", isometric blocks on a faint diagonal grid). Every value here is our own.
    Light by default; dark via data-theme="dark" on <html>, or the OS setting when no data-theme is set.
 
-   Looks (decision 46): this file is the Drafting look (v1) and the default. Other looks live in design/looks/ and are
+   Looks (decision 46): this file is the Drafting look (v1) and the base of the others. They live in design/looks/ and are
    switched with data-look on <html> ("stress-lab", "transit-map"); each one sets the same token names for light and dark,
    so components never ask which look is on. A new token goes here first, then into every look, in both themes.
+   Stress lab is the look a new visitor sees (decision 62); with no data-look the page shows this file alone.
    Note: --font-mono is the interface face. It is a monospace face only in this look; code always uses --font-code. */
 
 :root {

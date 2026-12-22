@@ -21,8 +21,10 @@ See PROGRESS.md for current verification and remaining gates. Source map:
 
 - `SPEC.md`: the product spec (users, scope by version, catalog and packs, file format, rule engine, embed and checker APIs,
   screen sizes, stack, milestones, decisions). It is the scope: change it first when the scope changes.
-- `design/tokens.css`: the one source of colours, type, sizes, shadows and motion (the Drafting look). `design/looks/`:
-  the Stress lab and Transit map looks, the same token names switched with `data-look` on `<html>` (decision 46).
+- `design/tokens.css`: the one source of colours, type, sizes, shadows and motion (the Drafting look, the base). `design/looks/`:
+  the Stress lab (default, decision 62) and Transit map looks, the same token names switched with `data-look` on `<html>`
+  (decision 46). To change the default: `DEFAULT_LOOK` in `state/store.ts`, `<html data-look>` and the inline script in the
+  page shells, and `sim/reviewExport.ts`. A look with a new canvas font needs its file in `ui/exportFonts.ts` (tested).
 - `design/design-system.html`: design system and key screens A to G (E is the simulator at 1280 × 720; F/G are the approved
   home/sign-in pages). Its script is a
   working prototype of the isometric renderer (rounded blocks, cylinders, plates, zone plates, stickers, grid-axis
@@ -44,8 +46,8 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
 - **Plan and design first**, build after approval.
 - **Look:** soft neo-brutalism combined with designed-to-scale.vercel.app, **3D (isometric)** blocks with **small rounded edges**.
   Use our tokens; do not copy that site's colour values, artwork or text. Since 2026-11-22 (decision 46) this is the
-  **Drafting** look, the default of three: **Stress lab** and **Transit map** are switched with the Look menu. All three
-  keep the isometric grid.
+  **Drafting** look, one of three with **Stress lab** and **Transit map**, switched with the Look menu. **Stress lab is the
+  default** since 2026-12-22 (decision 62). All three keep the isometric grid.
 - **Real product icons** (AWS official icons, open-source project logos).
 - **Eraser.io-like features** (diagram as code in sync with the canvas, auto-layout, notes, embed), with our own syntax and look.
 - **Built for 16:9 laptops and monitors**: 15.6" laptops (1280 × 720 at 150% scaling up to 1536 × 864) and 22" and larger

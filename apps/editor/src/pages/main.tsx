@@ -6,7 +6,7 @@ import './pages.css';
 import { TEMPLATES, emptyDiagram } from '@archboard/engine';
 import { canSignIn as offersSignIn, me, devSignIn, passwordReset, passwordSignIn, passwordSignUp, signInUrl, type Me } from '../cloud/api.ts';
 import { show, type PackId, type Shown } from '../catalog/packs.ts';
-import { applyLook, LOOK_KEY, type Look } from '../state/store.ts';
+import { applyLook, saveLook, type Look } from '../state/store.ts';
 import { Mark } from '../ui/Brand.tsx';
 import { Icon, Sprite } from '../ui/Icon.tsx';
 import { siteUrl } from '../site.ts';
@@ -108,6 +108,7 @@ function useAccount() {
   return account;
 }
 
+/** The look on the page now: index.html set it before the first paint, and no data-look is Drafting. */
 function readInitialLook(): Look {
   const attr = document.documentElement.dataset.look;
   return attr === 'stress-lab' || attr === 'transit-map' ? attr : 'drafting';
@@ -348,12 +349,7 @@ function Home() {
   const chooseLook = (next: Look) => {
     setActiveLook(next);
     applyLook(next);
-    try {
-      if (next === 'drafting') localStorage.removeItem(LOOK_KEY);
-      else localStorage.setItem(LOOK_KEY, next);
-    } catch {
-      /* Ignore storage restrictions. */
-    }
+    saveLook(next);
   };
 
   const simEc2 = show('vm', 'aws');

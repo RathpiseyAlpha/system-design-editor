@@ -64,6 +64,33 @@ try:
 finally:
     p.close()
 
+# The default look (decision 62): a new visitor sees Stress lab on every page, also when the browser blocks storage, and
+# any look they choose, Drafting included, is still there on the next page.
+if not LOOK:
+    LOOK_NOW = "return document.documentElement.dataset.look || 'drafting';"
+    PATHS = ('', 'signin/', 'app/', 'embed/?mode=view&origin=http://localhost:9')
+    for blocked in (False, True):
+        p = open_page('about:blank', 1280, 720)
+        try:
+            if blocked:
+                p.call('Page.addScriptToEvaluateOnNewDocument', source="Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });")
+            seen = {}
+            for path in PATHS:
+                p.goto(BASE + path)
+                seen['/' + path.split('?')[0]] = p.js(LOOK_NOW)
+            check('a new visitor sees Stress lab on every page' + (' with storage blocked' if blocked else ''), set(seen.values()) == {'stress-lab'}, seen)
+            if not blocked:
+                for name, look in (('Drafting', 'drafting'), ('Transit Map', 'transit-map'), ('Stress Lab', 'stress-lab')):
+                    p.goto(BASE)
+                    p.js("[...document.querySelectorAll('.look-col')].find(b => b.querySelector('b').textContent === " + json.dumps(name) + ").click();")
+                    seen = {'chosen': p.js(LOOK_NOW)}
+                    for path in PATHS:
+                        p.goto(BASE + path)
+                        seen['/' + path.split('?')[0]] = p.js(LOOK_NOW)
+                    check(f'{name} chosen on the home page stays on every page', set(seen.values()) == {look}, seen)
+        finally:
+            p.close()
+
 for width, height, size in [(1280, 800, 'desktop'), (390, 844, 'mobile')]:
     for theme in ['light', 'dark']:
         for path, name in [('', 'home'), ('signin/', 'signin')]:

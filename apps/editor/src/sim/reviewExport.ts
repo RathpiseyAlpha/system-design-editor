@@ -1,5 +1,6 @@
 import { inspectSimulation, roleInfo, type Diagram } from '@archboard/engine';
 import tokens from '../../../../design/tokens.css?raw';
+import look from '../../../../design/looks/stress-lab.css?raw'; // the default look (decision 62)
 import styles from './reviewFile.css?raw';
 import player from './reviewFile.js?raw';
 import { bounds, f, projectionOf, route } from '../canvas/geometry.ts';
@@ -83,13 +84,13 @@ export function buildReviewHtml(run: ReviewRun, baseline: Experiment | null, com
   const cost = run.result.summary.cost;
   if (cost) facts.push(['Estimated resource cost / mo', cost.monthlyUsd.toLocaleString('en-US', { style: 'currency', currency: 'USD' })]);
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-look="stress-lab"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>${escapeText(run.scenario.title)} · Archboard review</title><style>${tokens}\n${styles}</style></head>
+<title>${escapeText(run.scenario.title)} · Archboard review</title><style>${tokens}\n${look}\n${styles}</style></head>
 <body><main>
   <header><div><h1>${escapeText(run.scenario.title)}</h1><p>${escapeText(diagram.title)} · ${escapeText(flow?.name ?? 'All traffic')}</p></div><span>Archboard review</span></header>
   <section class="play" aria-label="Recorded simulation">
-    <figure>${diagramSvg(diagram, path)}<figcaption>Focused path in green. Block and connection load includes concurrent workloads.</figcaption></figure>
+    <figure>${diagramSvg(diagram, path)}<figcaption>Focused path highlighted. Block and connection load includes concurrent workloads.</figcaption></figure>
     <div class="controls">
       <button id="previous" aria-label="Previous second">←</button>
       <button id="play">Play</button>

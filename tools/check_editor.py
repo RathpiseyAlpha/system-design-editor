@@ -8,13 +8,14 @@ block with an arrow key, undo, open the palette with A, search "postgres" and ad
 Reads the result from the autosave in localStorage, which is the file as the editor would save it.
 """
 import json
+import re
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cdp import Page  # noqa: E402
-from menu_js import pick_menu  # noqa: E402
+from menu_js import LOOK_LABELS, pick_menu  # noqa: E402
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4319/app/"
 SHOT = sys.argv[2] if len(sys.argv) > 2 else "editor-check.png"
@@ -257,6 +258,20 @@ try:
     time.sleep(0.4)
     cards = flat_svg.count('rx="10"')
     check("Export SVG in the flat view draws the diagram from above", iso_svg and flat_svg and cards >= 3 and iso_svg.count('rx="10"') == 0, f"{cards} cards in the flat picture")
+
+    # 13b1. The picture carries the fonts of the look on screen (decision 62): shown as an <img>, it can load none.
+    # Drafting must also be a choice that stays, since a browser with no choice opens on Stress lab.
+    def fonts_missing(svg):
+        have = set(re.findall(r'@font-face\{font-family:"([^"]+)";font-weight:(\d+)', svg))
+        used = {(m[1].split(",")[0].strip(' "'), m[2]) for t in re.findall(r"<(?:text|tspan)[^>]*>", svg)
+                if (m := re.search(r"font-family:(.*?);.*?font-weight:(\d+)", t.replace("&quot;", '"')))}
+        return used, used - have
+    check("a browser with no saved look opens on Stress lab", p.js("return document.documentElement.dataset.look === 'stress-lab' && localStorage.getItem('archboard:look') === null;"))
+    for look, face in (("transit-map", "Overpass"), ("drafting", "JetBrains Mono"), ("stress-lab", "Barlow Condensed")):
+        pick_menu(p, "View", LOOK_LABELS[look])
+        time.sleep(0.4)
+        used, missing = fonts_missing(export_svg())
+        check(f"Export SVG in {look} carries every font its text uses", face in {f for f, _ in used} and not missing, f"used {sorted(used)}, missing {sorted(missing)}")
 
     # 13b2. The SVG carries the diagram (decision 60): the same file as the autosave, a picture that draws as a plain
     # <img> (as a code host shows it in a README) with nothing fetched from outside, and it opens again from File.

@@ -552,7 +552,7 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
 ### Decided by the instructor (2026-11-22)
 
 - **46 - Looks as themes:** the instructor wants every design direction available. The editor offers three looks, each a
-  full design system in light and dark, all on the same 30° isometric grid: **Drafting** (v1 and the default: warm paper,
+  full design system in light and dark, all on the same 30° isometric grid: **Drafting** (v1, the default until decision 62: warm paper,
   hard offset shadows, mono type, the green highlighter), **Stress lab** (cool graph paper, test yellow for the active
   thing, Barlow and Barlow Condensed, IBM Plex Mono for code, no offset shadows, square corners) and **Transit map**
   (signage black and white, blue for selection and focus, Overpass and Overpass Mono, capsule buttons, no offset shadows).
@@ -740,6 +740,14 @@ this trims a few pixels of each icon's background square. Reverse it by drawing 
   Anyone with the URL can explore it without signing in. Later edits stay private until the author creates another
   link. The author manages and revokes links through their account or, for guest links, the browser that created
   them. A public view is isolated from autosave, online editing and host messages. Schema 3 stores shares separately.
+
+- **62 - Stress lab is the default look** (the instructor, 2026-12-22; amends 46). A browser with no saved choice opens
+  every page in Stress lab: home, sign-in, editor, embeds and share links. Light or dark is unchanged (it follows the
+  system). Drafting and Transit map stay in the Look menu. No `data-look` still means the Drafting tokens, so `tokens.css`
+  stays the base; the page shells name the default on `<html>`, which also covers blocked storage. Every choice is now
+  saved, Drafting included. Before this, choosing Drafting saved nothing, so those browsers move to Stress lab once.
+  An exported picture embeds the fonts of the look on screen (before, only Drafting's), and the downloaded review file,
+  which has no look menu, uses the default look. Pictures and review files made earlier do not change.
 
 ## 13. Simulation (v3, M4)
 

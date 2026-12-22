@@ -2,6 +2,7 @@
 // editor falls back to Drafting's colours by accident.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_LOOK } from '../state/store.ts';
 
 const read = (rel: string) => readFileSync(new URL(`../../../../design/${rel}`, import.meta.url), 'utf8');
 const names = (css: string) => new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
@@ -22,5 +23,12 @@ describe.each(['stress-lab', 'transit-map'])('look %s', (look) => {
   ])('sets every colour token in %s', (_, selector) => {
     const set = names(block(selector));
     expect([...colours].filter((n) => !set.has(n))).toEqual([]);
+  });
+});
+
+// With storage blocked, or in an embed on another site, the page itself must already show the default (decision 62).
+describe('page shells', () => {
+  it.each(['index.html', 'app/index.html', 'signin/index.html', 'embed/index.html'])('%s names the default look before any script runs', (page) => {
+    expect(read(`../apps/editor/${page}`)).toContain(`<html lang="en" data-look="${DEFAULT_LOOK}">`);
   });
 });
