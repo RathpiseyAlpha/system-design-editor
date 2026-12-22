@@ -128,7 +128,7 @@ export function parseText(text: string): TextResult {
       if (at(k)?.v === '[') {
         if (at(k + 1)?.v !== 'tech' || at(k + 2)?.v !== ':' || !['name', 'str'].includes(at(k + 3)?.t ?? '') || at(k + 4)?.v !== ']') { err(at(k), 'Write the zone technology as [tech: aws] or [tech: generic].'); return; }
         const parsed = readTechnology(at(k + 3)!.v);
-        if (!parsed) { err(at(k + 3), 'Use generic, aws, "oss:product-id" or "custom:Technology name" for tech.'); return; }
+        if (!parsed) { err(at(k + 3), 'Use generic, aws, "aws:service-id", "oss:product-id" or "custom:Technology name" for tech.'); return; }
         technology = parsed; k += 5;
       }
       if (!(at(k)?.t === 'punct' && at(k)!.v === '{')) { err(at(k) ?? name, `Open the zone with { after its name, for example: ${kind} ${name.v} {`); return; }
@@ -177,7 +177,7 @@ export function parseText(text: string): TextResult {
       if (at(j)) { err(at(j), 'Nothing can follow a block\'s role and attributes on its line.'); return; }
       if (attrs.id && names.length > 1) { err(names[0], 'An [id: ...] belongs to one block: give it its own line.'); return; }
       const technology = attrs.tech ? readTechnology(attrs.tech) : undefined;
-      if (technology === null) { err(role, 'Use generic, aws, "oss:product-id" or "custom:Technology name" for tech.'); return; }
+      if (technology === null) { err(role, 'Use generic, aws, "aws:service-id", "oss:product-id" or "custom:Technology name" for tech.'); return; }
       for (const nm of names) {
         if (nm.t === 'idref') { err(nm, 'Use @id only in connections.'); continue; }
         if (!attrs.id) {

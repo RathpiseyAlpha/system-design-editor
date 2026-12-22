@@ -105,6 +105,9 @@ The code: `packages/engine` (plain TypeScript, Vitest), `apps/editor` (React, Vi
   clipped to its rounded corners (instructor's decision, SPEC section 12); logos sit inset, uncropped. A product goes in the
   Open source pack only if its licence is OSI-approved, read from its own repository. `design/icons/aws/` is git-ignored:
   AWS icon files are fetched at build time and never committed (SPEC section 12, decision 6).
+- **AWS services** live in `tools/aws_catalog.txt` (decision 63): add or change a line there, then run `fetch_icons.py`. Never
+  rename an id that shipped (it is in people's files), and choose the role by what the service does: the role decides the
+  simulation. State and file code imports pack names from `catalog/packIds.ts`, never `packs.ts` (it loads every icon file).
 - The checker service treats every request as untrusted: zod schema and size limits, rules and simulations in a
   `worker_threads` worker with time and memory limits, an API key per host, a rate limit per key. It stores nothing.
 - Status is word + icon + colour. One primary (highlighter) button per view. Sentence case; buttons are verb + object.

@@ -4,7 +4,7 @@
 // through the same size limit and schema as a file opened from disk, a ruleset through the rule engine's schema, and a brief
 // is Markdown drawn as a tree (never HTML).
 import { LAB_BYTES, parseDiagramText, parseLab, parseRuleset, type Diagram, type Lab, type Ruleset } from '@archboard/engine';
-import { isPack, type PackId } from '../catalog/packs.ts';
+import { isPack, type PackId } from '../catalog/packIds.ts';
 
 export const EMBED_V = 1;
 export type EmbedMode = 'view' | 'edit' | 'learn' | 'lab';

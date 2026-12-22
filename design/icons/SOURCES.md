@@ -8,7 +8,7 @@ Logos and product names are trademarks of their owners. They are used only to na
 
 | Pack | Files | Source (pinned) | Terms |
 |---|---|---|---|
-| AWS | `aws/<role>.svg`, `aws/group-<kind>.svg` (33) | AWS Architecture Icons package, release 2026-07-31 (URL in the script) | AWS: "We allow customers and partners to use these toolkits and assets to create architecture diagrams." (aws.amazon.com/architecture/icons, read 2026-11-20). Shown upright: not redrawn, recoloured or skewed. Corners are rounded to match the editor's stickers (the instructor's decision, 2026-11-20; AWS's guidelines ask that icons not be cropped, and this trims a few pixels of each background square). **Not committed** (`.gitignore`, SPEC section 12, decision 6): run the script to get them. The deployed editor serves them to its users; without them it shows the generic line icons. |
+| AWS | `aws/<role>.svg`, `aws/group-<kind>.svg` (33), `aws/services/<id>.svg` (429) | AWS Architecture Icons package, release 2026-07-31 (URL in the script) | AWS: "We allow customers and partners to use these toolkits and assets to create architecture diagrams." (aws.amazon.com/architecture/icons, read 2026-11-20). Shown upright: not redrawn, recoloured or skewed. Corners are rounded to match the editor's stickers (the instructor's decision, 2026-11-20; AWS's guidelines ask that icons not be cropped, and this trims a few pixels of each background square). **Not committed** (`.gitignore`, SPEC section 12, decision 6): run the script to get them. The deployed editor serves them to its users; without them it shows the generic line icons. |
 | Open source | `oss/*.svg` (29) | gilbarbara/logos at `b9edc65`, simple-icons 16.38.0, cncf/artwork at `099d60e` | Collections: CC0-1.0 (gilbarbara/logos, simple-icons). The CC0 covers the files, not the marks. CoreDNS: Linux Foundation trademark policy. Simple Icons glyphs are filled with the brand colour, or ink when that colour has less than 3:1 contrast on the sticker. |
 
 Project licences (for the Open source pack) were read from each project's repository on 2026-11-20 (GitHub licence API, and
@@ -17,4 +17,8 @@ the licence file where GitHub said "Other"). Each product's licence is in `manif
 Left out of the Open source pack (not OSI-approved): HashiCorp Nomad and Vault (BSL 1.1), ScyllaDB (ScyllaDB Software License
 Agreement 1.1, April 2026), MongoDB (SSPL v1), OpenFaaS CE (Community Edition EULA). Redis is listed under its AGPLv3 option.
 
-No logo yet (the line icon is shown): Varnish Cache, ModSecurity, Grafana Loki.
+No logo yet (the line icon is shown): Varnish Cache, ModSecurity, Grafana Loki. AWS's package has no icon for Amazon SimpleDB,
+Amazon SWF, AWS Data Pipeline and AWS Migration Hub (early services), or for AWS Context and Kiro (newer than the package).
+
+The AWS services, their roles and search words are listed in `tools/aws_catalog.txt`; the script stops if a service icon of
+the package has no line there.

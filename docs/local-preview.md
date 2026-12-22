@@ -65,7 +65,7 @@ for isolated frame timing and `--ui-only` for the accessibility, keyboard, motio
 
 ## Mixed technologies
 
-Select a block and use **Technology** in its inspector. Pick an AWS service, an exact open-source product, Generic or a
+Select a block and use **Technology** in its inspector. Pick any AWS service, an exact open-source product, Generic or a
 custom name. Search for products such as PostgreSQL, MinIO or S3 to add them directly. Zone technology is independent too.
 The old whole-diagram pack controls are removed. Existing files retain their old appearance until individual choices are edited.
 

@@ -17,5 +17,5 @@ export function Icon({ name, className }: { name: LineIcon; className?: string }
 /** A product icon on its light sticker (palette, inspector). AWS icons fill it and take its rounded corners. */
 export function ProductIcon({ s, large }: { s: Shown; large?: boolean }) {
   const cls = `ico${large ? ' ico--lg' : ''}${s.kind === 'aws' ? ' aws' : ''}`;
-  return <span className={cls}>{s.icon ? <img src={s.icon} alt="" /> : <Icon name={s.line} />}</span>;
+  return <span className={cls}>{s.icon ? <img src={s.icon} alt="" loading="lazy" /> : <Icon name={s.line} />}</span>;
 }

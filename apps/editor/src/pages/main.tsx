@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '../styles/fonts.ts';
 import '../styles/app.css';
 import './pages.css';
-import { TEMPLATES, emptyDiagram } from '@archboard/engine';
+import { ROLES, TEMPLATES, emptyDiagram } from '@archboard/engine';
 import { canSignIn as offersSignIn, me, devSignIn, passwordReset, passwordSignIn, passwordSignUp, signInUrl, type Me } from '../cloud/api.ts';
 import { show, type PackId, type Shown } from '../catalog/packs.ts';
 import { applyLook, saveLook, type Look } from '../state/store.ts';
@@ -428,7 +428,7 @@ function Home() {
               </div>
               <div className="tb-cell">
                 <span>CATALOG</span>
-                <b>35 ROLES</b>
+                <b>{Object.keys(ROLES).length} ROLES</b>
               </div>
               <div className="tb-cell">
                 <span>ENGINE</span>

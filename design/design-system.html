@@ -1045,11 +1045,11 @@ svg.zones-demo { width: 100%; height: 260px; overflow: visible; display: block; 
 // ---------------- Catalog: neutral roles from the icon manifest, plus the line icon and short name used by the Generic pack
 const CAT = window.ICON_CATALOG || { roles: {}, packs: { generic: { products: {} }, aws: { products: {}, groups: {}, zone_names: {} }, oss: { products: {}, excluded: {} } } };
 const LINE = { client: 'users', mobile: 'phone', device: 'chip', external: 'plug', 'web-app': 'window', service: 'cube', job: 'clock', dns: 'globe', cdn: 'radio',
-  'load-balancer': 'balance', 'api-gateway': 'gate', waf: 'shield', nat: 'route', vm: 'server', autoscaling: 'scale', containers: 'layers', kubernetes: 'wheel',
+  'load-balancer': 'balance', 'api-gateway': 'gate', waf: 'shield', nat: 'route', 'network-gateway': 'split', vm: 'server', autoscaling: 'scale', containers: 'layers', kubernetes: 'wheel',
   function: 'fn', 'object-storage': 'bucket', 'block-storage': 'disk', 'file-storage': 'folder', 'relational-db': 'db', 'nosql-db': 'db', cache: 'bolt',
   search: 'search', warehouse: 'db', queue: 'queue', pubsub: 'radio', stream: 'wave', monitoring: 'chart', logs: 'note', identity: 'key', secrets: 'lock', registry: 'layers' };
 const SHORT = { client: 'Users', mobile: 'Mobile app', device: 'Device', external: 'External', 'web-app': 'Front end', service: 'Service', job: 'Batch job', dns: 'DNS', cdn: 'CDN',
-  'load-balancer': 'Load balancer', 'api-gateway': 'API gateway', waf: 'Firewall', nat: 'NAT', vm: 'Virtual machine', autoscaling: 'Autoscaling', containers: 'Containers',
+  'load-balancer': 'Load balancer', 'api-gateway': 'API gateway', waf: 'Firewall', nat: 'NAT', 'network-gateway': 'Net gateway', vm: 'Virtual machine', autoscaling: 'Autoscaling', containers: 'Containers',
   kubernetes: 'Cluster', function: 'Function', 'object-storage': 'Object store', 'block-storage': 'Block store', 'file-storage': 'File store', 'relational-db': 'SQL database',
   'nosql-db': 'NoSQL', cache: 'Cache', search: 'Search', warehouse: 'Warehouse', queue: 'Queue', pubsub: 'Pub/sub', stream: 'Stream', monitoring: 'Metrics', logs: 'Logs',
   identity: 'Identity', secrets: 'Secrets', registry: 'Registry' };
@@ -1456,7 +1456,7 @@ document.getElementById('phoneHead').innerHTML = `${icoHTML(show('relational-db'
 
 // Icon pack gallery
 (function gallery() {
-  const order = ['client', 'mobile', 'device', 'external', 'web-app', 'service', 'job', 'dns', 'cdn', 'load-balancer', 'api-gateway', 'waf', 'nat', 'vm', 'autoscaling', 'containers',
+  const order = ['client', 'mobile', 'device', 'external', 'web-app', 'service', 'job', 'dns', 'cdn', 'load-balancer', 'api-gateway', 'waf', 'nat', 'network-gateway', 'vm', 'autoscaling', 'containers',
     'kubernetes', 'function', 'registry', 'object-storage', 'block-storage', 'file-storage', 'relational-db', 'nosql-db', 'cache', 'search', 'warehouse', 'queue', 'pubsub', 'stream',
     'monitoring', 'logs', 'identity', 'secrets'].filter((r) => CAT.roles[r]);
   document.getElementById('gallery').innerHTML = order.map((id) => {

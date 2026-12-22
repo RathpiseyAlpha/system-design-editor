@@ -1,0 +1,550 @@
+# The AWS catalog: every service in the AWS Architecture Icons package, and the parts of services people draw.
+# tools/fetch_icons.py reads it and stops when an icon of the package is missing here, so "every service" stays true.
+#
+#   == group id | group name                                    a heading of the palette's search results
+#   icon | name | short name | role | what it is | search words  a service: Arch_<icon>_48.svg in the package
+#   + icon | name | short name | role | what it is | search words  a part of the service above it: Res_<icon>_48.svg,
+#                                                   "^" for the service's own icon
+#   icon "-": the service is real but the package has no icon for it (very old, or newer than the package), so the editor
+#                 draws the role's line icon.
+#   !icon | name | reason                                        an icon left out, and why (its parts may still follow)
+#
+# The role decides the shape, the rules and the simulation (packages/engine/src/roles.json), never the product: use a
+# messaging, database or client role only for something that really queues, stores or sends traffic.
+# Names are the ones AWS uses now; a former name goes into the search words.
+# The id in a diagram file is the name without "Amazon" or "AWS", in lower case with hyphens. It is in people's files, so it
+# never changes: when AWS renames a service, change the name here and add the old id as a seventh cell.
+
+== compute | Compute
+Amazon-EC2 | Amazon EC2 | EC2 | vm | virtual servers | elastic compute cloud, instance, server, virtual machine, t3, m7g, c7g, graviton, trainium, inferentia, gpu instance, mac instance
++ Amazon-EC2_Instance | EC2 instance | EC2 instance | vm | one virtual server | t3.micro, t2.micro
++ Amazon-EC2_Instances | EC2 instances | EC2 fleet | vm | a group of virtual servers | fleet
++ Amazon-EC2_Spot-Instance | EC2 Spot Instance | Spot | vm | spare capacity at a discount | spot fleet
++ Amazon-EC2_AMI | Amazon Machine Image (AMI) | AMI | registry | template an instance starts from | machine image, golden image
++ Amazon-EC2_Elastic-IP-Address | Elastic IP address | Elastic IP | network-gateway | fixed public IPv4 address | eip, static ip, public ip
++ Amazon-EC2_DB-Instance | Database on EC2 | DB on EC2 | relational-db | a database you run yourself on EC2 | self-managed database
+Amazon-EC2-Auto-Scaling | Amazon EC2 Auto Scaling | Auto Scaling | autoscaling | adds and removes EC2 instances | asg, auto scaling group, launch template, scaling policy
+AWS-Lambda | AWS Lambda | Lambda | function | runs code without servers | serverless, serverless function, faas, snapstart
++ AWS-Lambda_Lambda-Function | Lambda function | Lambda fn | function | one function | serverless function, trigger, layer
++ ^ | Lambda@Edge | Lambda@Edge | function | functions at CloudFront locations | edge function, lambda edge
+AWS-Batch | AWS Batch | Batch | job | runs batch jobs at any scale | job queue, batch computing
+AWS-Elastic-Beanstalk | AWS Elastic Beanstalk | Beanstalk | web-app | deploys and runs web apps | eb, paas
++ AWS-Elastic-Beanstalk_Application | Elastic Beanstalk application | EB app | web-app | an app Beanstalk runs | environment
+AWS-App-Runner | AWS App Runner | App Runner | containers | runs web apps from a container image | paas, containers
+Amazon-Lightsail | Amazon Lightsail | Lightsail | vm | simple virtual servers at a fixed price | vps, wordpress
+Amazon-Lightsail-for-Research | Amazon Lightsail for Research | Lightsail Rsch | vm | research apps on virtual computers | jupyter, rstudio
+Amazon-EC2-Image-Builder | EC2 Image Builder | Image Builder | job | builds and tests machine images | ami pipeline
+AWS-Outposts-family | AWS Outposts family | Outposts | vm | AWS hardware in your own building | on-premises, hybrid
+AWS-Outposts-rack | AWS Outposts rack | Outposts rack | vm | a rack of AWS hardware on site | on-premises, hybrid
+AWS-Outposts-servers | AWS Outposts servers | Outposts srv | vm | AWS servers for small sites | on-premises, hybrid, edge
+AWS-Local-Zones | AWS Local Zones | Local Zone | service | AWS compute close to a city | edge, low latency
+AWS-Wavelength | AWS Wavelength | Wavelength | service | AWS compute inside 5G networks | 5g, edge, telecom
+Amazon-Elastic-VMware-Service | Amazon Elastic VMware Service | EVS | vm | VMware Cloud Foundation on AWS | vmware, vsphere, vcf, vmware cloud on aws
+AWS-Nitro-Enclaves | AWS Nitro Enclaves | Nitro Enclaves | vm | isolated compute for sensitive data | confidential computing
+AWS-Parallel-Cluster | AWS ParallelCluster | ParallelCluster | job | sets up HPC clusters | hpc, slurm
+AWS-Parallel-Computing-Service | AWS Parallel Computing Service | PCS | job | managed HPC clusters | hpc, slurm
+Elastic-Fabric-Adapter | Elastic Fabric Adapter | EFA | network-gateway | fast network between HPC instances | hpc, mpi
+AWS-Compute-Optimizer | AWS Compute Optimizer | Compute Opt. | monitoring | suggests the right size for resources | rightsizing
+AWS-Serverless-Application-Repository | AWS Serverless Application Repository | SAR | registry | shared serverless apps | serverless
+AWS-SimSpace-Weaver | AWS SimSpace Weaver | SimSpace | service | large spatial simulations | simulation
+Amazon-DCV | Amazon DCV | DCV | service | remote desktops and streaming | nice dcv, remote display
+Bottlerocket | Bottlerocket | Bottlerocket | containers | Linux made for running containers | container os
+
+== containers | Containers
+Amazon-Elastic-Container-Service | Amazon ECS | ECS | containers | runs containers | elastic container service, docker, cluster, task definition, copilot
++ Amazon-Elastic-Container-Service_Service | ECS service | ECS service | containers | keeps tasks running | ecs cluster
++ Amazon-Elastic-Container-Service_Task | ECS task | ECS task | containers | one running set of containers | task definition
++ Amazon-Elastic-Container-Service_Container-1 | ECS container | ECS container | containers | one container | docker
++ Amazon-Elastic-Container-Service_ECS-Service-Connect | ECS Service Connect | Service Connect | network-gateway | connects ECS services | service mesh
+AWS-Fargate | AWS Fargate | Fargate | containers | runs containers without servers | serverless containers, ecs, eks
+Amazon-Elastic-Kubernetes-Service | Amazon EKS | EKS | kubernetes | managed Kubernetes | elastic kubernetes service, k8s, cluster, node group
++ Amazon-Elastic-Kubernetes-Service_EKS-on-Outposts | EKS on Outposts | EKS Outposts | kubernetes | Kubernetes on your own site | k8s, hybrid
++ ^ | Amazon EKS Auto Mode | EKS Auto Mode | kubernetes | EKS that also runs the servers | k8s, hybrid nodes
+Amazon-Elastic-Container-Registry | Amazon ECR | ECR | registry | stores container images | elastic container registry, docker registry, image repository
++ Amazon-Elastic-Container-Registry_Image | ECR container image | ECR image | registry | one stored image | docker image
++ ^ | Amazon ECR Public | ECR Public | registry | public container images | public gallery
+Amazon-ECS-Anywhere | Amazon ECS Anywhere | ECS Anywhere | containers | ECS on your own servers | hybrid, on-premises
+Amazon-EKS-Anywhere | Amazon EKS Anywhere | EKS Anywhere | kubernetes | Kubernetes on your own servers | hybrid, on-premises, k8s
+Amazon-EKS-Distro | Amazon EKS Distro | EKS Distro | kubernetes | the Kubernetes build EKS uses | k8s
+Red-Hat-OpenShift-Service-on-AWS | Red Hat OpenShift Service on AWS | ROSA | kubernetes | managed OpenShift | red hat, k8s
+
+== storage | Storage
+Amazon-Simple-Storage-Service | Amazon S3 | S3 | object-storage | stores files as objects | simple storage service, bucket, object, static website, s3 metadata, storage browser
++ Amazon-Simple-Storage-Service_Bucket | S3 bucket | S3 bucket | object-storage | one bucket | static website hosting
++ Amazon-Simple-Storage-Service_S3-Standard | S3 Standard | S3 Standard | object-storage | for data used often | storage class
++ Amazon-Simple-Storage-Service_S3-Standard-IA | S3 Standard-IA | S3 Std-IA | object-storage | for data used rarely | infrequent access, storage class
++ Amazon-Simple-Storage-Service_S3-One-Zone-IA | S3 One Zone-IA | S3 1Z-IA | object-storage | rarely used data in one zone | infrequent access, storage class
++ Amazon-Simple-Storage-Service_S3-Intelligent-Tiering | S3 Intelligent-Tiering | S3 Int-Tiering | object-storage | moves data to the cheapest tier | storage class
++ Amazon-Simple-Storage-Service_S3-Express-One-Zone | S3 Express One Zone | S3 Express | object-storage | fastest S3, in one zone | storage class, directory bucket
++ Amazon-Simple-Storage-Service_S3-Glacier-Instant-Retrieval | S3 Glacier Instant Retrieval | Glacier IR | object-storage | archive read in milliseconds | storage class, archive
++ Amazon-Simple-Storage-Service_S3-Glacier-Flexible-Retrieval | S3 Glacier Flexible Retrieval | Glacier FR | object-storage | archive read in minutes to hours | storage class, archive
++ Amazon-Simple-Storage-Service_S3-Glacier-Deep-Archive | S3 Glacier Deep Archive | Deep Archive | object-storage | cheapest long-term archive | storage class, archive
++ Amazon-Simple-Storage-Service_S3-Tables | S3 Tables | S3 Tables | object-storage | tables for analytics | iceberg, table bucket
++ Amazon-Simple-Storage-Service_S3-Vectors | S3 Vectors | S3 Vectors | object-storage | stores vectors for AI search | embeddings, vector store, rag
++ Amazon-Simple-Storage-Service_S3-Files | S3 Files | S3 Files | file-storage | S3 data as a file system | file system
++ Amazon-Simple-Storage-Service_General-Access-Points | S3 Access Points | S3 Access Pt | network-gateway | an address with its own rules | access point
++ Amazon-Simple-Storage-Service_S3-Multi-Region-Access-Points | S3 Multi-Region Access Points | S3 MRAP | network-gateway | one address for many Regions | access point
++ Amazon-Simple-Storage-Service_S3-Object-Lambda | S3 Object Lambda | S3 Obj Lambda | function | changes objects as they are read | transform
++ Amazon-Simple-Storage-Service_S3-Replication | S3 Replication | S3 Replication | job | copies objects to another bucket | crr, srr, cross-region replication
++ Amazon-Simple-Storage-Service_S3-Batch-Operations | S3 Batch Operations | S3 Batch Ops | job | one action on many objects | bulk
++ Amazon-Simple-Storage-Service_S3-Storage-Lens | S3 Storage Lens | Storage Lens | monitoring | shows how storage is used | analytics
+Amazon-Simple-Storage-Service-Glacier | Amazon S3 Glacier | Glacier | object-storage | low-cost archive storage | archive, vault, backup
+Amazon-S3-on-Outposts | Amazon S3 on Outposts | S3 Outposts | object-storage | S3 on your own site | hybrid, on-premises
+Amazon-Elastic-Block-Store | Amazon EBS | EBS | block-storage | disks for EC2 instances | elastic block store, volume, disk, io2, snapshots archive
++ Amazon-Elastic-Block-Store_Volume | EBS volume | EBS volume | block-storage | one disk | gp2, io1, st1
++ Amazon-Elastic-Block-Store_Volume-gp3 | EBS gp3 volume | EBS gp3 | block-storage | a general purpose SSD | gp3, ssd
++ Amazon-Elastic-Block-Store_Snapshot | EBS snapshot | EBS snapshot | object-storage | a saved copy of a disk | backup, recycle bin
++ Amazon-Elastic-Block-Store_Amazon-Data-Lifecycle-Manager | Amazon Data Lifecycle Manager | DLM | job | makes and deletes snapshots on a schedule | snapshot policy
+Amazon-EFS | Amazon EFS | EFS | file-storage | shared file system for Linux | elastic file system, nfs
++ Amazon-Elastic-File-System_EFS-Standard | EFS Standard | EFS Standard | file-storage | files kept in several zones | storage class
++ Amazon-Elastic-File-System_EFS-One-Zone | EFS One Zone | EFS One Zone | file-storage | files kept in one zone | storage class
+Amazon-FSx | Amazon FSx | FSx | file-storage | managed file systems | file server
+Amazon-FSx-for-WFS | Amazon FSx for Windows File Server | FSx Windows | file-storage | Windows shared files | smb, wfs
+Amazon-FSx-for-Lustre | Amazon FSx for Lustre | FSx Lustre | file-storage | fast files for HPC and ML | hpc
+Amazon-FSx-for-NetApp-ONTAP | Amazon FSx for NetApp ONTAP | FSx ONTAP | file-storage | NetApp file system | netapp, nfs, smb, iscsi
+Amazon-FSx-for-OpenZFS | Amazon FSx for OpenZFS | FSx OpenZFS | file-storage | OpenZFS file system | zfs, nfs
+Amazon-File-Cache | Amazon File Cache | File Cache | file-storage | fast copy of files kept elsewhere | cache, hpc
+AWS-Backup | AWS Backup | Backup | job | backs up many AWS services | restore, recovery, rpo, rto
++ AWS-Backup_Backup-Vault | AWS Backup vault | Backup vault | object-storage | where backups are kept | vault lock
++ AWS-Backup_Backup-Plan | AWS Backup plan | Backup plan | job | when and what to back up | schedule, retention
+AWS-Storage-Gateway | AWS Storage Gateway | Storage GW | file-storage | connects on-site storage to AWS | hybrid, on-premises
++ AWS-Storage-Gateway_Amazon-S3-File-Gateway | S3 File Gateway | S3 File GW | file-storage | S3 as a file share on site | nfs, smb
++ AWS-Storage-Gateway_Amazon-FSx-File-Gateway | FSx File Gateway | FSx File GW | file-storage | FSx files kept close on site | smb
++ AWS-Storage-Gateway_Volume-Gateway | Volume Gateway | Volume GW | block-storage | cloud-backed disks on site | iscsi
++ AWS-Storage-Gateway_Tape-Gateway | Tape Gateway | Tape GW | object-storage | virtual backup tapes | vtl, tape library
+AWS-Elastic-Disaster-Recovery | AWS Elastic Disaster Recovery | DRS | job | restarts servers in AWS after a disaster | drs, failover, cloudendure
+AWS-Snowball | AWS Snowball | Snowball | object-storage | device to ship data to AWS | snow family, import, export
+AWS-Snowball-Edge | AWS Snowball Edge | Snowball Edge | object-storage | Snowball that also runs apps | snow family, edge
+
+== database | Databases
+Amazon-RDS | Amazon RDS | RDS | relational-db | managed SQL databases | relational database service, rds custom, sql, mysql, postgresql, read replica
++ Amazon-RDS_Multi-AZ | RDS Multi-AZ | RDS Multi-AZ | relational-db | with a standby in another zone | high availability, standby, failover
++ Amazon-RDS_Multi-AZ-DB-Cluster | RDS Multi-AZ DB cluster | RDS cluster | relational-db | with two readable standbys | high availability, read replica
++ Amazon-RDS-Proxy-Instance | Amazon RDS Proxy | RDS Proxy | service | shares database connections | connection pool
++ Amazon-RDS_Blue-Green-Deployments | RDS Blue/Green Deployments | RDS Blue/Green | relational-db | a safe copy to test updates on | upgrade
++ Amazon-Aurora-MySQL-Instance | Amazon RDS for MySQL | RDS MySQL | relational-db | managed MySQL | mysql, sql
++ Amazon-Aurora-PostgreSQL-Instance | Amazon RDS for PostgreSQL | RDS Postgres | relational-db | managed PostgreSQL | sql
++ Amazon-Aurora-MariaDB-Instance | Amazon RDS for MariaDB | RDS MariaDB | relational-db | managed MariaDB | mariadb, sql
++ Amazon-Aurora-Oracle-Instance | Amazon RDS for Oracle | RDS Oracle | relational-db | managed Oracle Database | oracle, sql
++ Amazon-Aurora-SQL-Server-Instance | Amazon RDS for SQL Server | RDS SQL Server | relational-db | managed Microsoft SQL Server | mssql, microsoft sql server
++ ^ | Amazon RDS for Db2 | RDS Db2 | relational-db | managed IBM Db2 | ibm, sql
++ ^ | RDS read replica | RDS replica | relational-db | a copy that only answers reads | read scaling
+Amazon-Aurora | Amazon Aurora | Aurora | relational-db | fast SQL, MySQL and PostgreSQL compatible | sql, cluster, serverless, global database, limitless database, zero-etl
++ Amazon-Aurora-Instance | Aurora instance | Aurora inst. | relational-db | one database server | writer, reader, replica
++ Amazon-Aurora-MySQL-Instance | Amazon Aurora MySQL | Aurora MySQL | relational-db | Aurora that works like MySQL | mysql-compatible, sql
++ Amazon-Aurora-PostgreSQL-Instance | Amazon Aurora PostgreSQL | Aurora PG | relational-db | Aurora that works like PostgreSQL | postgres-compatible, sql
++ ^ | Aurora Serverless | Aurora Svless | relational-db | Aurora that sizes itself | aurora serverless v2, acu
++ ^ | Amazon Aurora DSQL | Aurora DSQL | relational-db | serverless SQL across Regions | distributed sql
++ ^ | Aurora Global Database | Aurora Global | relational-db | one database in several Regions | multi-region
+Amazon-DynamoDB | Amazon DynamoDB | DynamoDB | nosql-db | serverless key-value database | nosql, key value, document, global table
++ Amazon-DynamoDB_Table | DynamoDB table | DynamoDB table | nosql-db | one table | partition key, sort key
++ Amazon-DynamoDB_Global-secondary-index | DynamoDB global secondary index | GSI | nosql-db | another way to look up a table | gsi, lsi, index
++ Amazon-DynamoDB_Stream | DynamoDB Streams | DDB Streams | stream | every change of a table, in order | change data capture, cdc
++ Amazon-DynamoDB_Amazon-DynamoDB-Accelerator | DynamoDB Accelerator (DAX) | DAX | cache | in-memory cache for DynamoDB | dax, cache
+Amazon-ElastiCache | Amazon ElastiCache | ElastiCache | cache | in-memory cache | redis, valkey, memcached, in-memory, session store
++ Amazon-ElastiCache_ElastiCache-for-Valkey | ElastiCache for Valkey | EC Valkey | cache | managed Valkey | valkey, in-memory
++ Amazon-ElastiCache_ElastiCache-for-Redis | ElastiCache for Redis OSS | EC Redis | cache | managed Redis | redis, in-memory
++ Amazon-ElastiCache_ElastiCache-for-Memcached | ElastiCache for Memcached | EC Memcached | cache | managed Memcached | memcached, in-memory
++ Amazon-ElastiCache_Cache-Node | ElastiCache node | Cache node | cache | one cache server | in-memory
++ ^ | ElastiCache Serverless | EC Serverless | cache | a cache that sizes itself | redis, valkey, memcached
+Amazon-MemoryDB | Amazon MemoryDB | MemoryDB | nosql-db | durable in-memory database | redis, valkey, in-memory
+Amazon-DocumentDB | Amazon DocumentDB | DocumentDB | nosql-db | document database, MongoDB compatible | mongodb, mongo, json, nosql
++ Amazon-DocumentDB_Elastic-Clusters | DocumentDB elastic clusters | DocDB elastic | nosql-db | DocumentDB split over shards | mongodb, sharding
+Amazon-Keyspaces | Amazon Keyspaces | Keyspaces | nosql-db | managed Apache Cassandra | cassandra, wide column, nosql
+Amazon-Neptune | Amazon Neptune | Neptune | nosql-db | graph database | graph, gremlin, sparql, opencypher
++ ^ | Neptune Analytics | Neptune Analyt. | nosql-db | fast questions over a whole graph | graph, vector search
+Amazon-Timestream | Amazon Timestream | Timestream | nosql-db | time series database | time series, influxdb, metrics
+Oracle-Database-at-AWS | Oracle Database@AWS | Oracle@AWS | relational-db | Oracle Exadata inside AWS | oracle, exadata, sql
+- | Amazon SimpleDB | SimpleDB | nosql-db | small key-value store, an early service | nosql
+
+== network | Network
+Amazon-Route-53 | Amazon Route 53 | Route 53 | dns | domain names and routing | dns, domain, health check, failover routing
++ Amazon-Route-53-Hosted-Zone | Route 53 hosted zone | Hosted zone | dns | the records of one domain | dns zone, record, alias
++ Amazon-Route-53_Resolver | Route 53 Resolver | R53 Resolver | dns | DNS between a VPC and your network | hybrid dns, inbound endpoint
++ Amazon-Route-53_Resolver-DNS-Firewall | Route 53 Resolver DNS Firewall | DNS Firewall | waf | blocks unwanted domains | dns security
+Amazon-CloudFront | Amazon CloudFront | CloudFront | cdn | delivers content from places near users | cdn, distribution, edge location, origin access control
++ Amazon-CloudFront_Edge-Location | CloudFront edge location | Edge location | cdn | one delivery place | point of presence, pop
++ Amazon-CloudFront_Functions | CloudFront Functions | CF Functions | function | tiny functions at the edge | edge function
+Elastic-Load-Balancing | Elastic Load Balancing | ELB | load-balancer | spreads traffic over targets | load balancer, target group, listener
++ Elastic-Load-Balancing_Application-Load-Balancer | Application Load Balancer | ALB | load-balancer | for HTTP and HTTPS (layer 7) | alb, elbv2, target group, listener rule
++ Elastic-Load-Balancing_Network-Load-Balancer | Network Load Balancer | NLB | load-balancer | for TCP and UDP (layer 4) | nlb, elbv2
++ Elastic-Load-Balancing_Gateway-Load-Balancer | Gateway Load Balancer | GWLB | load-balancer | sends traffic through firewalls (layer 3) | gwlb, appliance
++ Elastic-Load-Balancing_Classic-Load-Balancer | Classic Load Balancer | CLB | load-balancer | the previous generation | clb, elb classic
+Amazon-API-Gateway | Amazon API Gateway | API Gateway | api-gateway | one front door for your APIs | apigw, rest api, http api, usage plan, throttling
++ Amazon-API-Gateway_Endpoint | API Gateway endpoint | API endpoint | api-gateway | the address of one API | url, stage
++ ^ | API Gateway HTTP API | HTTP API | api-gateway | simpler, cheaper HTTP APIs | http api
++ ^ | API Gateway REST API | REST API | api-gateway | full-featured HTTP APIs | rest api, api key
++ ^ | API Gateway WebSocket API | WebSocket API | api-gateway | two-way live connections | websocket, real-time, chat
+!Amazon-Virtual-Private-Cloud | Amazon VPC | a VPC is a zone here, not a block: the palette's zones offer it with AWS's VPC icon
++ Amazon-VPC_NAT-Gateway | NAT gateway | NAT gateway | nat | lets private subnets reach the internet | natgw, nat, outbound, vpc
++ Amazon-VPC_Internet-Gateway | Internet gateway | Internet GW | network-gateway | joins a VPC to the internet | igw, vpc
++ Amazon-VPC_Endpoints | VPC endpoint | VPC endpoint | network-gateway | private way from a VPC to AWS services | vpce, gateway endpoint, interface endpoint, privatelink
++ Amazon-VPC_Peering-Connection | VPC peering connection | VPC peering | network-gateway | joins two VPCs | pcx, peering
++ Amazon-VPC_Router | VPC router and route table | Route table | network-gateway | decides where traffic goes | routes, router, vpc
++ Amazon-VPC_Network-Access-Control-List | Network ACL | Network ACL | waf | allow and deny rules of a subnet | nacl, network access control list, firewall, vpc
++ Amazon-VPC_Elastic-Network-Interface | Elastic network interface | ENI | network-gateway | a virtual network card | eni, security group, vpc
++ Amazon-VPC_VPN-Gateway | Virtual private gateway | VPN gateway | network-gateway | the AWS end of a VPN | vgw, vpn, vpc
++ Amazon-VPC_Customer-Gateway | Customer gateway | Customer GW | network-gateway | your end of a VPN | cgw, vpn, on-premises
++ Amazon-VPC_VPN-Connection | VPN connection | VPN link | network-gateway | an encrypted tunnel | ipsec, vpn, tunnel
++ Amazon-VPC_Flow-Logs | VPC Flow Logs | Flow Logs | logs | records network traffic | network logs, vpc
++ Amazon-VPC_Traffic-Mirroring | VPC Traffic Mirroring | Traffic Mirror | monitoring | copies network traffic for inspection | packet capture, vpc
++ Amazon-VPC_Reachability-Analyzer | VPC Reachability Analyzer | Reachability | monitoring | checks if two points can connect | troubleshooting, vpc
++ Amazon-VPC_Network-Access-Analyzer | Network Access Analyzer | Net Analyzer | monitoring | finds network access that is too open | vpc
++ Amazon-VPC_Carrier-Gateway | Carrier gateway | Carrier GW | network-gateway | joins Wavelength to a 5G network | 5g, telecom, vpc
+AWS-Transit-Gateway | AWS Transit Gateway | Transit GW | network-gateway | hub that joins many VPCs and networks | tgw, hub and spoke
++ AWS-Transit-Gateway_Attachment | Transit Gateway attachment | TGW attach. | network-gateway | one network joined to the hub | tgw
+AWS-PrivateLink | AWS PrivateLink | PrivateLink | network-gateway | private access to services | vpc endpoint, interface endpoint, endpoint service
+AWS-Site-to-Site-VPN | AWS Site-to-Site VPN | S2S VPN | network-gateway | joins your office network to AWS | ipsec, tunnel, hybrid
+AWS-Client-VPN | AWS Client VPN | Client VPN | network-gateway | lets people connect from their computers | openvpn, remote access
+AWS-Direct-Connect | AWS Direct Connect | Direct Connect | network-gateway | private line from your site to AWS | dx, dedicated connection, hybrid
++ AWS-Direct-Connect_Gateway | Direct Connect gateway | DX gateway | network-gateway | one line for many VPCs | dxgw
+AWS-Global-Accelerator | AWS Global Accelerator | Global Accel. | load-balancer | fast entry to AWS from anywhere | anycast, static ip
+Amazon-VPC-Lattice | Amazon VPC Lattice | VPC Lattice | network-gateway | connects services across VPCs | service network, service to service
+AWS-Cloud-WAN | AWS Cloud WAN | Cloud WAN | network-gateway | one network over the whole world | wan, core network
+AWS-Cloud-Map | AWS Cloud Map | Cloud Map | dns | finds services by name | service discovery, namespace
+AWS-App-Mesh | AWS App Mesh | App Mesh | network-gateway | controls traffic between services | service mesh, envoy
+AWS-Verified-Access | AWS Verified Access | Verified Access | network-gateway | reach company apps without a VPN | zero trust
+AWS-Interconnect | AWS Interconnect | Interconnect | network-gateway | private links to other clouds | multicloud
+AWS-RTB-Fabric | AWS RTB Fabric | RTB Fabric | network-gateway | private network for ad bidding | real-time bidding, advertising
+Amazon-Application-Recovery-Controller | Amazon Application Recovery Controller | ARC | dns | moves traffic away from a failed zone | arc, zonal shift, failover, route 53 arc
+
+== integration | Application integration
+Amazon-Simple-Queue-Service | Amazon SQS | SQS | queue | message queues | simple queue service, message, decouple
++ Amazon-Simple-Queue-Service_Queue | SQS queue | SQS queue | queue | one queue | standard queue
++ ^ | SQS FIFO queue | SQS FIFO | queue | keeps the order, no duplicates | fifo, first in first out
++ ^ | SQS dead-letter queue | SQS DLQ | queue | keeps messages that failed | dlq, dead letter
+Amazon-Simple-Notification-Service | Amazon SNS | SNS | pubsub | sends a message to many receivers | simple notification service, topic, fan-out, push notification
++ Amazon-Simple-Notification-Service_Topic | SNS topic | SNS topic | pubsub | one topic | publish, subscribe
+Amazon-EventBridge | Amazon EventBridge | EventBridge | pubsub | routes events between apps | event bus, cloudwatch events, rule, event-driven
++ Amazon-EventBridge_Custom-Event-Bus | EventBridge event bus | Event bus | pubsub | where events arrive | custom event bus
++ Amazon-EventBridge_Rule | EventBridge rule | EB rule | service | which events go where | event pattern
++ Amazon-EventBridge_Pipes | EventBridge Pipes | EB Pipes | service | joins one source to one target | integration
++ Amazon-EventBridge_Scheduler | EventBridge Scheduler | EB Scheduler | job | runs tasks at set times | cron, schedule
++ Amazon-EventBridge_Schema-Registry | EventBridge schema registry | EB schemas | registry | the shape of each event | schema
+AWS-Step-Functions | AWS Step Functions | Step Functions | service | runs steps in order as a workflow | state machine, workflow, orchestration, sfn
+AWS-Express-Workflows | AWS Step Functions Express Workflows | Express WF | service | short, high-volume workflows | state machine
+Amazon-MQ | Amazon MQ | Amazon MQ | queue | managed ActiveMQ and RabbitMQ | activemq, rabbitmq, message broker, amqp, jms
++ Amazon-MQ_Broker | Amazon MQ broker | MQ broker | queue | one message broker | activemq, rabbitmq
+AWS-AppSync | AWS AppSync | AppSync | api-gateway | GraphQL and live APIs | graphql, real-time, pub/sub api
+Amazon-AppFlow | Amazon AppFlow | AppFlow | job | moves data between SaaS apps and AWS | salesforce, integration
+Amazon-Managed-Workflows-for-Apache-Airflow | Amazon Managed Workflows for Apache Airflow | MWAA | job | managed Apache Airflow | mwaa, airflow, dag, orchestration
+AWS-B2B-Data-Interchange | AWS B2B Data Interchange | B2B Data | job | converts business documents | edi, x12
+- | Amazon Simple Workflow Service (SWF) | SWF | service | coordinates tasks, an early service | swf, workflow
+
+== analytics | Analytics
+Amazon-Athena | Amazon Athena | Athena | warehouse | SQL queries on files in S3 | presto, trino, query, serverless sql
+Amazon-Redshift | Amazon Redshift | Redshift | warehouse | data warehouse | olap, sql, spectrum
++ Amazon-Redshift_RA3 | Redshift RA3 node | Redshift RA3 | warehouse | a warehouse server | cluster node
++ ^ | Redshift Serverless | Redshift Svless | warehouse | a warehouse that sizes itself | olap, sql
+Amazon-EMR | Amazon EMR | EMR | job | big data with Spark and Hadoop | elastic mapreduce, spark, hadoop, hive, big data
++ Amazon-EMR_Cluster | EMR cluster | EMR cluster | job | the servers of an EMR job | spark, hadoop
++ ^ | EMR Serverless | EMR Serverless | job | Spark jobs without a cluster | spark, big data
+Amazon-Kinesis | Amazon Kinesis | Kinesis family | stream | live data streams | streaming, real-time
+Amazon-Kinesis-Data-Streams | Amazon Kinesis Data Streams | Kinesis | stream | collects live data | kds, streaming, shard, real-time
+Amazon-Data-Firehose | Amazon Data Firehose | Firehose | stream | loads live data into storage | kinesis data firehose, delivery stream
+Amazon-Managed-Service-for-Apache-Flink | Amazon Managed Service for Apache Flink | Managed Flink | job | processes live data | kinesis data analytics, stream processing
+Amazon-Managed-Streaming-for-Apache-Kafka | Amazon MSK | MSK | stream | managed Apache Kafka | kafka, managed streaming for apache kafka, broker
++ Amazon-MSK_Amazon-MSK-Connect | Amazon MSK Connect | MSK Connect | job | moves data in and out of Kafka | kafka connect
++ ^ | Amazon MSK Serverless | MSK Serverless | stream | Kafka that sizes itself | kafka
+AWS-Glue | AWS Glue | Glue | job | prepares and moves data (ETL) | etl, spark, extract transform load
++ AWS-Glue_Crawler | Glue crawler | Glue crawler | job | finds the shape of your data | schema
++ AWS-Glue_Data-Catalog | Glue Data Catalog | Data Catalog | service | list of your tables | metadata, hive metastore
++ AWS-Glue_Data-Quality | Glue Data Quality | Data Quality | job | checks data against rules | validation
+AWS-Glue-DataBrew | AWS Glue DataBrew | DataBrew | job | cleans data without code | data preparation
+AWS-Lake-Formation | AWS Lake Formation | Lake Formation | service | builds and protects a data lake | data lake, permissions
++ AWS-Lake-Formation_Data-Lake | Data lake | Data lake | object-storage | all your data in one store | lakehouse
+Amazon-OpenSearch-Service | Amazon OpenSearch Service | OpenSearch | search | search and log analytics | elasticsearch, kibana, elk, full text search, vector search
++ Amazon-OpenSearch-Service_OpenSearch-Dashboards | OpenSearch Dashboards | OS Dashboards | monitoring | charts of your logs | kibana
++ Amazon-OpenSearch-Service_OpenSearch-Ingestion | OpenSearch Ingestion | OS Ingestion | job | loads data into OpenSearch | data prepper, logstash
++ ^ | OpenSearch Serverless | OS Serverless | search | OpenSearch that sizes itself | vector search
+Amazon-CloudSearch | Amazon CloudSearch | CloudSearch | search | simple managed search | full text search
+Amazon-DataZone | Amazon DataZone | DataZone | service | find and share company data | data catalog, governance
+- | AWS Context | Context | service | explains company data to AI agents | context graph, business glossary, ai agent
+Amazon-SageMaker | Amazon SageMaker | SageMaker | service | one place for data, analytics and AI | unified studio, lakehouse, machine learning
+AWS-Clean-Rooms | AWS Clean Rooms | Clean Rooms | service | analyse data together without sharing it | privacy, clean rooms ml
+AWS-Data-Exchange | AWS Data Exchange | Data Exchange | service | find and use third-party data | datasets
+AWS-Entity-Resolution | AWS Entity Resolution | Entity Res. | job | matches records about one person | deduplicate
+Amazon-FinSpace | Amazon FinSpace | FinSpace | warehouse | analytics for finance | kdb
+- | AWS Data Pipeline | Data Pipeline | job | moves data on a schedule, an early service | etl
+
+== ai | AI and machine learning
+Amazon-Bedrock | Amazon Bedrock | Bedrock | service | foundation models through an API | ai, generative ai, genai, llm, claude, knowledge base, guardrails, rag, agents, partyrock, bedrock agents
++ ^ | Bedrock Knowledge Bases | Bedrock KB | service | answers from your own documents | rag, retrieval, vector
++ ^ | Bedrock Guardrails | Bedrock Guard. | service | blocks unsafe questions and answers | safety, filter
+Amazon-Bedrock-AgentCore | Amazon Bedrock AgentCore | AgentCore | service | runs AI agents | agent, memory, generative ai
+Amazon-Nova | Amazon Nova | Nova | service | Amazon's own AI models | foundation model, llm, generative ai
+Amazon-SageMaker-AI | Amazon SageMaker AI | SageMaker AI | service | trains and runs ML models | machine learning, notebook, training, endpoint
++ Amazon-SageMaker-AI_Notebook | SageMaker notebook | SM notebook | service | Jupyter in the cloud | jupyter
++ Amazon-SageMaker-AI_Train | SageMaker training job | SM training | job | trains one model | gpu
++ Amazon-SageMaker-AI_Model | SageMaker model endpoint | SM model | service | answers with a trained model | inference
++ Amazon-SageMaker-AI_Canvas | SageMaker Canvas | SM Canvas | service | machine learning without code | no-code
++ ^ | SageMaker HyperPod | SM HyperPod | job | clusters that train large models | gpu, foundation model
++ ^ | SageMaker Studio | SM Studio | service | one screen for ML work | ide, notebook
+Amazon-SageMaker-Ground-Truth | Amazon SageMaker Ground Truth | Ground Truth | service | labels training data | data labeling
+Amazon-SageMaker-Studio-Lab | Amazon SageMaker Studio Lab | Studio Lab | service | free notebooks to learn ML | jupyter
+Amazon-Q | Amazon Q | Amazon Q | service | AI assistant for work and code | generative ai, chatbot, assistant
++ ^ | Amazon Q Business | Q Business | service | answers from company data | chatbot, rag
++ ^ | Amazon Q Developer | Q Developer | service | AI help for coding | codewhisperer, coding assistant
+Amazon-CodeWhisperer | Amazon CodeWhisperer | CodeWhisperer | service | code suggestions, now in Q Developer | coding assistant
+Amazon-Rekognition | Amazon Rekognition | Rekognition | service | finds things in pictures and video | computer vision, face detection, image analysis
++ Amazon-Rekognition_Image | Rekognition Image | Rekog. Image | service | analyses pictures | computer vision
++ Amazon-Rekognition_Video | Rekognition Video | Rekog. Video | service | analyses video | computer vision
+Amazon-Textract | Amazon Textract | Textract | service | reads text from scanned documents | ocr, forms
+Amazon-Comprehend | Amazon Comprehend | Comprehend | service | finds meaning in text | nlp, sentiment, entities
+Amazon-Comprehend-Medical | Amazon Comprehend Medical | Comprehend Med | service | finds medical facts in text | nlp, health
+Amazon-Lex | Amazon Lex | Lex | service | builds chatbots | chatbot, voice bot, conversation
+Amazon-Polly | Amazon Polly | Polly | service | turns text into speech | tts, text to speech, voice
+Amazon-Transcribe | Amazon Transcribe | Transcribe | service | turns speech into text | stt, speech to text, subtitles
+Amazon-Translate | Amazon Translate | Translate | service | translates text | translation, language
+Amazon-Kendra | Amazon Kendra | Kendra | search | searches company documents | enterprise search, rag
+Amazon-Personalize | Amazon Personalize | Personalize | service | makes recommendations | recommendation engine
+Amazon-Forecast | Amazon Forecast | Forecast | service | predicts future numbers | time series, prediction
+Amazon-Fraud-Detector | Amazon Fraud Detector | Fraud Detector | service | spots online fraud | fraud
+Amazon-Augmented-AI-A2I | Amazon Augmented AI | A2I | service | people check AI answers | a2i, human review
+Amazon-CodeGuru | Amazon CodeGuru | CodeGuru | service | reviews code and finds slow parts | profiler, reviewer, code security, codeguru reviewer, codeguru security
+Amazon-DevOps-Guru | Amazon DevOps Guru | DevOps Guru | monitoring | spots problems in running apps | anomaly, insights
+Amazon-Lookout-for-Equipment | Amazon Lookout for Equipment | Lookout Equip. | service | spots failing machines | anomaly, predictive maintenance
+Amazon-Lookout-for-Vision | Amazon Lookout for Vision | Lookout Vision | service | spots faults in products | anomaly, inspection
+Amazon-Monitron | Amazon Monitron | Monitron | service | sensors that watch machines | predictive maintenance, sensor
+AWS-HealthLake | AWS HealthLake | HealthLake | nosql-db | stores health records | fhir, health
+AWS-HealthImaging | AWS HealthImaging | HealthImaging | object-storage | stores medical pictures | dicom, health
+AWS-HealthOmics | AWS HealthOmics | HealthOmics | job | processes DNA data | genomics, bioinformatics
+AWS-HealthScribe | AWS HealthScribe | HealthScribe | service | writes notes of doctor visits | health, transcription
+AWS-Panorama | AWS Panorama | Panorama | service | computer vision on site | edge, camera
+AWS-DeepRacer | AWS DeepRacer | DeepRacer | device | small race car to learn AI | reinforcement learning
+AWS-App-Studio | AWS App Studio | App Studio | service | builds business apps from a description | generative ai, low-code
+AWS-Neuron | AWS Neuron | Neuron | service | runs models on AWS AI chips | inferentia, trainium
+AWS-Elemental-Inference | AWS Elemental Inference | Elem. Inference | service | AI for live video | media, video
+AWS-Deep-Learning-AMIs | AWS Deep Learning AMIs | DL AMIs | vm | machine images ready for ML | gpu, machine image, dlami
+AWS-Deep-Learning-Containers | AWS Deep Learning Containers | DL Containers | containers | container images ready for ML | docker, gpu
+Amazon-Elastic-Inference | Amazon Elastic Inference | Elastic Inf. | service | adds GPU power to an instance | gpu
+Apache-MXNet-on-AWS | Apache MXNet on AWS | MXNet | service | deep learning framework | framework
+PyTorch-on-AWS | PyTorch on AWS | PyTorch | service | deep learning framework | framework, torch
+TensorFlow-on-AWS | TensorFlow on AWS | TensorFlow | service | deep learning framework | framework, keras
+
+== security | Security
+AWS-Identity-and-Access-Management | AWS IAM | IAM | identity | who can do what in AWS | identity and access management, user, group, permission, sign-in
++ AWS-Identity-Access-Management_Role | IAM role | IAM role | identity | permissions a service can take on | instance profile, assume role
++ AWS-Identity-Access-Management_Permissions | IAM policy | IAM policy | identity | a list of allowed actions | permissions, least privilege
++ AWS-Identity-Access-Management_AWS-STS | AWS STS | STS | identity | gives temporary credentials | security token service, assume role
++ AWS-Identity-Access-Management_MFA-Token | MFA token | MFA | identity | a second proof at sign-in | multi-factor authentication, 2fa
++ AWS-Identity-Access-Management_IAM-Access-Analyzer | IAM Access Analyzer | Access Analyzer | monitoring | finds access that is too open | least privilege
++ AWS-Identity-Access-Management_IAM-Roles-Anywhere | IAM Roles Anywhere | Roles Anywhere | identity | IAM roles for servers outside AWS | hybrid
+Amazon-Cognito | Amazon Cognito | Cognito | identity | sign-up and sign-in for app users | user pool, identity pool, oauth, openid connect, login, authentication, jwt, social login
++ ^ | Cognito user pool | User pool | identity | the accounts of your app's users | login, sign-in, directory
++ ^ | Cognito identity pool | Identity pool | identity | gives app users access to AWS | federated identities
+AWS-IAM-Identity-Center | AWS IAM Identity Center | IAM IdC | identity | one sign-in for many AWS accounts | sso, single sign-on, aws sso
+AWS-Directory-Service | AWS Directory Service | Directory Svc | identity | managed Microsoft Active Directory | active directory, ldap
++ AWS-Directory-Service_AWS-Managed-Microsoft-AD | AWS Managed Microsoft AD | Managed AD | identity | Active Directory run by AWS | active directory, ldap
++ AWS-Directory-Service_AD-Connector | AD Connector | AD Connector | identity | uses the directory you already have | active directory
++ AWS-Directory-Service_Simple-AD | Simple AD | Simple AD | identity | small basic directory | active directory, samba
+Amazon-Verified-Permissions | Amazon Verified Permissions | Verified Perms | identity | what each user may do in your app | cedar, authorization
+Amazon-Cloud-Directory | Amazon Cloud Directory | Cloud Directory | nosql-db | stores data in trees | hierarchy
+AWS-Resource-Access-Manager | AWS Resource Access Manager | RAM | identity | shares resources between accounts | ram, share
+AWS-Secrets-Manager | AWS Secrets Manager | Secrets Mgr | secrets | keeps and changes passwords | secret, password, rotation, api key
+AWS-Key-Management-Service | AWS Key Management Service | KMS | secrets | keys that encrypt your data | kms, encryption, cmk, customer managed key
+AWS-CloudHSM | AWS CloudHSM | CloudHSM | secrets | your own hardware for keys | hsm, encryption, hardware security module
+AWS-Certificate-Manager | AWS Certificate Manager | ACM | secrets | certificates for HTTPS | acm, ssl, tls, https, certificate
+AWS-Private-Certificate-Authority | AWS Private Certificate Authority | Private CA | secrets | certificates for inside your company | pca, ssl, tls, pki
+AWS-Signer | AWS Signer | Signer | secrets | signs code so it can be trusted | code signing
+AWS-Payment-Cryptography | AWS Payment Cryptography | Payment Crypto | secrets | encryption for card payments | hsm, pin
+AWS-WAF | AWS WAF | WAF | waf | filters bad web requests | web application firewall, web acl, sql injection, xss, rate limit, waf classic
++ AWS-WAF_Rule | WAF rule | WAF rule | waf | one filter | web acl, managed rule
++ AWS-WAF_Bot-Control | WAF Bot Control | Bot Control | waf | stops unwanted bots | bot
+AWS-Shield | AWS Shield | Shield | waf | protects against DDoS attacks | ddos, dos
++ AWS-Shield_AWS-Shield-Advanced | AWS Shield Advanced | Shield Adv. | waf | more DDoS protection and support | ddos
+AWS-Network-Firewall | AWS Network Firewall | Network FW | waf | firewall for a whole VPC | ids, ips, stateful, suricata
+AWS-Firewall-Manager | AWS Firewall Manager | Firewall Mgr | waf | one set of firewall rules for all accounts | security policy, network security manager
+Amazon-GuardDuty | Amazon GuardDuty | GuardDuty | monitoring | watches for attacks | threat detection, ids, malware
+Amazon-Inspector | Amazon Inspector | Inspector | monitoring | finds known security holes | vulnerability, cve, scan
+Amazon-Macie | Amazon Macie | Macie | monitoring | finds private data in S3 | pii, sensitive data
+Amazon-Detective | Amazon Detective | Detective | monitoring | helps investigate a security problem | investigation
+AWS-Security-Hub | AWS Security Hub | Security Hub | monitoring | all security findings in one place | cspm, compliance, posture
+Amazon-Security-Lake | Amazon Security Lake | Security Lake | logs | collects security logs | ocsf, siem
+AWS-Security-Incident-Response | AWS Security Incident Response | Incident Resp. | service | help when something is attacked | incident
+AWS-Security-Agent | AWS Continuum | Continuum | service | AI that tests and protects apps | aws security agent, security agent, penetration test, threat model, generative ai
+AWS-Audit-Manager | AWS Audit Manager | Audit Manager | monitoring | collects proof for audits | compliance, evidence
+AWS-Artifact | AWS Artifact | Artifact | service | AWS compliance documents | compliance, soc, iso, pci
+
+== manage | Management and governance
+Amazon-CloudWatch | Amazon CloudWatch | CloudWatch | monitoring | numbers, charts and alarms | metrics, dashboard, application signals, container insights, application insights, internet monitor, network monitor, investigations
++ Amazon-CloudWatch_Alarm | CloudWatch alarm | CW alarm | monitoring | warns when a number is too high | alert, threshold
++ Amazon-CloudWatch_Logs | Amazon CloudWatch Logs | CW Logs | logs | keeps logs from your apps | log group, logs insights
++ Amazon-CloudWatch_Synthetics | CloudWatch Synthetics | CW Synthetics | monitoring | tests your site like a user would | canary, uptime
++ Amazon-CloudWatch_RUM | CloudWatch RUM | CW RUM | monitoring | how fast pages are for real users | real user monitoring
+AWS-CloudTrail | AWS CloudTrail | CloudTrail | logs | records who did what in the account | audit log, api history
++ AWS-CloudTrail_CloudTrail-Lake | CloudTrail Lake | CloudTrail Lake | logs | search the audit history with SQL | audit
+AWS-Config | AWS Config | Config | monitoring | records how resources are set up | compliance rule, configuration history
+AWS-CloudFormation | AWS CloudFormation | CloudFormation | service | creates resources from a file | infrastructure as code, iac, cfn, yaml, template
++ AWS-CloudFormation_Stack | CloudFormation stack | CFN stack | service | resources made together | iac, cfn
++ AWS-CloudFormation_Template | CloudFormation template | CFN template | service | the file that describes them | iac, cfn, yaml
+AWS-Systems-Manager | AWS Systems Manager | Systems Mgr | service | manages servers and settings | ssm, quick setup, fleet manager
++ AWS-Systems-Manager_Parameter-Store | Parameter Store | Param. Store | secrets | settings and secrets for apps | ssm, configuration, parameter
++ AWS-Systems-Manager_Session-Manager | Session Manager | Session Mgr | service | opens a shell without SSH | ssm, bastion, ec2 instance connect
++ AWS-Systems-Manager_Patch-Manager | Patch Manager | Patch Mgr | job | installs updates on servers | ssm, updates
++ AWS-Systems-Manager_Run-Command | Run Command | Run Command | job | runs a command on many servers | ssm
++ AWS-Systems-Manager_Automation | Systems Manager Automation | SSM Automation | job | runs maintenance steps | ssm, runbook
++ AWS-Systems-Manager_Incident-Manager | Incident Manager | Incident Mgr | monitoring | calls people when things break | ssm, on-call
+AWS-Organizations | AWS Organizations | Organizations | service | manages many AWS accounts | multi-account, scp, service control policy, organizational unit
++ AWS-Organizations_Account | AWS account | AWS account | service | one account | landing zone
+AWS-Control-Tower | AWS Control Tower | Control Tower | service | sets up many accounts safely | landing zone, multi-account, control catalog, guardrails
+AWS-Service-Catalog | AWS Service Catalog | Service Catalog | service | approved products teams can start | portfolio
+AWS-Trusted-Advisor | AWS Trusted Advisor | Trusted Advisor | monitoring | checks cost, security and limits | best practice, service quotas
+AWS-Well-Architected-Tool | AWS Well-Architected Tool | Well-Arch. | service | reviews your design | well architected framework, pillar
+AWS-Health-Dashboard | AWS Health Dashboard | Health | monitoring | problems at AWS that affect you | status, personal health dashboard
+AWS-Resilience-Hub | AWS Resilience Hub | Resilience Hub | monitoring | checks if an app survives failures | rto, rpo
+AWS-Resource-Explorer | AWS Resource Explorer | Res. Explorer | service | finds your resources | resource groups, tags, tagging
+AWS-License-Manager | AWS License Manager | License Mgr | service | counts software licences | license
+AWS-Auto-Scaling | AWS Auto Scaling | AWS Scaling | service | scaling plans for many services | scaling plan
+AWS-Application-Auto-Scaling | Application Auto Scaling | App Scaling | service | scales ECS, DynamoDB and others | target tracking
+AWS-AppConfig | AWS AppConfig | AppConfig | service | changes app settings safely | feature flag, configuration
+AWS-Proton | AWS Proton | Proton | service | ready templates for teams | platform engineering
+AWS-Launch-Wizard | AWS Launch Wizard | Launch Wizard | service | sets up large apps step by step | sap
+AWS-Management-Console | AWS Management Console | Console | service | the AWS website | web console
+AWS-Console-Mobile-Application | AWS Console Mobile Application | Console app | mobile | the AWS app for phones | mobile console
+AWS-User-Notifications | AWS User Notifications | User Notif. | service | AWS alerts in one place | notification
+AWS-Chatbot | Amazon Q Developer in chat applications | Chatbot | service | AWS alerts in Slack and Teams | aws chatbot, slack, teams
+Amazon-Managed-Grafana | Amazon Managed Grafana | Managed Grafana | monitoring | managed Grafana dashboards | grafana, dashboard, amg
+Amazon-Managed-Service-for-Prometheus | Amazon Managed Service for Prometheus | Managed Prom. | monitoring | managed Prometheus | prometheus, metrics, amp
+AWS-Distro-for-OpenTelemetry | AWS Distro for OpenTelemetry | ADOT | monitoring | collects traces and metrics | opentelemetry, otel, tracing
+AWS-DevOps-Agent | AWS Ops Agent | Ops Agent | service | AI that looks into incidents | aws devops agent, devops agent, incident, generative ai
+AWS-Partner-Central | AWS Partner Central | Partner Central | service | site for AWS partners | partner
+AWS-Service-Management-Connector | AWS Service Management Connector | Svc Mgmt Conn. | service | AWS inside ServiceNow and Jira | servicenow, jira
+AWS-Backint-Agent | AWS Backint Agent | Backint Agent | job | backs up SAP HANA | sap, backup
+AWS-Sustainability | AWS Sustainability | Sustainability | monitoring | shows your carbon footprint | carbon, climate
+AWS-Telco-Network-Builder | AWS Telco Network Builder | TNB | service | runs 5G networks on AWS | telecom, 5g, tnb
+
+== cost | Cloud financial management
+AWS-Cost-Explorer | AWS Cost Explorer | Cost Explorer | monitoring | charts of what you spend | billing, cost management, billing and cost management
+AWS-Budgets | AWS Budgets | Budgets | monitoring | warns when you spend too much | billing, cost alert
+AWS-Cost-and-Usage-Report | AWS Cost and Usage Report | CUR | logs | every line of your bill | billing, data exports
+AWS-Billing-Conductor | AWS Billing Conductor | Billing Cond. | service | makes bills for your own customers | billing
+Savings-Plans | Savings Plans | Savings Plans | service | lower prices for a commitment | discount, billing
+Reserved-Instance-Reporting | Reserved Instance reporting | RI reporting | monitoring | how reservations are used | ri, reserved instances, billing
+AWS-FinOps-Agent | AWS Ops Agent for FinOps | FinOps Agent | service | AI that explains costs and finds savings | aws finops agent, cost, generative ai
+
+== dev | Developer tools
+AWS-CodePipeline | AWS CodePipeline | CodePipeline | job | builds, tests and releases your code | ci/cd, cicd, pipeline, continuous delivery, codeconnections, codestar, github
+AWS-CodeBuild | AWS CodeBuild | CodeBuild | job | builds and tests code | ci/cd, cicd, build, continuous integration
+AWS-CodeDeploy | AWS CodeDeploy | CodeDeploy | job | puts new versions on servers | ci/cd, cicd, deployment, blue/green
+AWS-CodeCommit | AWS CodeCommit | CodeCommit | service | private Git repositories | git, source control
+AWS-CodeArtifact | AWS CodeArtifact | CodeArtifact | registry | keeps code packages | npm, pip, maven, package registry
+Amazon-CodeCatalyst | Amazon CodeCatalyst | CodeCatalyst | service | one place to plan and build software | ci/cd, project
+- | Kiro | Kiro | service | AI code editor from AWS | ide, coding assistant, generative ai
+AWS-Cloud-Development-Kit | AWS Cloud Development Kit | CDK | service | describes infrastructure in code | iac, cdk, typescript, python
+AWS-Infrastructure-Composer | AWS Infrastructure Composer | Infra Composer | service | draws serverless apps | application composer, iac, sam
+AWS-Command-Line-Interface | AWS Command Line Interface | AWS CLI | service | AWS commands in a terminal | cli, terminal
+AWS-CloudShell | AWS CloudShell | CloudShell | service | a terminal in the browser | shell, cli
+AWS-Cloud9 | AWS Cloud9 | Cloud9 | service | a code editor in the browser | ide
+AWS-Tools-and-SDKs | AWS Tools and SDKs | AWS SDKs | service | AWS from your programming language | sdk, boto3, library, serverless application model, mcp server, sam
+AWS-Cloud-Control-API | AWS Cloud Control API | Cloud Control | service | one API for all resources | iac
+AWS-X-Ray | AWS X-Ray | X-Ray | monitoring | follows a request through services | tracing, distributed trace, debug
+AWS-Fault-Injection-Service | AWS Fault Injection Service | FIS | service | breaks things on purpose to test | chaos engineering, fis
+Amazon-Corretto | Amazon Corretto | Corretto | service | free Java from Amazon | java, openjdk, jdk
+
+== web | Front-end web and mobile
+AWS-Amplify | AWS Amplify | Amplify | web-app | builds and hosts web and mobile apps | hosting, react, next.js, frontend, static site
+AWS-Device-Farm | AWS Device Farm | Device Farm | service | tests apps on real phones | mobile testing, browser testing
+Amazon-Location-Service | Amazon Location Service | Location | service | maps, places and routes | map, geolocation, tracking
++ Amazon-Location-Service_Geofence | Location geofence | Geofence | service | knows when something enters an area | geofence
+
+== business | Business and end users
+Amazon-Simple-Email-Service | Amazon SES | SES | service | sends email | simple email service, email, smtp, mail
+Amazon-Pinpoint | Amazon Pinpoint | Pinpoint | service | messages to customers | marketing, campaign, push notification, sms
+Amazon-Pinpoint-APIs | Amazon Pinpoint APIs | Pinpoint APIs | service | sends messages from code | sms, voice
+AWS-End-User-Messaging | AWS End User Messaging | User Messaging | service | SMS, push and WhatsApp messages | sms, whatsapp, push notification, otp
+Amazon-Connect | Amazon Connect Customer | Connect | service | cloud contact centre | amazon connect, contact center, contact lens, call center, phone, support, connect health, connect decisions, connect talent
+Amazon-Chime | Amazon Chime | Chime | service | online meetings | video call, meeting
+Amazon-Chime-SDK | Amazon Chime SDK | Chime SDK | service | adds calls and chat to your app | video call, webrtc
+Amazon-WorkSpaces | Amazon WorkSpaces | WorkSpaces | vm | desktops in the cloud | vdi, virtual desktop, daas, workspaces instances, workspaces core, thin client
++ ^ | Amazon WorkSpaces Applications | WS Apps | service | streams desktop apps to a browser | appstream 2.0, app streaming
++ ^ | Amazon WorkSpaces Secure Browser | WS Browser | service | a safe browser for company sites | workspaces web
+Amazon-WorkMail | Amazon WorkMail | WorkMail | service | company email and calendar | email, calendar, mail
+Amazon-WorkDocs | Amazon WorkDocs | WorkDocs | file-storage | shared company documents | documents, file sharing
+Amazon-WorkDocs-SDK | Amazon WorkDocs SDK | WorkDocs SDK | service | WorkDocs from your code | documents
+Amazon-Quick | AWS Quick | Quick | service | charts and AI answers from your data | quicksight, quick sight, quick suite, bi, business intelligence, dashboard, amazon quick
+AWS-AppFabric | AWS AppFabric | AppFabric | service | joins the logs of SaaS apps | saas, audit
+AWS-Supply-Chain | AWS Supply Chain | Supply Chain | service | follows stock and suppliers | inventory, logistics
+AWS-Wickr | AWS Wickr | Wickr | service | encrypted chat and calls | messaging, chat
+
+== iot | Internet of Things
+AWS-IoT-Core | AWS IoT Core | IoT Core | pubsub | connects devices to AWS (MQTT) | mqtt, iot, broker, device shadow, internet of things, iot wireless, lorawan
++ AWS-IoT_Topic | IoT topic | IoT topic | pubsub | one MQTT topic | mqtt
++ AWS-IoT-Rule | IoT rule | IoT rule | service | sends device messages to services | rules engine
++ AWS-IoT_Shadow | IoT device shadow | Device shadow | nosql-db | the last known state of a device | desired state, reported state
++ AWS-IoT_Thing_Generic | IoT thing | IoT thing | device | any connected device | device
++ AWS-IoT_Sensor | IoT sensor | IoT sensor | device | measures something | sensor
++ AWS-IoT_Actuator | IoT actuator | IoT actuator | device | moves or switches something | motor, relay
++ AWS-IoT_Thing_Camera | IoT camera | IoT camera | device | a connected camera | camera, cctv
++ AWS-IoT_Thing_Temperature-Sensor | IoT temperature sensor | Temp sensor | device | measures heat | sensor, temperature
++ AWS-IoT_Thing_Humidity-Sensor | IoT humidity sensor | Humidity | device | measures moisture in the air | sensor, humidity
++ AWS-IoT_Thing_Thermostat | IoT thermostat | Thermostat | device | controls heating and cooling | temperature, smart home
++ AWS-IoT_Thing_Lightbulb | IoT light bulb | Light bulb | device | a connected lamp | lamp, smart home
++ AWS-IoT_Thing_Door-Lock | IoT door lock | Door lock | device | a connected lock | smart home, access
++ AWS-IoT_Thing_Car | IoT car | Car | device | a connected car | vehicle
++ AWS-IoT_Thing_PLC | IoT PLC | PLC | device | controller of a factory machine | factory, programmable logic controller
++ AWS-IoT_Echo | Amazon Echo | Echo | device | smart speaker with Alexa | alexa, voice assistant
++ AWS-IoT_Alexa_Skill | Alexa skill | Alexa skill | service | a voice app for Alexa | alexa, voice assistant
+AWS-IoT-Greengrass | AWS IoT Greengrass | Greengrass | service | runs AWS code on your devices | edge, gateway
+AWS-IoT-Device-Management | AWS IoT Device Management | IoT Dev. Mgmt | service | registers and updates devices | fleet, ota
+AWS-IoT-Device-Defender | AWS IoT Device Defender | IoT Defender | monitoring | watches devices for attacks | device security
+AWS-IoT-Events | AWS IoT Events | IoT Events | service | reacts when sensors change | detector
+AWS-IoT-SiteWise | AWS IoT SiteWise | IoT SiteWise | service | collects factory data | industrial, factory
+AWS-IoT-TwinMaker | AWS IoT TwinMaker | IoT TwinMaker | service | digital copy of a building or factory | digital twin, 3d
+AWS-IoT-FleetWise | AWS IoT FleetWise | IoT FleetWise | service | collects data from vehicles | vehicle, car
+AWS-IoT-ExpressLink | AWS IoT ExpressLink | ExpressLink | device | ready-made module to connect a device | hardware module
+FreeRTOS | FreeRTOS | FreeRTOS | device | operating system for small devices | microcontroller, rtos, esp32
+
+== media | Media services
+AWS-Elemental-MediaConvert | AWS Elemental MediaConvert | MediaConvert | job | converts video files | transcode, video, elastic transcoder, hls
+AWS-Elemental-MediaLive | AWS Elemental MediaLive | MediaLive | service | prepares live video | live streaming, encoder, video
+AWS-Elemental-MediaPackage | AWS Elemental MediaPackage | MediaPackage | service | packs video for every player | hls, dash, drm, video
+AWS-Elemental-MediaStore | AWS Elemental MediaStore | MediaStore | object-storage | storage for live video | video
+AWS-Elemental-MediaTailor | AWS Elemental MediaTailor | MediaTailor | service | puts adverts into video | ads, video
+AWS-Elemental-MediaConnect | AWS Elemental MediaConnect | MediaConnect | service | carries live video safely | broadcast, video
+Amazon-Interactive-Video-Service | Amazon Interactive Video Service | IVS | service | live streams with chat | ivs, live streaming, video, twitch
+Amazon-Kinesis-Video-Streams | Amazon Kinesis Video Streams | Kinesis Video | stream | collects video from cameras | video, camera, webrtc
+AWS-Deadline-Cloud | AWS Deadline Cloud | Deadline Cloud | job | renders films and effects | render farm, vfx
+AWS-Elemental-Appliances-&-Software | AWS Elemental Appliances and Software | Elemental | service | video equipment on site | broadcast, encoder
+AWS-Elemental-Live | AWS Elemental Live | Elemental Live | service | live video encoder on site | broadcast, encoder
+AWS-Elemental-Server | AWS Elemental Server | Elem. Server | job | converts video files on site | transcode
+AWS-Elemental-Link | AWS Elemental Link | Elemental Link | device | small box that sends live video | broadcast, encoder
+AWS-Elemental-Delta | AWS Elemental Delta | Elem. Delta | service | packs and delivers video on site | video
+AWS-Elemental-Conductor | AWS Elemental Conductor | Elem. Conductor | service | manages video equipment | video
+AWS-Thinkbox-Deadline | AWS Thinkbox Deadline | Thinkbox Dl. | job | manages a render farm | render, vfx
+AWS-Thinkbox-Frost | AWS Thinkbox Frost | Thinkbox Frost | job | turns particles into surfaces | render, vfx
+AWS-Thinkbox-Krakatoa | AWS Thinkbox Krakatoa | Krakatoa | job | renders particles | render, vfx
+AWS-Thinkbox-Stoke | AWS Thinkbox Stoke | Thinkbox Stoke | job | simulates particles | render, vfx
+AWS-Thinkbox-XMesh | AWS Thinkbox XMesh | Thinkbox XMesh | job | stores moving 3D shapes | render, vfx
+
+== games | Games
+Amazon-GameLift-Servers | Amazon GameLift Servers | GameLift | vm | servers for multiplayer games | game server, matchmaking
+Amazon-GameLift-Streams | Amazon GameLift Streams | GameLift Str. | service | streams games to a browser | cloud gaming
+Open-3D-Engine | Open 3D Engine | O3DE | service | open-source game engine | o3de, lumberyard, game engine
+
+== migration | Migration and transfer
+AWS-Database-Migration-Service | AWS Database Migration Service | DMS | job | copies a database to AWS | dms, sct, replication, cdc, schema conversion
+AWS-DataSync | AWS DataSync | DataSync | job | copies files to and from AWS | transfer, nfs, smb
+AWS-Transfer-Family | AWS Transfer Family | Transfer Family | service | SFTP and FTP into S3 | sftp, ftp, ftps, as2
+AWS-Application-Migration-Service | AWS Transform MGN | MGN | job | moves servers to AWS | application migration service, mgn, lift and shift, rehost, cloudendure
+AWS-Application-Discovery-Service | AWS Application Discovery Service | App Discovery | service | lists the servers you have | inventory
+AWS-Mainframe-Modernization | AWS Mainframe Modernization | Mainframe Mod. | service | moves mainframe apps to AWS | cobol
+AWS-Migration-Evaluator | AWS Migration Evaluator | Migration Eval | service | estimates the cost of moving | tco, business case
+AWS-Transform | AWS Transform | Transform | service | AI that updates old apps | modernization, .net, vmware, generative ai
+AWS-Data-Transfer-Terminal | AWS Data Transfer Terminal | Data Terminal | service | a place to upload large data | upload
+- | AWS Migration Hub | Migration Hub | service | follows a move to AWS | refactor spaces, orchestrator, strategy recommendations
+
+== other | Other AWS services
+Amazon-Managed-Blockchain | Amazon Managed Blockchain | Blockchain | service | managed blockchain networks | ethereum, hyperledger, bitcoin, web3
+Amazon-Braket | Amazon Braket | Braket | service | quantum computers | quantum, qubit
+AWS-Ground-Station | AWS Ground Station | Ground Station | service | talks to satellites | satellite, space
+AWS-Marketplace_Light | AWS Marketplace | Marketplace | service | software from other companies | saas
+!AWS-Marketplace_Dark | AWS Marketplace | the same picture as AWS Marketplace, for dark pages; the sticker is always light
+AWS-Support | AWS Support | Support | service | help from AWS engineers | support plan
+AWS-Professional-Services | AWS Professional Services | ProServe | service | AWS consultants | consulting
+AWS-Managed-Services | AWS Managed Services | AMS | service | AWS runs your infrastructure | operations
+AWS-Training-Certification | AWS Training and Certification | Training | service | courses and exams | learning, certificate
+AWS-Activate | AWS Activate | Activate | service | credits for start-ups | startup
+AWS-IQ | AWS IQ | AWS IQ | service | find AWS experts | freelancer
+AWS-rePost | AWS re:Post | re:Post | service | questions and answers about AWS | repost, forum
+AWS-rePost-Private | AWS re:Post Private | re:Post Private | service | re:Post inside a company | repost, forum

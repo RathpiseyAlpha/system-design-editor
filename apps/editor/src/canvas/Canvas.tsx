@@ -531,8 +531,8 @@ export function Canvas({ replay }: { replay?: CanvasReplay } = {}) {
     const at = groundAt(e.clientX, e.clientY);
     const s = useEditor.getState();
     if (item.startsWith('zone:')) {
-      const [, kind, access] = item.split(':');
-      s.addZone(kind as ZoneKind, access as 'public' | 'private' | undefined, at);
+      const [, kind, access, pack] = item.split(':');
+      s.addZone(kind as ZoneKind, (access || undefined) as 'public' | 'private' | undefined, at, pack ? { pack } : undefined);
     } else if (item.startsWith('technology:')) {
       const [, role, ...key] = item.split(':');
       const choice = role ? technologyChoices(role).find((c) => c.key === key.join(':')) : undefined;

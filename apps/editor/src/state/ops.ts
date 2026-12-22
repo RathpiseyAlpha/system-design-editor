@@ -103,10 +103,10 @@ function defaultZoneLabel(d: Diagram, kind: ZoneKind, access?: string): string {
 }
 
 /** Add a zone centred on (x, y), with the default size for its kind. */
-export function addZone(d: Diagram, kind: ZoneKind, x: number, y: number, access?: 'public' | 'private'): { diagram: Diagram; id: string } {
+export function addZone(d: Diagram, kind: ZoneKind, x: number, y: number, access?: 'public' | 'private', technology?: Technology): { diagram: Diagram; id: string } {
   const id = nextId(d, 'z');
   const [w, h] = SIZE[kind];
-  const zone: DZone = { id, kind, label: defaultZoneLabel(d, kind, access), x: x - w / 2, y: y - h / 2, w, h, ...(kind === 'subnet' ? { access: access ?? 'private' } : {}) };
+  const zone: DZone = { id, kind, label: defaultZoneLabel(d, kind, access), x: x - w / 2, y: y - h / 2, w, h, ...(kind === 'subnet' ? { access: access ?? 'private' } : {}), ...(technology ? { technology } : {}) };
   return { diagram: reassign({ ...d, zones: [...d.zones, zone] }), id };
 }
 

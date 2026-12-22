@@ -4,6 +4,7 @@ import look from '../../../../design/looks/stress-lab.css?raw'; // the default l
 import styles from './reviewFile.css?raw';
 import player from './reviewFile.js?raw';
 import { bounds, f, projectionOf, route } from '../canvas/geometry.ts';
+import { showNode } from '../catalog/packs.ts';
 import type { Experiment } from './Experiment.tsx';
 import { reviewBlocks, reviewFlows, reviewFrame, reviewNumber, reviewPath, type ReviewRun } from './review.ts';
 
@@ -33,7 +34,7 @@ function diagramSvg(diagram: Diagram, path?: ReturnType<typeof reviewPath>) {
   const nodes = diagram.nodes.map((node) => {
     const [x, y] = projection.P(node.x, node.y);
     const focused = !path || path.nodes.has(node.id);
-    const type = node.technology?.product ?? roleInfo(node.role).name;
+    const type = node.technology?.product ? showNode(node).name : roleInfo(node.role).name;
     return `<g data-block="${node.id}" class="block${focused ? ' focused' : ''}" transform="translate(${f(x)} ${f(y)})">
       <title>${escapeText(`${node.label} (${type})`)}</title>
       <rect class="block-frame" x="-31" y="-20" width="62" height="40" rx="6"/>

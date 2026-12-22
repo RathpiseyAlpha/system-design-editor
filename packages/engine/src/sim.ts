@@ -24,7 +24,7 @@ const QUEUE = d(1, 10_000, 5, { queueSize: 100_000 });
 const OTHER = d(1, 1000, 5);
 const COMPUTE = d(2, 500, 25);
 export const ROLE_DEFAULTS: Record<string, BlockDefaults> = {
-  'load-balancer': d(1, 20_000, 1), dns: d(1, 50_000, 1), cdn: d(1, 50_000, 5, { hitRate: 0.6 }), 'api-gateway': d(1, 10_000, 5), waf: d(1, 20_000, 2), nat: d(1, 10_000, 1),
+  'load-balancer': d(1, 20_000, 1), dns: d(1, 50_000, 1), cdn: d(1, 50_000, 5, { hitRate: 0.6 }), 'api-gateway': d(1, 10_000, 5), waf: d(1, 20_000, 2), nat: d(1, 10_000, 1), 'network-gateway': d(1, 50_000, 1),
   service: COMPUTE, 'web-app': COMPUTE, containers: COMPUTE, kubernetes: COMPUTE, job: COMPUTE, autoscaling: COMPUTE, vm: d(1, 300, 25), custom: d(1, 500, 25),
   function: d(0, 10, 30, { fn: true }),
   'relational-db': d(1, 1000, 5), 'nosql-db': d(1, 5000, 3), search: d(1, 500, 20), warehouse: d(1, 50, 500), cache: d(1, 20_000, 1, { hitRate: 0.8 }),

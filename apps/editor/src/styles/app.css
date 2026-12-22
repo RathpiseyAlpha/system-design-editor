@@ -116,6 +116,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .technology-summary { display: flex; gap: var(--s2); align-items: center; font: var(--t-small); }
 .technology-summary small { display: block; font: var(--t-hint); }
 .technology-field > .muted { font: var(--t-hint); }
+.tech-results { display: grid; max-height: 208px; overflow-y: auto; border: var(--bw-fine) solid var(--line); border-radius: var(--r-control); }
+.tech-results .pal-item { cursor: pointer; }
 .custom-tech { display: grid; gap: var(--s1); font: var(--t-hint); }
 .insp-title { display: block; font: var(--t-h3); }
 .insp-head { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; }

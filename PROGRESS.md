@@ -3,6 +3,13 @@
 Start here for project status. `SPEC.md` defines scope and decisions; this file records completion, remaining work and
 verification. Read only the relevant spec section and source files when picking up a task.
 
+**Every AWS service (2026-12-22, decision 63; on `main`, not deployed).** The palette and the
+Technology setting now find all 307 AWS services and 187 parts of services by name, abbreviation or purpose, each with its
+official icon (six services have none in AWS's package), and Enter adds the best match. The list is `tools/aws_catalog.txt`; one role,
+`network-gateway`, was added. `check_technologies` covers search, Enter, logos, reload, text view and SVG export.
+**Before a deploy, run `tools/fetch_icons.py` again on the server**, or the new services show line icons. See the
+verification results in the table below.
+
 **Stress lab is the default look (2026-12-22, decision 62, merged to `main`; not deployed).** New
 visitors, embeds, share links and downloaded review files open in Stress lab; Drafting and Transit map stay in the Look
 menu, and Drafting is now saved when chosen. Exported pictures embed the fonts of the look on screen. Also fixed, an older
@@ -291,6 +298,7 @@ This review found no Archboard integration in labsite's routes, web, templates o
 
 | Date | Check | Result / limitation |
 |---|---|---|
+| 2026-12-22 | Every AWS service (decision 63) | PASS on the final code: `tsc` exit 0; 376/376 Vitest tests; editor build; `check_technologies` 58/58 (search and Enter, all 462 logo files load, reload, text view, SVG export, axe with both searches open), `check_editor` 66/66. PASS on builds before the last small catalog and search edits: `check_layout` 104/104, `check_quality` 54/54 (first paint 724 ms, offline), `check_pages` 44/44, `check_embed` 10/10, `check_learn` 53/53, `check_sim` 69/69, `check_sim_flows` 48/48, `check_sim_policies` 16/16, `check_resources` 29/29, `check_scaling` 17/17, `check_review` 36/36, `check_cloud` 194/194; a browser holding the old offline copy gets the new version on its first visit; simulator audit 3,888 block pairs. Every logo looked at on a contact sheet. Not checked: Firefox, Safari, Docker images |
 | 2026-12-22 | The logo as the browser tab icon on every page (`ui/icon.svg`, `ui/icon.png`), branch `tab-icon` | PASS: `tsc` exit 0; 299/299 Vitest tests; editor build; on a local cloud service `check_pages` 44/44 (each page's icons load as pictures), `check_quality` 47/47 UI, `check_embed` 10/10; a share link names the same icons. |
 | 2026-12-22 | Picture labels on the home and sign-in pages, branch `default-stress-lab` | PASS: `tsc` exit 0; 295/295 Vitest tests; editor build; `check_pages` 43/43 (its 12 new contrast checks: 6 of 12 before the fix, all dark ones failing), `check_quality` 47/47 UI, `check_sim` 69/69, `check_learn` 53/53 run alone (51/53 beside five other suites: the hand-in score had not arrived in time). |
 | 2026-12-22 | Stress lab as the default look, branch `default-stress-lab` | PASS: `tsc` exit 0; 295/295 Vitest tests (30 files); editor, cloud and checker builds; in headless Chrome on local services: `check_pages` 31/31, `check_cloud` 194/194, `check_editor` 66/66, `check_layout` 104/104, `check_quality` 47/47 UI and 7/7 timing (150 blocks: pan 16.7 ms, zoom 16.8 ms at 95%), `check_embed` 10/10, `check_learn` 53/53, `check_technologies` 41/41, `check_sim_flows` 48/48, `check_sim_policies` 16/16, `check_resources` 29/29, `check_scaling` 17/17, `check_review` 36/36. `check_sim` 68/69 beside six other browsers (a run took 6.09 s against its speed limit); that part alone passed 29/29 (0.26 s). With Drafting chosen: `check_pages` 26/26 and `check_layout` 104/104. Not checked: the Docker image. |

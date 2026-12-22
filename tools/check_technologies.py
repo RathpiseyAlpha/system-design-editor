@@ -1,5 +1,6 @@
 """Verify mixed technologies in the built editor. Use an isolated local cloud test service, never a user's database."""
 import json
+import re
 import sys
 import tempfile
 import time
@@ -83,6 +84,42 @@ try:
     value(p, '#palette-search', '')
     p.goto(BASE + 'app/')
     check('mixed choices survive reload', 'PostgreSQL' in p.js("return document.querySelector('[data-block=n5]').textContent;") and len(saved(p)['nodes']) == 9)
+    # Every AWS service (decision 63): found by the search, added with Enter, shown with its own logo.
+    def search_enter(q):
+        value(p, '#palette-search', q)
+        p.js("document.getElementById('palette-search').focus();")
+        p.call('Input.dispatchKeyEvent', type='keyDown', key='Enter', code='Enter', windowsVirtualKeyCode=13)
+        p.call('Input.dispatchKeyEvent', type='keyUp', key='Enter', code='Enter', windowsVirtualKeyCode=13)
+        return saved(p)
+    d = search_enter('cognito')
+    cognito = d['nodes'][-1]
+    check('searching "cognito" and Enter adds Amazon Cognito, not the role default', cognito['role'] == 'identity' and cognito['technology'] == {'pack': 'aws', 'product': 'cognito'})
+    check('the new block shows the Cognito logo', 'Cognito' in p.js(f"return document.querySelector('[data-block={cognito['id']}]').textContent;") and '/cognito' in p.js(f"return document.querySelector('[data-block={cognito['id']}] image').getAttribute('href');"))
+    d = search_enter('alb')
+    check('an abbreviation adds the part it names', d['nodes'][-1]['technology'] == {'pack': 'aws', 'product': 'application-load-balancer'})
+    d = search_enter('vpc')
+    check('"vpc" adds an AWS network zone', d['zones'][-1]['kind'] == 'network' and d['zones'][-1].get('technology') == {'pack': 'aws'})
+    value(p, '#palette-search', 'aws')
+    icons = p.js("""const all=[...document.querySelectorAll('.side--l .pal-item img')].map(i=>i.src), bad=[];
+        await Promise.all([...new Set(all)].map(async u=>{const r=await fetch(u);if(!r.ok||!(r.headers.get('content-type')||'').includes('svg')||!(await r.text()).includes('<svg'))bad.push(u);}));
+        return {rows:document.querySelectorAll('.side--l .pal-item').length, bad,
+            plain:[...document.querySelectorAll('.side--l .pal-item')].filter(b=>!b.querySelector('img')).map(b=>b.querySelector('b').textContent).sort()};""")
+    check('"aws" lists every service, and every logo loads', icons['rows'] >= 480 and not icons['bad']
+          # AWS's package has no icon for these: four early services, two newer than it, and a zone it draws as a frame.
+          and icons['plain'] == sorted(['AWS Context', 'AWS Data Pipeline', 'AWS Migration Hub', 'Amazon Simple Workflow Service (SWF)', 'Amazon SimpleDB', 'Availability Zone', 'Kiro']), icons)
+    value(p, '#palette-search', 'zzzz')
+    check('a search with no match says what to do', 'Custom technology name' in p.js("return document.querySelector('.side--l .empty').textContent;"))
+    value(p, '#palette-search', '')
+    pick(p, 'n5')
+    value(p, '[aria-label="Search technologies for this block"]', 'aurora')
+    p.js("document.querySelector('.tech-results [aria-label=\"Use Amazon Aurora\"]').click();")
+    d = saved(p)
+    check('the Technology search changes the selected block to Aurora', next(n for n in d['nodes'] if n['id'] == 'n5')['technology'] == {'pack': 'aws', 'product': 'aurora'} and p.js("return document.querySelector('[aria-label=\"Block technology\"]').value;") == 'aws:aurora')
+    p.goto(BASE + 'app/')
+    check('named AWS services survive reload', 'Aurora' in p.js("return document.querySelector('[data-block=n5]').textContent;") and 'Cognito' in p.js(f"return document.querySelector('[data-block={cognito['id']}]').textContent;"))
+    pick(p, 'n5')
+    value(p, '[aria-label="Block technology"]', 'oss:postgresql', True)
+    saved(p)
     # Export and reopen a real diagram file via the Open picker.
     with tempfile.TemporaryDirectory(prefix='archboard-mixed-') as folder:
         p.call('Page.setDownloadBehavior', behavior='allow', downloadPath=folder)
@@ -98,7 +135,8 @@ try:
             if pictures: break
             time.sleep(.15)
         picture=pictures[0].read_text(encoding='utf-8') if pictures else ''
-        check('SVG export preserves the rendered mixed technologies', 'PostgreSQL' in picture and 'EC2' in picture and 'MinIO' in picture)
+        check('SVG export preserves the rendered mixed technologies', 'PostgreSQL' in picture and 'EC2' in picture and 'MinIO' in picture and '>Cognito<' in picture)
+        check('every logo is inside the exported SVG, so it shows on GitHub', picture.count('<image') >= 8 and all(h.startswith('data:image/') for h in re.findall(r'<image[^>]*?href="([^"]*)"', picture)), picture.count('<image'))
         legacy=json.loads(files[0].read_text(encoding='utf-8'));legacy['show']='aws'
         for element in legacy['nodes']+legacy['zones']:element.pop('technology',None)
         legacy_path=Path(folder)/'legacy.json';legacy_path.write_text(json.dumps(legacy),encoding='utf-8')
@@ -107,7 +145,7 @@ try:
         open_file(p,files[0])
         check('Open file restores the saved per-block choices', wait(p,"return document.querySelector('[data-block=n5]').textContent.includes('PostgreSQL');"))
     p.js("document.querySelector('button[aria-label=Split]').click();")
-    check('diagram-as-code shows independent technology attributes', wait(p,"return document.querySelector('.cm-content')?.textContent.includes('oss:postgresql');"))
+    check('diagram-as-code shows independent technology attributes', wait(p,"return document.querySelector('.cm-content')?.textContent.includes('oss:postgresql') && document.querySelector('.cm-content').textContent.includes('aws:cognito');"))
     p.js("document.querySelector('button[aria-label=Canvas]').click();")
     # Cloud round trip through the page sign-in flow; the backend must retain the new optional fields.
     p.goto(BASE + 'signin/')
@@ -139,6 +177,12 @@ for w,h in [(1280,720),(1366,768),(1536,864),(1920,1080)]:
             violations=p.js("const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}));")
             check(f'{w}x{h} {theme}: mixed inspector accessibility', not violations, violations)
             check(f'{w}x{h} {theme}: top bar fits and technology selector is visible', p.js("const d=document.documentElement,t=document.querySelector('.topbar'),s=document.querySelector('[aria-label=\"Block technology\"]');return d.scrollWidth<=d.clientWidth && t.scrollWidth<=t.clientWidth+1 && s.getBoundingClientRect().width>100;"))
+            value(p,'#palette-search','database')
+            value(p,'[aria-label="Search technologies for this block"]','aurora')
+            violations=p.js("const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}));")
+            check(f'{w}x{h} {theme}: both searches open, accessible and nothing sticks out',not violations and p.js("const e=document.documentElement,b=document.querySelector('.side--r');return document.querySelectorAll('.tech-results .pal-item').length>3 && e.scrollWidth<=e.clientWidth && b.scrollWidth<=b.clientWidth+1;"),violations)
+            if w==1366:p.shot(str(OUT/f'aws-search-{theme}.png'))
+            value(p,'#palette-search','');value(p,'[aria-label="Search technologies for this block"]','')
             if w==1366:p.shot(str(OUT/f'mixed-editor-{theme}.png'))
             p.js("document.querySelector('button[aria-label=Simulate]').click();")
             pick(p,'n5')

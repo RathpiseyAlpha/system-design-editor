@@ -8,6 +8,7 @@ elements and attributes (no scripts, no event handlers, no external references, 
 
 Writes
   design/icons/aws/<role>.svg, design/icons/aws/group-<kind>.svg   official AWS Architecture Icons (git-ignored, see SOURCES.md)
+  design/icons/aws/services/<id>.svg                               every other AWS service and part listed in tools/aws_catalog.txt
   design/icons/oss/<product>.svg                                    open-source project logos
   design/icons/manifest.json                                        catalog: role -> AWS product, open-source products, files, licences, sources
   design/icons/catalog.js                                           the same, as window.ICON_CATALOG for pages opened from disk
@@ -119,6 +120,7 @@ CATALOG.update({
     "service":   (None, None, None, []),
     "web-app":   (None, None, None, []),
     "external":  (None, None, None, []),
+    "network-gateway": (None, None, None, []),
     "device":    (None, None, None, []),
     "job":       ("AWS Batch", "Batch", "Arch_AWS-Batch_48.svg", []),
     "search":    ("Amazon OpenSearch Service", "OpenSearch", "Arch_Amazon-OpenSearch-Service_48.svg",
@@ -141,6 +143,87 @@ AWS_GROUPS = {"region": "Region_32.svg", "network": "Virtual-private-cloud-VPC_3
 EXCLUDED = {"HashiCorp Nomad": "Business Source License 1.1", "HashiCorp Vault": "Business Source License 1.1",
             "ScyllaDB": "ScyllaDB Software License Agreement 1.1 (source-available, April 2026)",
             "MongoDB": "Server Side Public License v1", "OpenFaaS CE": "Community Edition EULA (commercial use needs a licence)"}
+
+# ---------------------------------------------------------------- the AWS catalog (tools/aws_catalog.txt)
+
+AWS_CATALOG = ROOT / "tools" / "aws_catalog.txt"
+# Part icons whose file name does not start with their service's icon name.
+RES_PARENT = {"Amazon-VPC": "vpc", "Amazon-MSK": "msk", "Amazon-Elastic-File-System": "efs", "AWS-Identity-Access-Management": "iam",
+              "AWS-IoT": "iot-core", "AWS-Datasync": "datasync", "Amazon-DynamoDB": "dynamodb", "AWS-Cloud-Digital-Interface": "elemental-mediaconnect"}
+
+def aws_id(name):
+    """The id a diagram file stores: the name without its brand, lower case with hyphens."""
+    return re.sub(r"[^a-z0-9]+", "-", re.sub(r"^(Amazon|AWS) ", "", name).lower()).strip("-")
+
+def read_aws_catalog(members):
+    """The rows of aws_catalog.txt as (groups, items). Stops when a row is wrong or an icon of the package is not accounted for."""
+    files = {}
+    for m in members:
+        name = m.rsplit("/", 1)[-1]
+        if name.endswith("_48.svg") and name.startswith(("Arch_", "Res_")):
+            files.setdefault(name, m)   # a few services sit in two folders with the same picture
+    groups, items, ids, used, bad = {}, [], {}, set(), []
+    group = parent = None
+    for n, line in enumerate(AWS_CATALOG.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        if line.startswith("=="):
+            gid, title = (c.strip() for c in line[2:].split("|"))
+            group = groups.setdefault(gid, title) and gid
+            continue
+        if line.startswith("!"):
+            icon, name, reason = (c.strip() for c in line[1:].split("|", 2))
+            used.add(f"Arch_{icon}_48.svg")
+            parent = {"id": aws_id(name), "file": f"Arch_{icon}_48.svg", "stem": icon}
+            continue
+        part = line.startswith("+")
+        cells = [c.strip() for c in line.lstrip("+").split("|")]
+        if len(cells) not in (6, 7):
+            bad.append(f"line {n}: {len(cells)} cells, not 6 (or 7 with a fixed id)")
+            continue
+        icon, name, short, role, what, words = cells[:6]
+        file = None if icon == "-" else parent["file"] if icon == "^" else f"{'Res' if part else 'Arch'}_{icon}_48.svg"
+        item = {"id": cells[6] if len(cells) == 7 else aws_id(name), "name": name, "short": short, "role": role, "group": group, "what": what,
+                "words": [w.strip() for w in words.split(",") if w.strip()], "more": [], "file": file}
+        if part:
+            item["of"] = parent["id"]
+        else:
+            parent = {"id": item["id"], "file": file, "stem": icon}
+        if file and file not in files:
+            bad.append(f"line {n}: the package has no {file}")
+        if role not in ROLE_INFO:
+            bad.append(f"line {n}: no role {role}")
+        if item["id"] in ids or len(item["id"]) > 60 or len(short) > 16 or len(what) > 48:
+            bad.append(f"line {n}: id taken or a text too long: {item['id']} / {short} ({len(short)}) / {what} ({len(what)})")
+        ids[item["id"]] = item
+        used.add(file)
+        items.append({**item, "stem": icon if not part else None})
+    # Every service icon has a row; every other part icon becomes a search word of its service.
+    stems = sorted(((i["stem"], i["id"]) for i in items if i["stem"] and i["stem"] != "-"), key=lambda s: -len(s[0]))
+    for f in sorted(files):
+        if f in used or f.endswith(("ternate_48.svg", "ternate-2_48.svg")):   # a second drawing of the same thing
+            continue
+        stem = f[4 if f.startswith("Res_") else 5:-7]
+        if f.startswith("Arch_"):
+            bad.append(f"{f} has no row in aws_catalog.txt")
+            continue
+        owner = next((i for s, i in stems if stem == s or stem.startswith((s + "_", s + "-"))), None) \
+            or next((i for s, i in RES_PARENT.items() if stem.startswith(s)), None)
+        if owner not in ids and owner != "vpc":
+            bad.append(f"{f}: no service for this part ({owner})")
+            continue
+        words = re.sub(r"\s+", " ", re.sub(r"[_-]", " ", re.sub(r"^.*?_", "", stem))).strip().lower()
+        words = re.sub(r"^(amazon|aws) ", "", words)
+        target = ids.get(owner)
+        if target and words not in target["words"] + target["more"] and words not in target["name"].lower():
+            target["more"].append(words)
+    if bad:
+        raise SystemExit("aws_catalog.txt:\n  " + "\n  ".join(bad))
+    for i in items:
+        del i["stem"]
+        if not i["more"]:
+            del i["more"]
+    return groups, items, files
 
 # ---------------------------------------------------------------- download
 
@@ -290,6 +373,26 @@ def main():
         (OUT / "aws" / f"group-{kind}.svg").write_text(clean(zf.read(aws_member(fname)), f"awsg-{kind}"), encoding="utf-8")
         aws_pack["groups"][kind] = {"icon": f"aws/group-{kind}.svg", "source": aws_member(fname)}
 
+    groups, items, files = read_aws_catalog(members)
+    (OUT / "aws" / "services").mkdir(exist_ok=True)
+    aws_pack["group_names"], aws_pack["services"] = groups, []
+    defaults = {file: (role, aws, short) for role, (aws, short, file, _) in CATALOG.items() if aws}
+    icon_of = {file: f"aws/{role}.svg" for file, (role, _, _) in defaults.items()}   # a role's own product keeps its file
+    for item in items:
+        file = item.pop("file")
+        if file and file not in icon_of:
+            icon_of[file] = f"aws/services/{item['id']}.svg"
+            (OUT / icon_of[file]).write_text(clean(zf.read(files[file]), f"aws-{item['id']}"), encoding="utf-8")
+        if defaults.get(file) == (item["role"], item["name"], item["short"]):
+            del defaults[file]
+            item["default"] = True   # what a plain "aws" shows for this role
+        aws_pack["services"].append({**item, "icon": icon_of.get(file)})
+    for old in (OUT / "aws" / "services").glob("*.svg"):   # a service that left the catalog leaves no file behind
+        if f"aws/services/{old.name}" not in icon_of.values():
+            old.unlink()
+    if defaults:
+        raise SystemExit(f"aws_catalog.txt has no row that matches {defaults}")
+
     written, failed = {}, []
     for role, (aws, aws_short, aws_file, oss) in CATALOG.items():
         if aws:
@@ -321,12 +424,18 @@ def main():
         if items:
             oss_pack["products"][role] = items
 
-    text = json.dumps(manifest, indent=2, ensure_ascii=False)
+    # One service per line, so a change to the catalog reads as one line in a diff.
+    rows, aws_pack["services"] = aws_pack["services"], "@services"
+    lines = ",\n".join("          " + json.dumps(r, ensure_ascii=False) for r in rows)
+    text = json.dumps(manifest, indent=2, ensure_ascii=False).replace('"@services"', "[\n" + lines + "\n        ]")
+    aws_pack["services"] = rows
     (OUT / "manifest.json").write_text(text + "\n", encoding="utf-8")
     (OUT / "catalog.js").write_text("// Generated by tools/fetch_icons.py from manifest.json. Do not edit.\nwindow.ICON_CATALOG = " + text + ";\n", encoding="utf-8")
-    n_aws = len(aws_pack["products"]) + len(aws_pack["groups"])
+    n_aws = len({i["icon"] for i in aws_pack["services"] if i["icon"]}) + len(aws_pack["groups"])
+    n_parts = sum("of" in i for i in aws_pack["services"])
     n_oss = len({v for v in written.values() if v})
     missing = [i["name"] for items in oss_pack["products"].values() for i in items if not i["icon"]]
+    print(f"AWS services: {len(aws_pack['services']) - n_parts}  parts of services: {n_parts}  roles they use: {len({i['role'] for i in aws_pack['services']})}")
     print(f"AWS icons: {n_aws}  open-source logos: {n_oss}  without a logo: {', '.join(missing) or 'none'}")
     if failed:
         print("Downloads that failed:", "; ".join(failed))

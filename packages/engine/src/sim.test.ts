@@ -165,6 +165,14 @@ describe('the simulation engine (decision 39)', () => {
     expect([at(r, 0).nodes.an!.arrival, at(r, 0).served, at(r, 5).served]).toEqual([10, 100, 90]);
   });
 
+  it('a network gateway passes traffic through and is not the bottleneck a service would be (decision 63)', () => {
+    const through = (role: string) => simulate(dia([node('u', 'client'), node('mid', role), node('s', 'object-storage')], [edge('e1', 'u', 'mid'), edge('e2', 'mid', 's')]), scenario([[0, 4000]]));
+    const gateway = through('network-gateway'), service = through('service');
+    if (!gateway.ok || !service.ok) throw new Error('both diagrams simulate');
+    expect(at(gateway.result, 30).nodes.mid!.util).toBeLessThan(0.1);
+    expect(at(service.result, 30).nodes.mid!.util).toBeGreaterThan(1);
+  });
+
   it('load enters only at a client-category block', () => {
     expect(simulate(fromTemplate('three-tier'), scenario([[0, 10]], {}, 'n3'))).toMatchObject({ ok: false, errors: [expect.stringContaining('"app-1" is a Virtual machine block')] });
   });

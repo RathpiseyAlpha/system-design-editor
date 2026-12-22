@@ -65,6 +65,11 @@
       "category": "network",
       "shape": "box"
     },
+    "network-gateway": {
+      "name": "Network gateway",
+      "category": "network",
+      "shape": "box"
+    },
     "vm": {
       "name": "Virtual machine",
       "category": "compute",

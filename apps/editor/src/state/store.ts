@@ -1,7 +1,7 @@
 // The editor's state. The diagram store holds the file and its history; components subscribe to the smallest slice they need.
 import { create } from 'zustand';
 import { emptyDiagram, evaluateRules, fromTemplate, parseDiagramFile, parseDiagramText, serializeDiagram, type CheckResult, type Technology, type Diagram, type DEdge, type DNode, type DZone, type Ruleset, type ZoneKind } from '@archboard/engine';
-import { isPack, type PackId } from '../catalog/packs.ts';
+import { isPack, type PackId } from '../catalog/packIds.ts';
 import { readEmbed, type Brief } from '../embed/protocol.ts';
 import { addEdge, addNode, addZone, deleteEdge, deleteNodes, deleteZone, moveNode, moveZone, resizeZone, updateEdge, updateNode, updateZone } from './ops.ts';
 
@@ -107,7 +107,7 @@ interface EditorState {
   remove: (ids: string[]) => void;
   setTitle: (title: string) => void;
 
-  addZone: (kind: ZoneKind, access?: 'public' | 'private', at?: [number, number]) => void;
+  addZone: (kind: ZoneKind, access?: 'public' | 'private', at?: [number, number], technology?: Technology) => void;
   moveZone: (id: string, dx: number, dy: number) => void;
   resizeZone: (id: string, w: number, h: number, x?: number, y?: number) => void;
   updateZone: (id: string, patch: Partial<Pick<DZone, 'label' | 'kind' | 'access' | 'technology'>>, key?: string) => void;
@@ -310,9 +310,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   setTitle: (title) => get().commit({ ...get().diagram, title }, 'title'),
 
-  addZone: (kind, access, at) => {
+  addZone: (kind, access, at, technology) => {
     const [x, y] = at ?? get().viewCenter();
-    const { diagram, id } = addZone(get().diagram, kind, x, y, access);
+    const { diagram, id } = addZone(get().diagram, kind, x, y, access, technology);
     get().commit(diagram);
     set({ selected: id });
   },
